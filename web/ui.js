@@ -41,7 +41,7 @@ export function mountUI(root, engine, opts = {}) {
       const picks = st.picks.filter((p) => p.kind === kind);
       if (!picks.length) {
         const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
-          : kind === 'INTRADAY' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Triple-tap the dot to add your API key.'
+          : kind === 'INTRADAY' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Tap Connect to add your API key.'
           : kind === 'INTRADAY' && st.session === 'PRE' ? 'Intraday picks lock at 09:30 IST'
           : kind === 'INTRADAY' && st.window === 'PASSED' ? 'Intraday picks are issued 09:30–10:30 IST'
           : kind === 'INTRADAY' && st.session === 'CLOSED' ? 'Market closed'
@@ -66,7 +66,8 @@ export function mountUI(root, engine, opts = {}) {
   };
 
   const render = (st) => {
-    const key = st.picks.map((p) => p.kind + ':' + p.symbol).join('|') + '#' + st.session;
+    // Rebuild when anything that is NOT a per-tick price changes: the pick set, its levels (a re-anchor moves them), or the context behind an empty-state message.
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE'].join(',');
     if (key !== sig) { sig = key; build(st); }
     dot.className = 'dot ' + String(st.feed).toLowerCase();
     dot.title = st.feed;
