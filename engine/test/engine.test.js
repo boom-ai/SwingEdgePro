@@ -73,3 +73,24 @@ test('split-like gaps are excluded; breadth + regime inputs sane', () => {
   const m = marketBreadth(u); assert.ok(m.breadth >= 0 && m.breadth <= 1 && Number.isFinite(m.ret20));
   assert.equal(buildCandidates(u, 'INTRADAY').length, 0); // no real intraday bars => no intraday candidates (never fabricated)
 });
+
+import { MStockFeed } from '../feed.js'; import { applyQuote } from '../candidates.js';
+const resp = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
+test('mStock feed: ohlc parsing, chunking, auth-format fallback', async () => {
+  const calls = []; const f = new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: async (url, o) => { calls.push({ url, a: o.headers.Authorization }); if (o.headers.Authorization === 'token K:T') return resp(403, {}); return resp(200, { data: { 'NSE:AAA-EQ': { last_price: 101, ohlc: { open: 100, high: 102, low: 99, close: 98 } }, 'NSE:BAD-EQ': { last_price: 0, ohlc: {} } } }); } });
+  const m = await f.ohlc(['AAA', 'BAD']); assert.deepEqual(m.get('AAA'), { o: 100, h: 102, l: 99, c: 101 }); assert.equal(m.has('BAD'), false); assert.equal(f.auth, 1); assert.equal(calls[1].a, 'token T');
+  const syms = Array.from({ length: 120 }, (_, i) => 'S' + i); calls.length = 0; await f.ohlc(syms); assert.equal(calls.length, 3);
+  const b = new Book(); await f.poll(['AAA'], b, 5); assert.equal(b.ltp('AAA'), 101);
+  await assert.rejects(new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: async () => resp(401, {}) }).ohlc(['A']));
+});
+test('quote features bounded; live intraday uses real quotes only', async () => {
+  const x = {}; applyQuote(x, { o: 100, h: 103, l: 99, c: 103 }, 99); for (const k of ['vwapPos', 'orb', 'gapQuality']) assert.ok(Math.abs(x[k]) <= 1, k); assert.ok(x.orb > 0.5);
+  const u = makeUniverse(60, 8, 300), quoted = new Map(u.slice(0, 40).map(s => { const p = s.daily.at(-1).c; return [s.symbol, { o: p * 1.004, h: p * 1.012, l: p * 1.002, c: p * 1.011 }]; }));
+  let asked = 0; const feed = { ohlc: async syms => { asked++; return new Map(syms.filter(s => quoted.has(s)).map(s => [s, quoted.get(s)])); }, poll: async () => {}, delayed: false };
+  const t0 = Date.UTC(2026, 11, 1, 4, 5); // Tue 09:35 IST
+  const e = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
+  await e._cycle(); assert.equal(asked, 1);
+  for (const p of e._picks().filter(p => p.kind === 'INTRADAY')) { const q = quoted.get(p.symbol); assert.ok(q, 'pick without a real quote: ' + p.symbol); assert.ok(Math.abs(p.buy - q.c) < 0.06); }
+  const e2 = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
+  await e2._cycle(); assert.equal(e2._picks().filter(p => p.kind === 'INTRADAY').length, 0);
+});

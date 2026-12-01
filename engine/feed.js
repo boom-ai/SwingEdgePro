@@ -10,15 +10,30 @@ export class DemoFeed {
   anchor(sym, p) { if (!this.px.has(sym)) this.px.set(sym, p); }
   async poll(symbols, book, now) { for (const s of symbols) { const p = this.px.get(s); if (!p) continue; this.s = (this.s * 1664525 + 1013904223) >>> 0; const q = Math.max(1, p * (1 + ((this.s / 4294967296) - 0.5) * 0.0016)); this.px.set(s, q); book.set(s, Math.round(q * 20) / 20, now); } }
 }
-// mStock Type A REST LTP poller. Endpoint/headers taken from tradingapi.mstock.com docs; NOT verified against a live account (needs the user's API key + daily access token).
+// mStock Type A REST quotes. Per tradingapi.mstock.com: GET /openapi/typea/instruments/quote/{ltp|ohlc}, repeated i=NSE:SYM-EQ, header X-Mirae-Version: 1.
+// The docs show two Authorization formats ("token api_key:access_token" in text, "token access_token" in examples): we try the first, flip once on 401/403, and remember what works.
+// Quote APIs are limited to ~20 req/s; max instruments per request is unstated, so we chunk at 50. NOT yet run against a live account.
 export class MStockFeed {
-  constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade' }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base }); }
+  constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade' }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base }); this.auth = 0; }
+  headers() { return { 'X-Mirae-Version': '1', Authorization: this.auth === 0 ? `token ${this.apiKey}:${this.accessToken}` : `token ${this.accessToken}` }; }
+  async get(kind, symbols) {
+    const qs = symbols.map(s => 'i=' + encodeURIComponent('NSE:' + s + '-EQ')).join('&'), url = `${this.base}/openapi/typea/instruments/quote/${kind}?${qs}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await this.fetchImpl(url, { headers: this.headers() });
+      if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
+      if (!res.ok) throw new Error('feed http ' + res.status);
+      return (await res.json()).data ?? {};
+    }
+  }
+  static sym(k) { return k.replace(/^NSE:/, '').replace(/-EQ$/, ''); }
   async poll(symbols, book, now) {
     if (!symbols.length || !this.accessToken) return;
-    const qs = symbols.map(s => 'i=' + encodeURIComponent('NSE:' + s + '-EQ')).join('&');
-    const res = await this.fetchImpl(`${this.base}/openapi/typea/instruments/quote/ltp?${qs}`, { headers: { 'X-Mirae-Version': '1', Authorization: `token ${this.apiKey}:${this.accessToken}` } });
-    if (!res.ok) throw new Error('feed http ' + res.status);
-    const j = await res.json(); const d = j.data ?? {};
-    for (const [k, v] of Object.entries(d)) { const sym = k.replace(/^NSE:/, '').replace(/-EQ$/, ''); book.set(sym, Number(v.last_price ?? v.ltp), now); }
+    for (let i = 0; i < symbols.length; i += 50) { const d = await this.get('ltp', symbols.slice(i, i + 50)); for (const [k, v] of Object.entries(d)) book.set(MStockFeed.sym(k), Number(v.last_price), now); }
+  }
+  // Day OHLC + last price (no volume in this endpoint). Returns Map sym -> {o,h,l,c} where c is the last traded price.
+  async ohlc(symbols) {
+    const out = new Map(); if (!this.accessToken) return out;
+    for (let i = 0; i < symbols.length; i += 50) { const d = await this.get('ohlc', symbols.slice(i, i + 50)); for (const [k, v] of Object.entries(d)) { const o = v.ohlc ?? {}, c = Number(v.last_price); if (c > 0 && o.open > 0 && o.high >= o.low) out.set(MStockFeed.sym(k), { o: +o.open, h: +o.high, l: +o.low, c }); } }
+    return out;
   }
 }
