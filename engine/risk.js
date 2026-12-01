@@ -9,3 +9,7 @@ export function levels(kind, price, atr, daily) {
   const target = tick(buy + Math.max(mult.t * atr, 1.8 * risk), 'floor');
   return { buy, stop, target, rr: (target - buy) / risk, riskPct: risk / buy };
 }
+
+// Round-trip friction as a fraction of price (brokerage + STT + exchange/GST + slippage). Applied to every learned outcome so the model can't "discover" edges that costs erase.
+export const COST = { SWING: 0.0025, INTRADAY: 0.0008 };
+export const netR = (kind, buy, risk, gross) => gross - (buy * COST[kind]) / risk;

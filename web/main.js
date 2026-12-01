@@ -5,6 +5,7 @@ const q = location.search;
 const root = document.getElementById('app');
 const run = (engine) => { mountUI(root, engine); engine.start(); };
 const KEY = 'sep.creds';
+const REMOTE = 'https://github.com/boom-ai/swingedgepro/releases/download/data/'; // nightly data; bundled data/ is the offline fallback
 const creds = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 
 // Hidden setup: triple-tap the status dot to enter broker API key + today's access token.
@@ -21,5 +22,5 @@ document.addEventListener('click', (e) => {
 if (q.includes('mock')) {
   import('./demo-engine.js').then((m) => run(m.createDemoEngine()));
 } else {
-  run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', creds: creds() || undefined }));
+  run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', creds: creds() || undefined, dataBases: [REMOTE, 'data/'] }));
 }

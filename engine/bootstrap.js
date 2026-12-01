@@ -1,20 +1,21 @@
 // Offline walk-forward replay of price history -> pretrains the SWING brain. Strictly chronological (prequential), no lookahead:
 // features use bars up to day i; the outcome uses bars after i, with stop-first assumption when both levels trade in one bar.
-import { computeFactors } from './factors.js'; import { levels } from './risk.js'; import { rng } from './sim.js';
-export function swingOutcome(bars, i, lv, horizon = 6) {
+import { computeFactors } from './factors.js'; import { levels, netR } from './risk.js'; import { rng } from './sim.js'; import { suspectGaps } from './candidates.js';
+export function swingOutcome(bars, i, lv, horizon = 6, costed = true) {
   const risk = lv.buy - lv.stop; if (!(risk > 0) || i + horizon >= bars.length) return null;
+  const out = g => costed ? netR('SWING', lv.buy, risk, g) : g;
   for (let j = i + 1; j <= i + horizon; j++) {
     const b = bars[j];
-    if (b.o <= lv.stop) return (b.o - lv.buy) / risk;      // gapped through the stop
-    if (b.l <= lv.stop) return -1;                          // stop wins any same-bar tie (conservative)
-    if (b.h >= lv.target) return (lv.target - lv.buy) / risk;
+    if (b.o <= lv.stop) return out((b.o - lv.buy) / risk); // gapped through the stop
+    if (b.l <= lv.stop) return out(-1);                    // stop wins any same-bar tie (conservative)
+    if (b.h >= lv.target) return out((lv.target - lv.buy) / risk);
   }
-  return (bars[i + horizon].c - lv.buy) / risk;             // time exit
+  return out((bars[i + horizon].c - lv.buy) / risk);       // time exit
 }
 export function collectSwingSamples(stocks, { step = 7, warmup = 210, horizon = 6, maxSamples = 30000, seed = 1 } = {}) {
   const r = rng(seed), all = [];
   for (const s of stocks) {
-    const bars = s.daily; for (let i = warmup + Math.floor(r() * step); i + horizon < bars.length; i += step) all.push([s, i]);
+    const bars = s.daily, gaps = suspectGaps(bars); for (let i = warmup + Math.floor(r() * step); i + horizon < bars.length; i += step) if (!gaps.some(g => g > i - 259 && g <= i + horizon)) all.push([s, i]);
   }
   while (all.length > maxSamples) all.splice(Math.floor(r() * all.length), 1);
   const out = [];

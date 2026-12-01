@@ -14,4 +14,4 @@ export function select(kind, cands, brain, { regimeOk = true, minEdge = 0.03, ma
   }
   return out;
 }
-export function regime(mkt) { return !(mkt && mkt.niftyBelow50 && mkt.breadth < 0.4); } // stand aside in weak tape
+export function regime(mkt) { return !(mkt && mkt.breadth < 0.35); } // stand aside when <35% of stocks are above their 50-day EMA
