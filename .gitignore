@@ -4,3 +4,6 @@ android/build/
 android/app/build/
 .gradle/
 local.properties
+data/history.json.gz
+data/snapshot.json
+data/brain.json

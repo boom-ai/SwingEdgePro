@@ -1,7 +1,7 @@
 // Bundles the web UI (web/) into dist/ for Capacitor's webDir.
 // Missing web/ inputs are reported clearly and skipped instead of failing the run.
 import { build } from 'esbuild';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -61,3 +61,6 @@ if (!/app\.css/.test(html)) {
 
 writeFileSync(join(distDir, 'index.html'), html);
 console.log('[build] dist/ written: index.html, app.js, app.css');
+
+// Bundle the offline market data (snapshot, pretrained brain, 5y history) into the app.
+if (existsSync(join(root, 'data'))) { cpSync(join(root, 'data'), join(distDir, 'data'), { recursive: true }); console.log('[build] bundled data/'); }

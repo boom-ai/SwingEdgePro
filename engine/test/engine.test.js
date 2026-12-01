@@ -37,3 +37,20 @@ test('demo engine: locked picks, stable order, one consistent price book, learni
   for (let i = 0; i < 40; i++) { await e._cycle(); const s = e.getState(); assert.equal(s.picks.map(p => p.symbol).join(), order.split(',').filter(x => s.picks.some(p => p.symbol === x)).join()); seen += s.picks.filter(p => p.ltp).length; }
   assert.ok(seen > 0); assert.ok(e._brains.SWING.log.length + e._brains.INTRADAY.log.length >= 0);
 });
+
+import { bootstrapSwing, swingOutcome } from '../bootstrap.js'; import { storeToStocks, rowOf } from '../../tools/lib.mjs';
+test('swing outcome: stop wins same-bar tie, gap through stop, target, time exit', () => {
+  const lv = { buy: 100, stop: 95, target: 110 }, mk = (o, h, l, c) => ({ o, h, l, c, v: 1 }), pad = Array(6).fill(mk(101, 102, 100, 101));
+  assert.equal(swingOutcome([mk(100, 100, 100, 100), mk(100, 111, 94, 100), ...pad], 0, lv), -1);
+  assert.ok(swingOutcome([mk(100, 100, 100, 100), mk(90, 91, 89, 90), ...pad], 0, lv) < -1);
+  assert.equal(swingOutcome([mk(100, 100, 100, 100), mk(101, 111, 100, 105), ...pad], 0, lv), 2);
+  assert.equal(swingOutcome([mk(100, 100, 100, 100), ...Array(6).fill(mk(101, 103, 99, 102)), mk(1, 1, 1, 1)], 0, lv), 0.4);
+});
+test('bootstrap replays history chronologically and trains the brain', () => {
+  const u = makeUniverse(40, 5, 520), b = new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING }); const r = bootstrapSwing(b, u, { maxSamples: 4000 });
+  assert.ok(r.samples > 500, 'samples ' + r.samples); assert.ok(b.challenger.n === r.samples); assert.ok(b.challenger.w.every(Number.isFinite));
+});
+test('history store round-trips to per-symbol bars', () => {
+  const days = {}; for (let d = 0; d < 70; d++) days[new Date(Date.UTC(2026, 0, 1 + d)).toISOString().slice(0, 10)] = [rowOf({ symbol: 'AAA', o: 1, h: 2, l: 1, c: 2, v: 10, turnover: 5, deliv: 50 }), rowOf({ symbol: 'ZZZ', o: 1, h: 2, l: 1, c: 2, v: 1, turnover: 1, deliv: NaN })];
+  const s = storeToStocks({ days }); assert.equal(s.length, 2); assert.equal(s[0].daily.length, 70); assert.equal(storeToStocks({ days }, { tail: 10 })[0].daily.length, 10); assert.equal(s[1].delivPct, undefined);
+});

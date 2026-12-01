@@ -1,47 +1,47 @@
-name: Android debug APK
+name: Build APK (with offline data)
 
 on:
   push:
   workflow_dispatch:
+  schedule: [{ cron: '30 12 * * 1-5' }]   # 18:00 IST, after NSE publishes the day's bhavcopy
 
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-
+    timeout-minutes: 90
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
+      # History lives in the Actions cache (not git): a nightly 30 MB commit would bloat the repo.
+      - name: Restore history cache
+        uses: actions/cache@v4
         with:
-          node-version: 22
-          cache: npm
-
-      - name: Set up Java 17 (Temurin)
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build web bundle
-        run: npm run build
-
-      - name: Sync web assets into Android project
-        run: npx cap sync android
-
+          path: data/history.json.gz
+          key: history-${{ github.run_id }}
+          restore-keys: history-
+      - name: Ingest NSE history (incremental)
+        continue-on-error: true
+        run: node tools/ingest.mjs
+      - name: Pretrain brain on history
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        run: node tools/train.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npx cap sync android
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x ./gradlew
           ./gradlew assembleDebug
-
-      - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+      - name: Report APK size
+        run: ls -la android/app/build/outputs/apk/debug/*.apk && ls -la data 2>/dev/null || echo "built WITHOUT market data (ingest failed)"
+      - uses: actions/upload-artifact@v4
         with:
           name: SwingEdge-Pro-debug-apk
           path: android/app/build/outputs/apk/debug/*.apk

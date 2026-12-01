@@ -10,7 +10,7 @@ export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || da
 const memStore = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
 const lsStore = () => ({ get: k => { try { return JSON.parse(localStorage.getItem('sep.' + k)); } catch { return undefined; } }, set: (k, v) => { try { localStorage.setItem('sep.' + k, JSON.stringify(v)); } catch {} } });
 
-export function createEngine({ mode = 'live', provider, feed, now = () => Date.now(), store, creds, snapshotUrl = 'data/snapshot.json', swingDays = 6 } = {}) {
+export function createEngine({ mode = 'live', provider, feed, now = () => Date.now(), store, creds, snapshotUrl = 'data/snapshot.json', brainUrl = 'data/brain.json', swingDays = 6 } = {}) {
   store ??= typeof localStorage !== 'undefined' && mode === 'live' ? lsStore() : memStore();
   const demo = mode === 'demo', book = new Book(), subs = new Set(), rand = rng(11);
   const brains = { INTRADAY: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.INTRADAY') }), SWING: new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: store.get('brain.SWING') }) };
@@ -18,6 +18,10 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   feed ??= demo ? new DemoFeed() : creds?.accessToken ? new MStockFeed(creds) : null;
   const persist = () => { store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); };
 
+  async function loadPretrained() { // first run only: start from weights that already passed walk-forward replay on bundled history
+    if (demo || store.get('brain.SWING')) return;
+    try { const j = await (await fetch(brainUrl)).json(); if (j?.SWING) brains.SWING = new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: j.SWING }); } catch { /* no bundle: priors only */ }
+  }
   async function loadUniverse() {
     if (uni) return uni;
     if (provider) uni = await provider();
@@ -36,7 +40,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     }).filter(Boolean);
   }
   async function lock(kind, t) {
-    await loadUniverse(); const day = IST(t).date;
+    await loadPretrained(); await loadUniverse(); const day = IST(t).date;
     const mkt = regime(uni.mkt) ? true : false;
     const fresh = select(kind, candidates(kind), brains[kind], { regimeOk: mkt });
     let room = 5 - picks.filter(p => p.kind === kind && p.status === 'OPEN').length;
