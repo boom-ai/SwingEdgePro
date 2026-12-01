@@ -43,6 +43,7 @@ export function mountUI(root, engine, opts = {}) {
         const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
           : kind === 'INTRADAY' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Triple-tap the dot to add your API key.'
           : kind === 'INTRADAY' && st.session === 'PRE' ? 'Intraday picks lock at 09:30 IST'
+          : kind === 'INTRADAY' && st.window === 'PASSED' ? 'Intraday picks are issued 09:30–10:30 IST'
           : kind === 'INTRADAY' && st.session === 'CLOSED' ? 'Market closed'
           : 'No qualifying setups today';
         list.append(el('p', 'empty', msg));

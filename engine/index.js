@@ -4,9 +4,10 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { netR } from './risk.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { netR, tick } from './risk.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
+export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
 export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6) return 'CLOSED'; return min < 555 ? 'PRE' : min < 930 ? 'OPEN' : 'CLOSED'; }; // 09:15–15:30 IST (exchange holidays not modelled)
 const memStore = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
 const lsStore = () => ({ get: k => { try { return JSON.parse(localStorage.getItem('sep.' + k)); } catch { return undefined; } }, set: (k, v) => { try { localStorage.setItem('sep.' + k, JSON.stringify(v)); } catch {} } });
@@ -17,7 +18,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   store ??= typeof localStorage !== 'undefined' && mode === 'live' ? lsStore() : memStore();
   const demo = mode === 'demo', book = new Book(), subs = new Set(), rand = rng(11);
   const brains = { INTRADAY: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.INTRADAY') }), SWING: new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: store.get('brain.SWING') }) };
-  const tryAt = {}; let picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
+  const tryAt = {}; let loadFailed = false, picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
   feed ??= demo ? new DemoFeed() : creds?.accessToken ? new MStockFeed(creds) : null;
   const persist = () => { store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); };
 
@@ -29,8 +30,8 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (uni) return uni;
     if (provider) uni = await provider();
     else if (demo) uni = makeUniverse(300, 7);
-    else { const j = await fetchJSON(snapUrls); if (!j) throw new Error('no market snapshot'); uni = j.stocks; }
-    return uni;
+    else { const j = await fetchJSON(snapUrls); if (!j) { loadFailed = true; throw new Error('no market snapshot'); } uni = j.stocks; }
+    loadFailed = false; return uni;
   }
   async function lock(kind, t) {
     await syncBrain(); await loadUniverse(); const day = IST(t).date;
@@ -50,6 +51,11 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const { min, date } = IST(t); let changed = false;
     for (const p of picks) {
       if (p.status !== 'OPEN') continue; const px = book.ltp(p.symbol); if (px == null) continue;
+      // A swing pick is built from the last close. On the day it is issued, re-anchor it ONCE to the first live price so "buy" is actually buyable; keep the same rupee risk and reward. A move >5% means the setup has run away: drop it.
+      if (p.kind === 'SWING' && !demo && !p.rebased && p.day === date && sessionOf(t) === 'OPEN') {
+        if (Math.abs(px / p.buy - 1) > 0.05) { p.status = 'STALE'; changed = true; continue; }
+        const rk = p.buy - p.stop, rw = p.target - p.buy; p.buy = tick(px); p.stop = tick(px - rk, 'floor'); p.target = tick(px + rw, 'floor'); p.rebased = true; changed = true;
+      }
       const risk = p.buy - p.stop; let R = null, st = null;
       if (px >= p.target) { R = (p.target - p.buy) / risk; st = 'WON'; } else if (px <= p.stop) { R = -1; st = 'LOST'; }
       else if (p.kind === 'INTRADAY' && !demo && date !== p.day) { st = 'STALE'; }   // app was closed over the 15:15 exit: price is from another day, so no result and no learning
@@ -74,7 +80,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { reason: uni ? 'NONE' : 'NO_DATA', asOf: book.newest || 0, session: sessionOf(t), feed: feed ? book.status(t, feed.delayed) : 'OFFLINE',
+    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), asOf: book.newest || 0, session: sessionOf(t), feed: feed ? book.status(t, feed.delayed) : 'OFFLINE',
       picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }

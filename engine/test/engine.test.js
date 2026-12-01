@@ -112,3 +112,15 @@ test('mStock TOTP login: two calls, token returned, errors surfaced, password on
   await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => resp(403, {}) }), /API key invalid/);
   await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => { throw new Error('x'); } }), /Network/);
 });
+
+test('swing pick is re-anchored once to the first live price; runaway moves are dropped; intraday window states', async () => {
+  const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })), t0 = Date.UTC(2026, 11, 1, 7, 30), mem = () => ({ get: () => undefined, set() {} });
+  const mk = f => createEngine({ mode: 'live', provider: async () => u, feed: { poll: async (syms, book, t) => { for (const s of syms) { const c = u.find(x => x.symbol === s).daily.at(-1).c; book.set(s, Math.round(c * f * 20) / 20, t); } }, ohlc: async () => new Map() }, now: () => t0, store: mem(), dataBases: ['/x/'] });
+  const base = mk(1); await base._cycle(); const before = Object.fromEntries(base._picks().filter(p => p.kind === 'SWING').map(p => [p.symbol, p]));
+  const e = mk(1.03); await e._cycle(); const sw = e._picks().filter(p => p.kind === 'SWING'); assert.ok(sw.length > 0);
+  for (const p of sw) { const b = before[p.symbol], ltp = e._book.ltp(p.symbol); assert.ok(Math.abs(p.buy - ltp) < 0.06); assert.ok(Math.abs((p.buy - p.stop) - (b.buy - b.stop)) < 0.11); assert.ok(Math.abs((p.target - p.buy) - (b.target - b.buy)) < 0.11); }
+  const far = mk(1.08); await far._cycle(); assert.equal(far._picks().filter(p => p.kind === 'SWING').length, 0);
+  const { windowOf } = await import('../index.js'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 3, 30)), 'BEFORE'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 4, 30)), 'OPEN'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 7, 30)), 'PASSED'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 10, 30)), 'CLOSED');
+  const noData = createEngine({ mode: 'live', feed: null, now: () => t0, store: mem(), dataBases: ['/nonexistent-y/'] }); await noData._cycle(); assert.equal(noData.getState().reason, 'NO_DATA');
+  assert.equal(base.getState().reason, 'NONE');
+});
