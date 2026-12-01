@@ -101,3 +101,14 @@ test('swing picks lock any time of day (not only pre-open); no data is reported,
   await e._cycle(); assert.equal(e.getState().reason, 'NONE'); assert.ok(e._picks().filter(p => p.kind === 'SWING').length > 0);
   const bad = createEngine({ mode: 'live', feed: null, now: () => midday, store: mem, dataBases: ['/nonexistent-x/'] }); await bad._cycle(); assert.equal(bad.getState().reason, 'NO_DATA');
 });
+
+import { loginWithTotp } from '../auth.js';
+test('mStock TOTP login: two calls, token returned, errors surfaced, password only sent to login', async () => {
+  const calls = []; const ok = async (url, o) => { calls.push({ url, body: o.body }); return url.endsWith('/connect/login') ? resp(200, { status: 'success', data: { ugid: 'u' } }) : resp(200, { data: { access_token: 'TKN123456789' } }); };
+  assert.equal(await loginWithTotp({ clientId: ' AB1 ', password: 'pw', apiKey: 'KEY12345', totp: '123456', fetchImpl: ok }), 'TKN123456789');
+  assert.equal(calls.length, 2); assert.match(calls[0].body, /username=AB1&password=pw/); assert.ok(!calls[1].body.includes('pw')); assert.match(calls[1].body, /api_key=KEY12345&totp=123456/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'k', totp: '12', fetchImpl: ok }), /6-digit/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async u => u.endsWith('login') ? resp(200, {}) : resp(400, { message: 'Invalid TOTP' }) }), /Invalid TOTP/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => resp(403, {}) }), /API key invalid/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => { throw new Error('x'); } }), /Network/);
+});
