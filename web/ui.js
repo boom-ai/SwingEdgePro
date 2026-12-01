@@ -7,13 +7,17 @@ const el = (tag, cls, text) => {
   return e;
 };
 
-export function mountUI(root, engine) {
+export function mountUI(root, engine, opts = {}) {
   root.textContent = '';
   const head = el('header', 'top');
   head.append(el('h1', null, 'SwingEdge Pro'));
   const dot = el('span', 'dot');
   dot.setAttribute('role', 'status');
-  head.append(dot);
+  const conn = el('button', 'conn'); conn.type = 'button';
+  const connLabel = el('span', null, 'Connect');
+  conn.append(connLabel, dot);
+  conn.addEventListener('click', () => opts.onConnect && opts.onConnect());
+  head.append(conn);
   root.append(head);
 
   const secs = {};
@@ -65,6 +69,7 @@ export function mountUI(root, engine) {
     if (key !== sig) { sig = key; build(st); }
     dot.className = 'dot ' + String(st.feed).toLowerCase();
     dot.title = st.feed;
+    connLabel.textContent = st.feed === 'OFFLINE' ? 'Connect' : st.feed === 'DELAYED' ? 'Delayed' : 'Live';
     dot.setAttribute('aria-label', 'Feed ' + st.feed);
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol);
