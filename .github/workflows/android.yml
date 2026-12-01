@@ -48,11 +48,21 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npx cap sync android
+      # Fixed signing key so every build installs as an UPDATE. Kept in the private Actions cache (never committed to this public repo).
+      - name: Restore signing key
+        id: sk
+        uses: actions/cache@v4
+        with:
+          path: android/app/swingedge.keystore
+          key: signing-keystore-v1
+      - name: Create signing key (first run only)
+        if: steps.sk.outputs.cache-hit != 'true'
+        run: keytool -genkeypair -noprompt -keystore android/app/swingedge.keystore -alias swingedge -keyalg RSA -keysize 2048 -validity 36500 -storepass swingedge -keypass swingedge -dname "CN=SwingEdge Pro, O=SwingEdge"
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug -PappVersion=${{ github.run_number }}
       - name: Report APK size
         run: ls -la android/app/build/outputs/apk/debug/*.apk && ls -la data 2>/dev/null || echo "built WITHOUT market data (ingest failed)"
       - uses: actions/upload-artifact@v4

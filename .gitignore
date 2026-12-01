@@ -7,3 +7,5 @@ local.properties
 data/history.json.gz
 data/snapshot.json
 data/brain.json
+android/app/*.keystore
+*.jks

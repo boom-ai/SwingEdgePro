@@ -7,13 +7,24 @@ android {
         applicationId "com.swingedge.pro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        // CI passes -PappVersion=<run number> so every build is a higher version and installs as an UPDATE over the previous one.
+        def appVersion = (project.findProperty('appVersion') ?: '1').toInteger()
+        versionCode appVersion
+        versionName "1.0.${appVersion}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Fixed signing key: Android only installs an update when the new APK is signed with the SAME key as the installed one.
+    signingConfigs {
+        debug {
+            storeFile file('swingedge.keystore')
+            storePassword 'swingedge'
+            keyAlias 'swingedge'
+            keyPassword 'swingedge'
         }
     }
     buildTypes {
