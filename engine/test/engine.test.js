@@ -94,3 +94,10 @@ test('quote features bounded; live intraday uses real quotes only', async () => 
   const e2 = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
   await e2._cycle(); assert.equal(e2._picks().filter(p => p.kind === 'INTRADAY').length, 0);
 });
+
+test('swing picks lock any time of day (not only pre-open); no data is reported, not hidden', async () => {
+  const u = makeUniverse(120, 12, 300), mem = { get: () => undefined, set() {} }, midday = Date.UTC(2026, 11, 1, 7, 30); // 13:00 IST
+  const e = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => midday, store: mem, dataBases: ['/x/'] });
+  await e._cycle(); assert.equal(e.getState().reason, 'NONE'); assert.ok(e._picks().filter(p => p.kind === 'SWING').length > 0);
+  const bad = createEngine({ mode: 'live', feed: null, now: () => midday, store: mem, dataBases: ['/nonexistent-x/'] }); await bad._cycle(); assert.equal(bad.getState().reason, 'NO_DATA');
+});

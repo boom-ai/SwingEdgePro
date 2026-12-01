@@ -36,7 +36,12 @@ export function mountUI(root, engine) {
       list.textContent = '';
       const picks = st.picks.filter((p) => p.kind === kind);
       if (!picks.length) {
-        list.append(el('p', 'empty', st.session === 'PRE' ? 'Picks lock at 09:30 IST' : 'No qualifying setups today'));
+        const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
+          : kind === 'INTRADAY' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Triple-tap the dot to add your API key.'
+          : kind === 'INTRADAY' && st.session === 'PRE' ? 'Intraday picks lock at 09:30 IST'
+          : kind === 'INTRADAY' && st.session === 'CLOSED' ? 'Market closed'
+          : 'No qualifying setups today';
+        list.append(el('p', 'empty', msg));
         continue;
       }
       const hdr = el('div', 'row hdr');

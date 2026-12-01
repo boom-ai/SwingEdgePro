@@ -65,7 +65,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     try {
       const t = now(), sess = sessionOf(t), { min, date } = IST(t);
       const due = (k, ok) => ok && locks[k] !== date && t - (tryAt[k] ?? 0) > 30000;   // throttle retries when data/feed is unavailable
-      for (const [k, ok] of [['SWING', sess === 'PRE' && min >= 495], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
+      for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
         if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await lock(k, t); } catch { /* surfaces as no picks; retried after 30s */ } }
       const syms = picks.filter(p => p.status === 'OPEN').map(p => p.symbol);
       if (feed && (demo || sess === 'OPEN') && syms.length) { try { await feed.poll(syms, book, t); } catch (e) { /* surfaces as DELAYED/OFFLINE via staleness */ } }
@@ -74,7 +74,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { asOf: book.newest || 0, session: sessionOf(t), feed: feed ? book.status(t, feed.delayed) : 'OFFLINE',
+    return { reason: uni ? 'NONE' : 'NO_DATA', asOf: book.newest || 0, session: sessionOf(t), feed: feed ? book.status(t, feed.delayed) : 'OFFLINE',
       picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
