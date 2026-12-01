@@ -1,0 +1,21 @@
+{
+  "name": "swingedge-pro",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SwingEdge Pro - Capacitor Android wrapper around the web UI",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test engine/test/*.test.js",
+    "cap:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/local-notifications": "^8.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

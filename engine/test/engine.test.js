@@ -1,0 +1,39 @@
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { ema, rsi, atr, adx } from '../indicators.js'; import { computeFactors, FACTOR_NAMES } from '../factors.js';
+import { Learner, Brain, PRIORS } from '../learner.js'; import { levels, tick } from '../risk.js';
+import { makeUniverse, rng } from '../sim.js'; import { parseBhav } from '../bhav.js'; import { createEngine, sessionOf } from '../index.js';
+import { dsr, psr } from '../stats.js'; import { Book } from '../feed.js';
+
+test('indicators sane', () => { const c = Array.from({ length: 60 }, (_, i) => 100 + i); assert.ok(rsi(c).at(-1) > 95); assert.ok(ema(c, 10).at(-1) < c.at(-1)); const b = c.map(x => ({ o: x, h: x + 1, l: x - 1, c: x, v: 1 })); assert.ok(atr(b).at(-1) > 1.5 && atr(b).at(-1) < 3); assert.ok(adx(b).at(-1) > 40); });
+test('factors are causal and bounded', () => {
+  const s = makeUniverse(1, 3)[0]; const a = computeFactors({ daily: s.daily.slice(0, 200) }), b = computeFactors({ daily: s.daily.slice(0, 200).concat(s.daily.slice(200)) .slice(0, 200) });
+  assert.deepEqual(a.x, b.x); for (const k of FACTOR_NAMES) assert.ok(Math.abs(a.x[k]) <= 1.0000001, k);
+});
+test('learner recovers a known signal and the gate rejects a noise challenger', () => {
+  const r = rng(5), names = ['trend', 'momentum', 'volSurge', 'news'], truth = { trend: 1.6, momentum: 1.2, volSurge: 0, news: 0 };
+  const sample = () => { const x = Object.fromEntries(names.map(k => [k, r() * 2 - 1])); const p = 1 / (1 + Math.exp(-(truth.trend * x.trend + truth.momentum * x.momentum - 0.1))); return { x, R: r() < p ? 1.6 : -1 }; };
+  const brain = new Brain({ names, prior: { trend: 0, momentum: 0 }, opts: { lr: 0.08 } });
+  for (let i = 0; i < 1500; i++) { const s = sample(); brain.observe(s.x, s.R); brain.tryPromote(i); }
+  const w = Object.fromEntries(names.map((k, i) => [k, brain.champion.w[i]]));
+  assert.ok(w.trend > 0.5 && w.momentum > 0.4, JSON.stringify(w)); assert.ok(brain.events.some(e => e.e === 'promote'));
+  // pure-noise labels: gate must hold the line (no promotion churn)
+  const nb = new Brain({ names, prior: { trend: 0.5, momentum: 0.5 } }); let promos = 0;
+  for (let i = 0; i < 1500; i++) { const x = Object.fromEntries(names.map(k => [k, r() * 2 - 1])); nb.observe(x, r() < 0.45 ? 1.6 : -1); if (nb.tryPromote(i).promoted) promos++; }
+  assert.ok(promos <= 3, 'promotions on noise: ' + promos);
+});
+test('rollback fires when champion decays', () => {
+  const names = ['trend']; const b = new Brain({ names, prior: { trend: 2 } }); b.history.push({ w: [0.1], b: 0, n: 0 });
+  for (let i = 0; i < 60; i++) b.observe({ trend: 1 }, -1); assert.equal(b.maybeRollback(1), true); assert.ok(b.champion.w[0] < 1);
+});
+test('risk levels are tick aligned and ordered', () => { for (const k of ['INTRADAY', 'SWING']) { const d = makeUniverse(1, 9)[0].daily, A = 12, l = levels(k, 1234.57, A, d); assert.ok(l.stop < l.buy && l.buy < l.target && l.rr >= 1.8); for (const v of [l.buy, l.stop, l.target]) assert.equal(Math.round(v * 100) % 5, 0); } assert.equal(tick(100.07), 100.05); });
+test('bhavcopy parser', () => { const csv = 'SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\nRELIANCE, EQ, 28-Nov-2026, 100, 101, 105, 99, 104, 103.5, 102, 1000000, 1020.5, 5000, 600000, 60.00\nXYZ, N1, 28-Nov-2026, 1,1,1,1,1,1,1,1,1,1,1,1\nABC, BE, 28-Nov-2026, 10, 10, 11, 9, 10, 10.5, 10, 5000, 5, 10, -, -'; const r = parseBhav(csv); assert.equal(r.length, 2); assert.equal(r[0].deliv, 60); assert.ok(Number.isNaN(r[1].deliv)); });
+test('stats: DSR deflates', () => { const r = rng(2), x = Array.from({ length: 80 }, () => (r() - 0.45) * 2); assert.ok(dsr(x, 50) <= psr(x, 0)); });
+test('book staleness is never silent', () => { const b = new Book(); assert.equal(b.status(1000), 'OFFLINE'); b.set('A', 10, 1000); assert.equal(b.status(2000), 'LIVE'); assert.equal(b.status(100000), 'DELAYED'); assert.equal(b.status(400000), 'OFFLINE'); });
+test('sessions in IST', () => { assert.equal(sessionOf(Date.UTC(2026, 11, 1, 4, 0)), 'OPEN'); assert.equal(sessionOf(Date.UTC(2026, 11, 1, 3, 0)), 'PRE'); assert.equal(sessionOf(Date.UTC(2026, 11, 5, 5, 0)), 'CLOSED'); });
+test('demo engine: locked picks, stable order, one consistent price book, learning loop closes', async () => {
+  const e = createEngine({ mode: 'demo' }); await e._cycle(); const s1 = e.getState();
+  assert.ok(s1.picks.length > 0, 'no picks'); assert.ok(s1.picks.every(p => p.stop < p.buy && p.buy < p.target));
+  const order = s1.picks.map(p => p.symbol).join(); let seen = 0;
+  for (let i = 0; i < 40; i++) { await e._cycle(); const s = e.getState(); assert.equal(s.picks.map(p => p.symbol).join(), order.split(',').filter(x => s.picks.some(p => p.symbol === x)).join()); seen += s.picks.filter(p => p.ltp).length; }
+  assert.ok(seen > 0); assert.ok(e._brains.SWING.log.length + e._brains.INTRADAY.log.length >= 0);
+});

@@ -1,0 +1,8 @@
+{
+  "appId": "com.swingedge.pro",
+  "appName": "SwingEdge Pro",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": false
+  }
+}
