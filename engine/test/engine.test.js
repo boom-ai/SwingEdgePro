@@ -124,3 +124,24 @@ test('swing pick is re-anchored once to the first live price; runaway moves are 
   const noData = createEngine({ mode: 'live', feed: null, now: () => t0, store: mem(), dataBases: ['/nonexistent-y/'] }); await noData._cycle(); assert.equal(noData.getState().reason, 'NO_DATA');
   assert.equal(base.getState().reason, 'NONE');
 });
+
+test('target/stop hits are recorded in history and announced; offline swing hits are caught up from daily bars', async () => {
+  const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })), mem = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
+  let t = Date.UTC(2026, 11, 1, 7, 30), mult = 1;
+  const feed = { poll: async (syms, book, now) => { for (const s of syms) book.set(s, Math.round(u.find(x => x.symbol === s).daily.at(-1).c * mult * 20) / 20, now); }, ohlc: async () => new Map() };
+  const st = mem(), e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: st, dataBases: ['/x/'] });
+  const ev = []; e.onEvent(x => ev.push(x));
+  await e._cycle(); const sw = e._picks().filter(p => p.kind === 'SWING'); assert.ok(sw.length > 0);
+  mult = 1.2; t += 60000; await e._cycle();                       // everything rallies through its target
+  const h = e.getState().history; assert.equal(h.filter(x => x.status === 'WON').length, sw.length);
+  assert.ok(h.every(x => x.exit === x.target && x.R > 0)); assert.equal(ev.filter(x => x.type === 'TARGET').length, sw.length);
+  assert.equal(e.getState().picks.filter(p => p.kind === 'SWING').length, 0); assert.ok(st.get('history').length >= sw.length);
+  // offline: an open swing pick whose next daily bar trades through the stop is closed on the next launch
+  const s0 = { ...u[0], daily: u[0].daily.map((b, i) => ({ ...b, t: Date.UTC(2025, 0, 1) + i * 864e5 })) }, last = s0.daily.at(-1), day = new Date(last.t).toISOString().slice(0, 10);
+  const pick = { id: 'x', symbol: s0.symbol, kind: 'SWING', day, buy: last.c, stop: last.c * 0.95, target: last.c * 1.1, status: 'OPEN', x: {} };
+  const bars = [...s0.daily, { t: last.t + 864e5, o: last.c, h: last.c * 1.12, l: last.c * 0.94, c: last.c, v: 1 }];
+  const st2 = mem(); st2.set('picks', [pick]); const ev2 = [];
+  const e2 = createEngine({ mode: 'live', provider: async () => [{ ...s0, daily: bars, turnover: 5e8 }], feed: null, now: () => last.t + 2 * 864e5, store: st2, dataBases: ['/x/'] });
+  e2.onEvent(x => ev2.push(x)); await e2._cycle();
+  const h2 = e2.getState().history.find(x => x.id === 'x'); assert.equal(h2.status, 'LOST'); assert.ok(Math.abs(h2.exit - pick.stop) < 0.01); assert.equal(ev2[0].type, 'STOP');
+});
