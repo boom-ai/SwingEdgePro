@@ -1,5 +1,5 @@
 // Broker connection sheet: paste API key + today's access token. Stored on this device only.
-import { loginWithTotp } from '../engine/auth.js';
+import { loginWithTotp, loginWithOtp, startLogin } from '../engine/auth.js';
 const KEY = 'sep.creds';
 export const getCreds = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 const clean = (s) => String(s || '').trim().replace(/^["']|["']$/g, '').replace(/^(bearer|token)\s+/i, '').replace(/\s+/g, '');
@@ -18,21 +18,34 @@ export function openSettings() {
   const key = field('API key', 'Paste API key', saved?.apiKey);
   const status = el('p', 'err');
   const store = (apiKey, accessToken) => { try { localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() })); } catch { status.textContent = 'Could not save on this device.'; return false; } return true; };
-  // Option 1: sign in (TOTP). Password is used once and not stored.
+  // Option 1: sign in. TOTP accounts: client ID + password + TOTP. SMS-OTP accounts: "Send OTP", then enter the SMS code. Password is used once, never stored.
   sheet.append(el('h4', null, 'Sign in to get today\'s token'));
-  const cid = field('Client ID', 'mStock login ID', ''), pw = field('Password', 'mStock password', ''), tp = field('TOTP code', '6-digit code from authenticator', '');
-  pw.type = 'password'; pw.autocomplete = 'off'; tp.inputMode = 'numeric'; tp.maxLength = 6;
-  const go = el('button', 'btn primary', 'Sign in & connect'); go.style.width = '100%'; go.style.flex = 'none';
+  const cid = field('Client ID', 'mStock login ID', ''), pw = field('Password', 'mStock password', ''), tp = field('Code', 'TOTP from authenticator, or SMS OTP', '');
+  pw.type = 'password'; pw.autocomplete = 'off'; tp.inputMode = 'numeric';
+  let otpSent = false;
+  const busy = (b, on, label) => { b.disabled = on; b.textContent = on ? 'Please wait…' : label; };
+  const done = (apiKey, token) => { if (store(apiKey, token)) location.reload(); };
+  const go = el('button', 'btn primary', 'Sign in with TOTP'), sms = el('button', 'btn', 'Send SMS OTP instead');
+  const wide = (b) => { b.style.width = '100%'; b.style.flex = 'none'; b.style.marginBottom = '8px'; };
+  wide(go); wide(sms);
   go.onclick = async () => {
-    status.textContent = ''; go.disabled = true; go.textContent = 'Signing in…';
-    try { const apiKey = clean(key.value), token = await loginWithTotp({ clientId: cid.value, password: pw.value, apiKey, totp: tp.value }); if (store(apiKey, token)) location.reload(); }
-    catch (e) { status.textContent = e.message; } finally { go.disabled = false; go.textContent = 'Sign in & connect'; }
+    status.textContent = ''; status.className = 'err'; const label = go.textContent; busy(go, true, label);
+    try {
+      const apiKey = clean(key.value);
+      done(apiKey, otpSent ? await loginWithOtp({ apiKey, otp: tp.value }) : await loginWithTotp({ clientId: cid.value, password: pw.value, apiKey, totp: tp.value }));
+    } catch (e) { status.textContent = e.message + (otpSent ? '' : /TOTP/i.test(e.message) ? ' If TOTP is not enabled on your mStock account, tap "Send SMS OTP instead".' : ''); }
+    finally { busy(go, false, label); }
   };
-  sheet.append(go);
+  sms.onclick = async () => {
+    status.textContent = ''; status.className = 'err'; busy(sms, true, 'Send SMS OTP instead');
+    try { await startLogin({ clientId: cid.value, password: pw.value }); otpSent = true; tp.value = ''; tp.placeholder = 'OTP from SMS'; go.textContent = 'Verify OTP & connect'; status.className = 'ok'; status.textContent = 'Password accepted. Enter the OTP sent to your registered mobile, then tap Verify.'; }
+    catch (e) { status.textContent = e.message; } finally { busy(sms, false, 'Send SMS OTP again'); }
+  };
+  sheet.append(status, go, sms);
   // Option 2: paste a token obtained elsewhere.
   sheet.append(el('h4', null, 'Or paste a token you already have'));
   const tok = field('Access token', 'Paste access token', saved?.accessToken, true);
-  const err = status; sheet.append(err);
+  const err = status;
   const row = el('div', 'btns'), save = el('button', 'btn', 'Save pasted token'), cancel = el('button', 'btn', 'Cancel');
   save.onclick = () => {
     const apiKey = clean(key.value), accessToken = clean(tok.value);

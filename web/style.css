@@ -66,3 +66,5 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .drow:first-child{border-top:0}.drow>:last-child{text-align:right}.drow .m{font-size:12px}
 .note{color:var(--mute);font-size:11px;line-height:1.5;margin:14px 2px}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));background:#1b222d;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;z-index:60}
+.err.ok{color:var(--g)}
+.err{line-height:1.4}

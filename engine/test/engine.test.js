@@ -104,13 +104,13 @@ test('swing picks lock any time of day (not only pre-open); no data is reported,
 
 import { loginWithTotp } from '../auth.js';
 test('mStock TOTP login: two calls, token returned, errors surfaced, password only sent to login', async () => {
-  const calls = []; const ok = async (url, o) => { calls.push({ url, body: o.body }); return url.endsWith('/connect/login') ? resp(200, { status: 'success', data: { ugid: 'u' } }) : resp(200, { data: { access_token: 'TKN123456789' } }); };
+  const calls = []; const ok = async (url, o) => { calls.push({ url, body: o.body }); return url.endsWith('/connect/login') ? resp(200, { status: 'success', data: { ugid: 'u' } }) : resp(200, { status: 'success', data: { access_token: 'TKN123456789' } }); };
   assert.equal(await loginWithTotp({ clientId: ' AB1 ', password: 'pw', apiKey: 'KEY12345', totp: '123456', fetchImpl: ok }), 'TKN123456789');
   assert.equal(calls.length, 2); assert.match(calls[0].body, /username=AB1&password=pw/); assert.ok(!calls[1].body.includes('pw')); assert.match(calls[1].body, /api_key=KEY12345&totp=123456/);
   await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'k', totp: '12', fetchImpl: ok }), /6-digit/);
-  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async u => u.endsWith('login') ? resp(200, {}) : resp(400, { message: 'Invalid TOTP' }) }), /Invalid TOTP/);
-  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => resp(403, {}) }), /API key invalid/);
-  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => { throw new Error('x'); } }), /Network/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async u => u.endsWith('login') ? resp(200, { status: 'success' }) : resp(400, { message: 'Please enter correct TOTP' }) }), /correct TOTP/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => resp(403, {}) }), /suspended or expired/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'kkkkkk', totp: '123456', fetchImpl: async () => { throw new Error('x'); } }), /Could not reach/);
 });
 
 test('swing pick is re-anchored once to the first live price; runaway moves are dropped; intraday window states', async () => {
@@ -144,4 +144,14 @@ test('target/stop hits are recorded in history and announced; offline swing hits
   const e2 = createEngine({ mode: 'live', provider: async () => [{ ...s0, daily: bars, turnover: 5e8 }], feed: null, now: () => last.t + 2 * 864e5, store: st2, dataBases: ['/x/'] });
   e2.onEvent(x => ev2.push(x)); await e2._cycle();
   const h2 = e2.getState().history.find(x => x.id === 'x'); assert.equal(h2.status, 'LOST'); assert.ok(Math.abs(h2.exit - pick.stop) < 0.01); assert.equal(ev2[0].type, 'STOP');
+});
+
+import { loginWithOtp, startLogin } from '../auth.js';
+test('mStock: HTTP-200 errors are caught; SMS OTP flow posts api_key, request_token, checksum', async () => {
+  const bad = async () => resp(200, { message: 'Invalid username or password (YYYY)', error_type: 'MiraeException' });
+  await assert.rejects(startLogin({ clientId: 'a', password: 'b', fetchImpl: bad }), /Invalid username or password/);
+  await assert.rejects(loginWithTotp({ clientId: 'a', password: 'b', apiKey: 'k', totp: '123456', fetchImpl: bad }), /Invalid username/);
+  let body = ''; const tok = await loginWithOtp({ apiKey: 'K1', otp: ' 4321 ', fetchImpl: async (u, o) => { body = o.body; assert.ok(u.endsWith('/session/token')); return resp(200, { status: 'success', data: { access_token: 'ABCDEFGHIJK' } }); } });
+  assert.equal(tok, 'ABCDEFGHIJK'); assert.equal(body, 'api_key=K1&request_token=4321&checksum=L');
+  await assert.rejects(loginWithOtp({ apiKey: 'K1', otp: '1', fetchImpl: async () => resp(200, { status: 'error', message: 'The entered OTP is incorrect. (-MACM60)', error_type: 'MiraeException' }) }), /OTP is incorrect/);
 });
