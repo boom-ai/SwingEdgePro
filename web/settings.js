@@ -1,6 +1,8 @@
 // Broker connection sheet: paste API key + today's access token. Stored on this device only.
 import { loginWithTotp, loginWithOtp, startLogin } from '../engine/auth.js';
+import { autoSupported, getAuto, saveAuto, clearAuto, autoLogin } from './autologin.js';
 const KEY = 'sep.creds';
+export const saveCreds = (apiKey, accessToken) => localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() }));
 export const getCreds = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
 const clean = (s) => String(s || '').trim().replace(/^["']|["']$/g, '').replace(/^(bearer|token)\s+/i, '').replace(/\s+/g, '');
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -18,8 +20,31 @@ export function openSettings() {
   const key = field('API key', 'Paste API key', saved?.apiKey);
   const status = el('p', 'err');
   const store = (apiKey, accessToken) => { try { localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() })); } catch { status.textContent = 'Could not save on this device.'; return false; } return true; };
+  // Auto-login (recommended): stored encrypted, fetches a fresh token every morning without any input.
+  const autoBox = el('div', 'auto'); sheet.append(autoBox);
+  if (autoSupported()) getAuto().then((a) => {
+    autoBox.append(el('h4', null, 'Auto-login (no daily sign-in)'));
+    if (a) {
+      autoBox.append(el('p', 'hint ok', `On for ${a.clientId}. A fresh token is fetched automatically every morning.`));
+      const off = el('button', 'btn danger', 'Turn off auto-login'); off.style.width = '100%'; off.style.flex = 'none';
+      off.onclick = async () => { await clearAuto(); location.reload(); }; autoBox.append(off); return;
+    }
+    autoBox.append(el('p', 'hint', 'Needs TOTP enabled on mStock. Enter the TOTP setup key (the text under the QR code, or the otpauth:// link). Saved encrypted on this phone only.'));
+    const ac = field('Client ID', 'mStock login ID', ''), ap = field('Password', 'mStock password', ''), as = field('TOTP setup key', 'e.g. JBSWY3DPEHPK3PXP', '');
+    ap.type = 'password'; autoBox.append(ac.parentElement, ap.parentElement, as.parentElement);
+    const msg = el('p', 'err'), on = el('button', 'btn primary', 'Turn on auto-login'); on.style.width = '100%'; on.style.flex = 'none';
+    on.onclick = async () => {
+      msg.className = 'err'; msg.textContent = ''; on.disabled = true; on.textContent = 'Checking with mStock…';
+      try {
+        const a2 = { clientId: ac.value, password: ap.value, apiKey: clean(key.value), secret: as.value };
+        if (!a2.clientId.trim() || !a2.password || !a2.apiKey || !as.value.trim()) throw new Error('Fill in API key, client ID, password and TOTP setup key.');
+        const token = await autoLogin(a2); await saveAuto(a2); if (store(a2.apiKey, token)) location.reload();
+      } catch (e) { msg.textContent = e.message; } finally { on.disabled = false; on.textContent = 'Turn on auto-login'; }
+    };
+    autoBox.append(msg, on);
+  });
   // Option 1: sign in. TOTP accounts: client ID + password + TOTP. SMS-OTP accounts: "Send OTP", then enter the SMS code. Password is used once, never stored.
-  sheet.append(el('h4', null, 'Sign in to get today\'s token'));
+  sheet.append(el('h4', null, autoSupported() ? 'Or sign in just for today' : 'Sign in to get today\'s token'));
   const cid = field('Client ID', 'mStock login ID', ''), pw = field('Password', 'mStock password', ''), tp = field('Code', 'TOTP from authenticator, or SMS OTP', '');
   pw.type = 'password'; pw.autocomplete = 'off'; tp.inputMode = 'numeric';
   let otpSent = false;

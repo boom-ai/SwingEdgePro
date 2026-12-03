@@ -14,13 +14,14 @@ export class DemoFeed {
 // The docs show two Authorization formats ("token api_key:access_token" in text, "token access_token" in examples): we try the first, flip once on 401/403, and remember what works.
 // Quote APIs are limited to ~20 req/s; max instruments per request is unstated, so we chunk at 50. NOT yet run against a live account.
 export class MStockFeed {
-  constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade' }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base }); this.auth = 0; }
+  constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade', onAuthError }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base, onAuthError }); this.auth = 0; }
   headers() { return { 'X-Mirae-Version': '1', Authorization: this.auth === 0 ? `token ${this.apiKey}:${this.accessToken}` : `token ${this.accessToken}` }; }
   async get(kind, symbols) {
     const qs = symbols.map(s => 'i=' + encodeURIComponent('NSE:' + s + '-EQ')).join('&'), url = `${this.base}/openapi/typea/instruments/quote/${kind}?${qs}`;
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = await this.fetchImpl(url, { headers: this.headers() });
       if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
+      if (res.status === 401 || res.status === 403) { try { this.onAuthError?.(); } catch { /* listener */ } }
       if (!res.ok) throw new Error('feed http ' + res.status);
       return (await res.json()).data ?? {};
     }

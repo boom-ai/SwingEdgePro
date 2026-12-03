@@ -68,3 +68,5 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));background:#1b222d;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;z-index:60}
 .err.ok{color:var(--g)}
 .err{line-height:1.4}
+.hint.ok{color:var(--g)}
+.auto:empty{display:none}

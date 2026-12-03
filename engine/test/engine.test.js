@@ -155,3 +155,9 @@ test('mStock: HTTP-200 errors are caught; SMS OTP flow posts api_key, request_to
   assert.equal(tok, 'ABCDEFGHIJK'); assert.equal(body, 'api_key=K1&request_token=4321&checksum=L');
   await assert.rejects(loginWithOtp({ apiKey: 'K1', otp: '1', fetchImpl: async () => resp(200, { status: 'error', message: 'The entered OTP is incorrect. (-MACM60)', error_type: 'MiraeException' }) }), /OTP is incorrect/);
 });
+
+test('feed reports an expired/rejected token (both header formats refused) so the app can auto-login', async () => {
+  let hit = 0; const f = new MStockFeed({ apiKey: 'K', accessToken: 'T', onAuthError: () => hit++, fetchImpl: async () => resp(401, {}) });
+  await assert.rejects(f.poll(['A'], new Book(), 1)); assert.equal(hit, 1);
+  let ok = 0; const g = new MStockFeed({ apiKey: 'K', accessToken: 'T', onAuthError: () => ok++, fetchImpl: async () => resp(200, { data: {} }) }); await g.poll(['A'], new Book(), 1); assert.equal(ok, 0);
+});
