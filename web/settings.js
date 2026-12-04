@@ -1,6 +1,6 @@
 // Broker connection sheet: paste API key + today's access token. Stored on this device only.
 import { loginWithTotp, loginWithOtp, startLogin } from '../engine/auth.js';
-import { saveBackup, restoreBackup } from './backup.js';
+import { getToken, setToken, clearToken, upload } from './cloud.js';
 import { autoSupported, getAuto, saveAuto, clearAuto, autoLogin } from './autologin.js';
 const KEY = 'sep.creds';
 export const saveCreds = (apiKey, accessToken) => localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() }));
@@ -83,15 +83,27 @@ export function openSettings() {
   cancel.onclick = close; row.append(save, cancel);
   if (saved) { const del = el('button', 'btn danger', 'Disconnect'); del.onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }; row.append(del); }
   sheet.append(row);
-  // Backup & restore: learning (intraday + swing), history and P/L survive a reinstall or a new phone.
-  sheet.append(el('h4', null, 'Backup & restore'));
-  sheet.append(el('p', 'hint', 'Saves what the app has learned (intraday and swing), your history and P/L, and settings to one file. Passwords and keys are not included.'));
-  const bmsg = el('p', 'err'), brow = el('div', 'btns'), bsave = el('button', 'btn', 'Back up now'), bload = el('button', 'btn', 'Restore from file');
-  const file = el('input'); file.type = 'file'; file.accept = 'application/json,.json'; file.hidden = true;
-  bsave.onclick = async () => { bmsg.className = 'err'; bmsg.textContent = ''; try { const s2 = await saveBackup(); bmsg.className = 'err ok'; bmsg.textContent = 'Backed up: ' + s2 + '.'; try { localStorage.setItem('sep.lastBackup', String(Date.now())); } catch {} } catch (e) { if (!/cancel/i.test(e?.message || '')) bmsg.textContent = 'Backup failed: ' + (e?.message || e); } };
-  bload.onclick = () => file.click();
-  file.onchange = async () => { const f = file.files?.[0]; if (!f) return; bmsg.className = 'err'; try { const s2 = restoreBackup(await f.text()); bmsg.className = 'err ok'; bmsg.textContent = 'Restored: ' + s2 + '. Reloading…'; setTimeout(() => location.reload(), 1500); } catch (e) { bmsg.textContent = e.message; } };
-  brow.append(bsave, bload); sheet.append(brow, file, bmsg);
-  try { const lb = +localStorage.getItem('sep.lastBackup'); sheet.append(el('p', 'hint', lb ? 'Last backup: ' + new Date(lb).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'No backup yet.')); } catch {}
+  // Cloud sync: learning + history are kept in the GitHub repo and restored automatically on any new install.
+  sheet.append(el('h4', null, 'Cloud sync (automatic)'));
+  const cbox = el('div'); sheet.append(cbox);
+  const fmt = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  getToken().then((tok) => {
+    const last = +localStorage.getItem('sep.lastSync') || 0, err = localStorage.getItem('sep.lastSyncErr');
+    if (tok) {
+      cbox.append(el('p', 'hint ok', `On. Learning, history and P/L are saved to GitHub automatically${last ? ' · last sync ' + fmt(last) : ''}. A new install restores them on first launch.`));
+      if (err) cbox.append(el('p', 'err', 'Last sync failed: ' + err));
+      const r = el('div', 'btns'), now = el('button', 'btn', 'Sync now'), off = el('button', 'btn danger', 'Turn off'), m = el('p', 'err');
+      now.onclick = async () => { m.className = 'err'; m.textContent = 'Syncing…'; try { await upload({ force: true }); m.className = 'err ok'; m.textContent = 'Synced.'; } catch (e) { m.textContent = e.message; } };
+      off.onclick = async () => { await clearToken(); location.reload(); };
+      r.append(now, off); cbox.append(r, m); return;
+    }
+    cbox.append(el('p', 'hint', 'Paste a GitHub fine-grained token (repository: SwingEdgePro only, permission: Contents read & write). Stored encrypted on this phone. New installs restore without it; it is only needed to save.'));
+    const tf = field('GitHub token', 'github_pat_…', ''); tf.type = 'password'; cbox.append(tf.parentElement);
+    const m = el('p', 'err'), on = el('button', 'btn primary', 'Turn on cloud sync'); on.style.width = '100%'; on.style.flex = 'none';
+    on.onclick = async () => { m.className = 'err'; m.textContent = ''; const t = tf.value.trim(); if (t.length < 20) { m.textContent = 'Paste the full token.'; return; }
+      on.disabled = true; on.textContent = 'Checking with GitHub…';
+      try { await upload({ force: true, token: t }); await setToken(t); location.reload(); } catch (e) { m.textContent = e.message; } finally { on.disabled = false; on.textContent = 'Turn on cloud sync'; } };
+    cbox.append(m, on);
+  });
   wrap.append(sheet); document.body.append(wrap);
 }

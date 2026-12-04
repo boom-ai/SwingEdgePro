@@ -2,7 +2,7 @@
 // Never included: API key, access token, auto-login password/TOTP key.
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
-const TAG = 'SwingEdgePro-backup', EXCLUDE = new Set(['sep.creds', 'sep.feedError']);
+const TAG = 'SwingEdgePro-backup', EXCLUDE = new Set(['sep.creds', 'sep.feedError', 'sep.lastBackup', 'sep.cloudHash', 'sep.lastSync', 'sep.lastSyncErr']);
 const native = () => !!globalThis.Capacitor?.isNativePlatform?.();
 export function snapshot() {
   const data = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k?.startsWith('sep.') && !EXCLUDE.has(k)) data[k] = localStorage.getItem(k); }

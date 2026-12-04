@@ -2,6 +2,7 @@ import { mountUI } from './ui.js';
 import { createEngine } from '../engine/index.js';
 import { openSettings, getCreds, saveCreds } from './settings.js';
 import { getAuto, autoLogin } from './autologin.js';
+import { restoreIfFresh, startAutoSync } from './cloud.js';
 import { notify, alertFor, notifyOn, setNotify, ensurePermission } from './notify.js';
 
 const q = location.search;
@@ -25,12 +26,14 @@ async function relogin(why) { // fetch a fresh token with the stored auto-login,
 
 async function boot() {
   if (q.includes('mock')) { const m = await import('./demo-engine.js'); return run(m.createDemoEngine()); }
+  // Fresh install: pull the learning/history saved in the repo before the engine starts (capped at 8 s so a slow network never blocks the app).
+  const restored = await Promise.race([restoreIfFresh().catch(() => null), new Promise((r) => setTimeout(() => r(null), 8000))]);
+  if (restored) setTimeout(() => toast('Restored from cloud: ' + restored), 1500);
+  startAutoSync();
   if (stale(getCreds())) await relogin('morning');
   const c = getCreds();
   run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', dataBases: [REMOTE, 'data/'],
     creds: c ? { ...c, onAuthError: async () => { if (await relogin('rejected')) location.reload(); } } : undefined }));
-  // Weekly nudge to back up once there is something worth keeping.
-  try { const h = JSON.parse(localStorage.getItem('sep.history') || '[]').length, lb = +localStorage.getItem('sep.lastBackup') || 0; if (h >= 5 && Date.now() - lb > 7 * 864e5) setTimeout(() => toast('Back up your learning & history: Connect → Back up now'), 4000); } catch {}
   // App left open overnight: renew once the new trading day starts (from 08:00 IST).
   setInterval(async () => { if (stale(getCreds()) && istMin(Date.now()) >= 480 && await relogin('new day')) location.reload(); }, 60000);
 }

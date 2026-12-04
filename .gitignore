@@ -9,3 +9,4 @@ data/snapshot.json
 data/brain.json
 android/app/*.keystore
 *.jks
+data/phone.json
