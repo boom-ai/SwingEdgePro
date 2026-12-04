@@ -17,6 +17,8 @@ export function openSettings() {
     : 'Paste your API key and today\'s access token. They are stored only on this phone.');
   const field = (label, ph, val, area) => { const w = el('label', 'fld'); w.append(el('span', null, label)); const i = el(area ? 'textarea' : 'input'); if (!area) i.type = 'text'; else i.rows = 3; i.placeholder = ph; i.value = val || ''; i.autocomplete = 'off'; i.autocapitalize = 'none'; i.spellcheck = false; w.append(i); sheet.append(w); return i; };
   sheet.append(info);
+  // Last price-fetch failure, word for word from mStock, so problems can be diagnosed.
+  try { const fe = JSON.parse(localStorage.getItem('sep.feedError')); if (fe?.msg && Date.now() - fe.t < 6 * 3600e3) sheet.append(el('p', 'err', `Last price fetch failed at ${new Date(fe.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}: ${fe.msg}`)); } catch {}
   const key = field('API key', 'Paste API key', saved?.apiKey);
   const status = el('p', 'err');
   const store = (apiKey, accessToken) => { try { localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() })); } catch { status.textContent = 'Could not save on this device.'; return false; } return true; };

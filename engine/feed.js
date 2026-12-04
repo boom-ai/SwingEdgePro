@@ -22,8 +22,9 @@ export class MStockFeed {
       const res = await this.fetchImpl(url, { headers: this.headers() });
       if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
       if (res.status === 401 || res.status === 403) { try { this.onAuthError?.(); } catch { /* listener */ } }
-      if (!res.ok) throw new Error('feed http ' + res.status);
-      return (await res.json()).data ?? {};
+      let j = null; try { j = await res.json(); } catch { /* non-JSON */ }
+      if (!res.ok || j?.error_type || (j?.status && j.status !== 'success')) throw new Error(`mStock ${kind} ${res.status}: ${j?.message || j?.error_type || 'request failed'}`);
+      return j?.data ?? {};
     }
   }
   static sym(k) { return k.replace(/^NSE:/, '').replace(/-EQ$/, ''); }

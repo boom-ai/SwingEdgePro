@@ -39,7 +39,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (kind === 'INTRADAY' && !demo) { // live intraday: day-OHLC quotes for the most liquid ~200 names; no feed => no intraday picks (never fabricated)
       if (!feed?.ohlc) return;
       const short = uni.filter(s => (s.turnover ?? 0) >= LIMITS.INTRADAY.minTurnover && s.daily.at(-1).c >= 20).sort((a, b) => b.turnover - a.turnover).slice(0, 200).map(s => s.symbol);
-      quotes = await feed.ohlc(short); if (!quotes.size) return;
+      try { quotes = await feed.ohlc(short); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return;
       for (const [sym, q] of quotes) book.set(sym, q.c, t);
     }
     const fresh = select(kind, buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), brains[kind], { regimeOk: regime(mkt) });
@@ -94,7 +94,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       const syms = picks.filter(p => p.status === 'OPEN').map(p => p.symbol);
       // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
       const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
-      if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; } catch (e) { pollOk = false; /* shown as OFFLINE / DELAYED */ } }
+      if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; } catch (e) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } }
       resolve(t); emit(t);
     } finally { busy = false; }
   }
