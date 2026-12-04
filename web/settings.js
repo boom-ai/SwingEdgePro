@@ -1,5 +1,6 @@
 // Broker connection sheet: paste API key + today's access token. Stored on this device only.
 import { loginWithTotp, loginWithOtp, startLogin } from '../engine/auth.js';
+import { saveBackup, restoreBackup } from './backup.js';
 import { autoSupported, getAuto, saveAuto, clearAuto, autoLogin } from './autologin.js';
 const KEY = 'sep.creds';
 export const saveCreds = (apiKey, accessToken) => localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() }));
@@ -81,5 +82,16 @@ export function openSettings() {
   };
   cancel.onclick = close; row.append(save, cancel);
   if (saved) { const del = el('button', 'btn danger', 'Disconnect'); del.onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }; row.append(del); }
-  sheet.append(row); wrap.append(sheet); document.body.append(wrap);
+  sheet.append(row);
+  // Backup & restore: learning (intraday + swing), history and P/L survive a reinstall or a new phone.
+  sheet.append(el('h4', null, 'Backup & restore'));
+  sheet.append(el('p', 'hint', 'Saves what the app has learned (intraday and swing), your history and P/L, and settings to one file. Passwords and keys are not included.'));
+  const bmsg = el('p', 'err'), brow = el('div', 'btns'), bsave = el('button', 'btn', 'Back up now'), bload = el('button', 'btn', 'Restore from file');
+  const file = el('input'); file.type = 'file'; file.accept = 'application/json,.json'; file.hidden = true;
+  bsave.onclick = async () => { bmsg.className = 'err'; bmsg.textContent = ''; try { const s2 = await saveBackup(); bmsg.className = 'err ok'; bmsg.textContent = 'Backed up: ' + s2 + '.'; try { localStorage.setItem('sep.lastBackup', String(Date.now())); } catch {} } catch (e) { if (!/cancel/i.test(e?.message || '')) bmsg.textContent = 'Backup failed: ' + (e?.message || e); } };
+  bload.onclick = () => file.click();
+  file.onchange = async () => { const f = file.files?.[0]; if (!f) return; bmsg.className = 'err'; try { const s2 = restoreBackup(await f.text()); bmsg.className = 'err ok'; bmsg.textContent = 'Restored: ' + s2 + '. Reloading…'; setTimeout(() => location.reload(), 1500); } catch (e) { bmsg.textContent = e.message; } };
+  brow.append(bsave, bload); sheet.append(brow, file, bmsg);
+  try { const lb = +localStorage.getItem('sep.lastBackup'); sheet.append(el('p', 'hint', lb ? 'Last backup: ' + new Date(lb).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'No backup yet.')); } catch {}
+  wrap.append(sheet); document.body.append(wrap);
 }

@@ -29,6 +29,8 @@ async function boot() {
   const c = getCreds();
   run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', dataBases: [REMOTE, 'data/'],
     creds: c ? { ...c, onAuthError: async () => { if (await relogin('rejected')) location.reload(); } } : undefined }));
+  // Weekly nudge to back up once there is something worth keeping.
+  try { const h = JSON.parse(localStorage.getItem('sep.history') || '[]').length, lb = +localStorage.getItem('sep.lastBackup') || 0; if (h >= 5 && Date.now() - lb > 7 * 864e5) setTimeout(() => toast('Back up your learning & history: Connect → Back up now'), 4000); } catch {}
   // App left open overnight: renew once the new trading day starts (from 08:00 IST).
   setInterval(async () => { if (stale(getCreds()) && istMin(Date.now()) >= 480 && await relogin('new day')) location.reload(); }, 60000);
 }
