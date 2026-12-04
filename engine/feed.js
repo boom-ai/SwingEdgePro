@@ -17,7 +17,7 @@ export class MStockFeed {
   constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade', onAuthError }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base, onAuthError }); this.auth = 0; }
   headers() { return { 'X-Mirae-Version': '1', Authorization: this.auth === 0 ? `token ${this.apiKey}:${this.accessToken}` : `token ${this.accessToken}` }; }
   async get(kind, symbols) {
-    const qs = symbols.map(s => 'i=' + encodeURIComponent('NSE:' + s + '-EQ')).join('&'), url = `${this.base}/openapi/typea/instruments/quote/${kind}?${qs}`;
+    const qs = symbols.map(s => 'i=' + encodeURIComponent(s.includes(':') ? s : 'NSE:' + s + '-EQ')).join('&'), url = `${this.base}/openapi/typea/instruments/quote/${kind}?${qs}`; // F&O keys arrive as 'NFO:<tradingsymbol>'
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = await this.fetchImpl(url, { headers: this.headers() });
       if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
@@ -27,7 +27,15 @@ export class MStockFeed {
       return j?.data ?? {};
     }
   }
-  static sym(k) { return k.replace(/^NSE:/, '').replace(/-EQ$/, ''); }
+  static sym(k) { return k.startsWith('NFO:') || k.startsWith('BFO:') ? k : k.replace(/^NSE:/, '').replace(/-EQ$/, ''); }
+  // Full instrument list (CSV): strikes, expiries and lot sizes for F&O contracts.
+  async scriptMaster() {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await this.fetchImpl(`${this.base}/openapi/typea/instruments/scriptmaster`, { headers: this.headers() });
+      if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
+      if (!res.ok) throw new Error('mStock scriptmaster ' + res.status); return await res.text();
+    }
+  }
   async poll(symbols, book, now) {
     if (!symbols.length || !this.accessToken) return;
     for (let i = 0; i < symbols.length; i += 50) { const d = await this.get('ltp', symbols.slice(i, i + 50)); for (const [k, v] of Object.entries(d)) book.set(MStockFeed.sym(k), Number(v.last_price), now); }

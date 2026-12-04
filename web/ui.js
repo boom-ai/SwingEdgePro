@@ -1,5 +1,7 @@
 import { summarize, tradePnl } from './pnl.js';
-const SECTIONS = [['INTRADAY', 'Intraday'], ['SWING', 'Swing']];
+const SECTIONS = [['INTRADAY', 'Intraday'], ['SWING', 'Swing'], ['FNO', 'F&O · options']];
+const KIND = { INTRADAY: 'Intraday', SWING: 'Swing', FNO: 'F&O' };
+const expLabel = (e) => (e ? new Date(e + 19800000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
 const f = (n) => (n == null ? '—' : n.toFixed(2));
 const inr = (n) => (n < 0 ? '−₹' : '₹') + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + '%';
@@ -49,17 +51,18 @@ export function mountUI(root, engine, opts = {}) {
       const picks = st.picks.filter((p) => p.kind === kind);
       if (!picks.length) {
         const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
-          : kind === 'INTRADAY' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Tap Connect to add your API key.'
-          : kind === 'INTRADAY' && st.session === 'PRE' ? 'Intraday picks lock at 09:30 IST'
-          : kind === 'INTRADAY' && st.window === 'PASSED' ? 'Intraday picks are issued 09:30–10:30 IST'
-          : kind === 'INTRADAY' && st.session === 'CLOSED' ? 'Market closed'
+          : kind !== 'SWING' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Tap Connect to add your API key.'
+          : kind !== 'SWING' && st.session === 'PRE' ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
+          : kind !== 'SWING' && st.window === 'PASSED' ? (kind === 'FNO' ? 'Option picks are issued 09:30–10:30 IST' : 'Intraday picks are issued 09:30–10:30 IST')
+          : kind !== 'SWING' && st.session === 'CLOSED' ? 'Market closed'
           : 'No qualifying setups today';
         list.append(el('p', 'empty', msg)); continue;
       }
       const hdr = el('div', 'row hdr'); for (const t of ['Stock', 'Buy', 'Target', 'Stop']) hdr.append(el('span', null, t)); list.append(hdr);
       for (const p of picks) {
-        const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.symbol));
-        const ltp = el('small', 'ltp', f(p.ltp)); sym.append(ltp);
+        const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.kind === 'FNO' ? p.name : p.symbol));
+        const ltp = el('small', 'ltp', f(p.ltp));
+        if (p.kind === 'FNO') sym.append(el('small', 'meta', `Lot ${p.lot} · ${expLabel(p.expiry)}`)); sym.append(ltp);
         r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', f(p.target)), el('span', 'stp', f(p.stop)));
         list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, last: p.ltp });
       }
@@ -88,8 +91,8 @@ export function mountUI(root, engine, opts = {}) {
       const list = el('div', 'list');
       for (const x of days.get(day).sort((a, b) => a.kind.localeCompare(b.kind) || a.symbol.localeCompare(b.symbol))) {
         const r = el('div', 'hrow'), left = el('div', 'hl'), right = el('div', 'hr');
-        const name = el('div', 'hname'); name.append(el('b', null, x.symbol), el('span', 'tag', x.kind === 'INTRADAY' ? 'Intraday' : 'Swing'));
-        left.append(name, el('div', 'hlv', `Buy ${f(x.buy)} · Tgt ${f(x.target)} · SL ${f(x.stop)}`));
+        const name = el('div', 'hname'); name.append(el('b', null, x.name || x.symbol), el('span', 'tag', KIND[x.kind] || x.kind));
+        left.append(name, el('div', 'hlv', `Buy ${f(x.buy)} · Tgt ${f(x.target)} · SL ${f(x.stop)}${x.lot ? ' · lot ' + x.lot : ''}`));
         const [label, tone] = RESULT[x.status] ?? [x.status, 'm'];
         right.append(el('span', 'chip ' + tone, label));
         const p = tradePnl(x, amt);
@@ -117,13 +120,14 @@ export function mountUI(root, engine, opts = {}) {
     tile('Best trade', s.n ? inr(s.best) : '—', 'g'); tile('Worst trade', s.n ? inr(s.worst) : '—', 'r');
     tile('Intraday', s.intraday.n ? `${inr(s.intraday.pnl)} · ${s.intraday.n}` : '—', s.intraday.pnl >= 0 ? 'g' : 'r');
     tile('Swing', s.swing.n ? `${inr(s.swing.pnl)} · ${s.swing.n}` : '—', s.swing.pnl >= 0 ? 'g' : 'r');
+    tile('F&O', s.fno.n ? `${inr(s.fno.pnl)} · ${s.fno.n}` : '—', s.fno.pnl >= 0 ? 'g' : 'r');
     v.append(grid);
     if (s.days.length) {
       const sec = el('section', 'sec'); sec.append(el('h2', null, 'By day')); const list = el('div', 'list');
       for (const d of s.days) { const r = el('div', 'drow'); r.append(el('span', null, dayLabel(d.day)), el('span', 'm', `${d.n} trade${d.n === 1 ? '' : 's'}`), el('b', d.pnl >= 0 ? 'g' : 'r', inr(d.pnl))); list.append(r); }
       sec.append(list); v.append(sec);
     } else v.append(el('p', 'empty card', 'P/L appears here once a pick hits its target, its stop, or its time exit.'));
-    v.append(el('p', 'note', `Assumes ₹${amt.toLocaleString('en-IN')} per pick, bought at the shown Buy price. Charges estimated at 0.25% (swing) and 0.08% (intraday) round trip.`));
+    v.append(el('p', 'note', `Assumes ₹${amt.toLocaleString('en-IN')} per pick, bought at the shown Buy price. Options are bought in whole lots (at least 1 lot, even if that is above the amount). Charges estimated at 0.25% (swing), 0.08% (intraday) and 1% (options) round trip.`));
   };
 
   let otherSig = null;

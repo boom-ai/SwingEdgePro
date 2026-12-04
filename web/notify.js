@@ -24,7 +24,7 @@ export async function notify(title, body) {
   } catch { /* never let an alert failure break the app */ }
 }
 export function alertFor(e) {
-  const pct = e.buy ? ((e.price - e.buy) / e.buy) * 100 : 0, kind = e.kind === 'INTRADAY' ? 'Intraday' : 'Swing';
+  const pct = e.buy ? ((e.price - e.buy) / e.buy) * 100 : 0, kind = e.kind === 'INTRADAY' ? 'Intraday' : e.kind === 'FNO' ? 'Option' : 'Swing';
   const sign = pct >= 0 ? '+' : '';
   return e.type === 'TARGET'
     ? [`${e.symbol} hit target`, `${kind} · ₹${e.price.toFixed(2)} (bought ₹${e.buy.toFixed(2)}, ${sign}${pct.toFixed(1)}%). Book profit.`]

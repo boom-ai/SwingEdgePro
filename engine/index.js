@@ -4,7 +4,7 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { netR, tick } from './risk.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
 export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
@@ -17,10 +17,11 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   const fetchJSON = async urls => { for (const u of urls) { try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) return await r.json(); } catch { /* try next source */ } } return null; };
   store ??= typeof localStorage !== 'undefined' && mode === 'live' ? lsStore() : memStore();
   const demo = mode === 'demo', book = new Book(), subs = new Set(), rand = rng(11);
-  const brains = { INTRADAY: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.INTRADAY') }), SWING: new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: store.get('brain.SWING') }) };
+  const brains = { INTRADAY: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.INTRADAY') }), SWING: new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: store.get('brain.SWING') }),
+    FNO_CE: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.FNO_CE') }), FNO_PE: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.FNO_PE') }) };
   let pollOk = null, lastSlow = 0; const tryAt = {}, evSubs = new Set(); let history = store.get('history') ?? [], uniDay = null, loadFailed = false, picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
   feed ??= demo ? new DemoFeed() : creds?.accessToken ? new MStockFeed(creds) : null;
-  const persist = () => { store.set('history', history.slice(-400)); store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); };
+  const persist = () => { store.set('history', history.slice(-400)); store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); store.set('brain.FNO_CE', brains.FNO_CE.toJSON()); store.set('brain.FNO_PE', brains.FNO_PE.toJSON()); };
 
   async function syncBrain() { // server tracker is the source of truth for the SWING brain; adopt it whenever it is newer
     if (demo) return; const j = await fetchJSON(brainUrls); if (!j?.SWING) return;
@@ -47,12 +48,55 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     for (const p of fresh) { if (room-- <= 0) break; if (picks.some(q => q.symbol === p.symbol && q.status === 'OPEN')) continue; picks.push({ ...p, id: `${day}:${kind}:${p.symbol}`, status: 'OPEN', openedAt: t, day, sessions: 0 }); feed?.anchor?.(p.symbol, p.buy); }
     locks[kind] = day; persist();
   }
+  // ---------- F&O: buy-side stock options, intraday. Calls on the strongest names, puts on the weakest. ----------
+  let chains = null, chainsDay = null;
+  async function getChains(t) {
+    const d = IST(t).date; if (chains && chainsDay === d) return chains;
+    if (demo) { // synthetic contracts for the demo universe only
+      chains = new Map(); for (const s of uni.slice(0, 80)) { const px = s.daily.at(-1).c, step = px > 2000 ? 50 : px > 500 ? 10 : px > 100 ? 2.5 : 1, lot = Math.max(25, Math.round(400000 / px / 25) * 25), exp = t + 7 * 864e5, base = Math.round(px / step) * step, rows = [];
+        for (let i = -5; i <= 5; i++) for (const type of ['CE', 'PE']) rows.push({ ts: `${s.symbol}${base + i * step}${type}`, type, strike: base + i * step, expiry: exp, lot }); chains.set(s.symbol, rows); }
+    } else { if (!feed?.scriptMaster) return null; chains = parseScriptMaster(await feed.scriptMaster()); }
+    chainsDay = d; return chains;
+  }
+  async function lockFno(t) {
+    await syncBrain(); await loadUniverse(); const day = IST(t).date, mkt = marketBreadth(uni);
+    if (!demo && !feed?.ohlc) return;
+    let ch; try { ch = await getChains(t); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!ch?.size) return;
+    const fnoUni = uni.filter(s => ch.has(s.symbol)); let quotes = null;
+    if (!demo) { try { quotes = await feed.ohlc(fnoUni.map(s => s.symbol)); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return; for (const [s, q] of quotes) book.set(s, q.c, t); }
+    const cands = buildCandidates(fnoUni, 'INTRADAY', { mkt, synth: demo ? rand : null, quotes }).filter(c => c.coverage >= 0.35 && c.price >= 50 && c.atrPct >= 0.008 && c.atrPct <= 0.06);
+    const scored = [];
+    for (const c of cands) {
+      if (regime(mkt)) { const e = brains.FNO_CE.edge(c.x); if (e >= 0.03) scored.push({ c, type: 'CE', x: c.x, e }); }
+      const xm = mirror(c.x), e2 = brains.FNO_PE.edge(xm); if (e2 >= 0.03) scored.push({ c, type: 'PE', x: xm, e: e2 });
+    }
+    scored.sort((a, b) => b.e - a.e);
+    const chosen = [], per = { CE: 0, PE: 0 }, open = picks.filter(p => p.kind === 'FNO' && p.status === 'OPEN');
+    for (const s of scored) {
+      if (chosen.length + open.length >= 5 || per[s.type] >= 3 || chosen.some(x => x.c.symbol === s.c.symbol) || open.some(p => p.underlying === s.c.symbol)) continue;
+      const k = chooseContract(ch.get(s.c.symbol), s.type, s.c.price, t); if (!k) continue; chosen.push({ ...s, k }); per[s.type]++;
+    }
+    if (!chosen.length) { locks.FNO = day; persist(); return; }
+    const keys = chosen.map(s => 'NFO:' + s.k.ts);
+    if (!demo) { try { await feed.poll(keys, book, t); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } }
+    for (const s of chosen) {
+      const key = 'NFO:' + s.k.ts, spot = s.c.price, T = (s.k.expiry - t) / (365 * 864e5);
+      const premium = demo ? Math.round(bs(s.type, spot, s.k.strike, T, 0.3) * 20) / 20 : book.ltp(key); if (!(premium >= 2)) continue;
+      const u = levels('INTRADAY', spot, s.c.atr, s.c.daily), up = u.target - u.buy, dn = u.buy - u.stop;
+      const ol = optionLevels({ type: s.type, spot, strike: s.k.strike, expiry: s.k.expiry, premium, uTarget: s.type === 'CE' ? spot + up : spot - up, uStop: s.type === 'CE' ? spot - dn : spot + dn, now: t });
+      if (!(ol.stop > 0 && ol.stop < ol.buy && ol.target > ol.buy && ol.rr >= 1.5)) continue;
+      picks.push({ symbol: key, name: optName(s.k, s.c.symbol), underlying: s.c.symbol, side: s.type, lot: s.k.lot, expiry: s.k.expiry, kind: 'FNO', brainKey: 'FNO_' + s.type,
+        buy: ol.buy, target: ol.target, stop: ol.stop, x: s.x, p: s.e, id: `${day}:FNO:${key}`, status: 'OPEN', openedAt: t, day, rebased: true });
+      feed?.anchor?.(key, ol.buy);
+    }
+    locks.FNO = day; persist();
+  }
   // Closed-trade bookkeeping: every resolved pick goes to history; target/stop hits are announced to listeners (notifications).
   function close(p, st, exit, R, t, learn = true) {
     p.status = st; p.exit = exit; p.exitedAt = t;
-    if (R != null) { p.R = R; if (learn) brains[p.kind].observe(p.x, R); }
-    history.push({ id: p.id, symbol: p.symbol, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t });
-    if (st === 'WON' || st === 'LOST') for (const cb of evSubs) { try { cb({ type: st === 'WON' ? 'TARGET' : 'STOP', symbol: p.symbol, kind: p.kind, price: exit, buy: p.buy }); } catch { /* listener errors never break the engine */ } }
+    if (R != null) { p.R = R; if (learn) brains[p.brainKey || p.kind].observe(p.x, R); }
+    history.push({ id: p.id, symbol: p.symbol, name: p.name, lot: p.lot, side: p.side, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t });
+    if (st === 'WON' || st === 'LOST') for (const cb of evSubs) { try { cb({ type: st === 'WON' ? 'TARGET' : 'STOP', symbol: p.name || p.symbol, kind: p.kind, price: exit, buy: p.buy }); } catch { /* listener errors never break the engine */ } }
   }
   // Swing picks are multi-day: replay them against the nightly daily bars so hits that happened while the app was closed are still recorded (stop wins a same-day tie).
   function catchUp() {
@@ -77,20 +121,20 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       const risk = p.buy - p.stop; let R = null, st = null;
       let exit = px;
       if (px >= p.target) { R = (p.target - p.buy) / risk; st = 'WON'; exit = p.target; } else if (px <= p.stop) { R = (px - p.buy) / risk; st = 'LOST'; }
-      else if (p.kind === 'INTRADAY' && !demo && date !== p.day) { st = 'STALE'; }   // app was closed over the 15:15 exit: price is from another day, so no result and no learning
-      else if (p.kind === 'INTRADAY' && !demo && min >= 915) { R = (px - p.buy) / risk; st = 'EXPIRED'; }
-      if (st === 'STALE') { close(p, p.kind === 'INTRADAY' ? 'UNTRACKED' : 'SKIPPED', null, null, t, false); changed = true; }
+      else if (p.kind !== 'SWING' && !demo && date !== p.day) { st = 'STALE'; }   // app was closed over the 15:15 exit: price is from another day, so no result and no learning
+      else if (p.kind !== 'SWING' && !demo && min >= 915) { R = (px - p.buy) / risk; st = 'EXPIRED'; }
+      if (st === 'STALE') { close(p, p.kind !== 'SWING' ? 'UNTRACKED' : 'SKIPPED', null, null, t, false); changed = true; }
       else if (st) { close(p, st, exit, netR(p.kind, p.buy, risk, R), t); changed = true; }
     }
-    if (changed) { for (const k of ['INTRADAY', 'SWING']) { brains[k].tryPromote(t); brains[k].maybeRollback(t); } picks = picks.filter(p => p.status === 'OPEN'); persist(); }
+    if (changed) { for (const k of Object.keys(brains)) { brains[k].tryPromote(t); brains[k].maybeRollback(t); } picks = picks.filter(p => p.status === 'OPEN'); persist(); }
   }
   async function cycle() {
     if (busy) return; busy = true;
     try {
       const t = now(), sess = sessionOf(t), { min, date } = IST(t);
       const due = (k, ok) => ok && locks[k] !== date && t - (tryAt[k] ?? 0) > 30000;   // throttle retries when data/feed is unavailable
-      for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
-        if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await lock(k, t); } catch { /* surfaces as no picks; retried after 30s */ } }
+      for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630], ['FNO', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
+        if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await (k === 'FNO' ? lockFno(t) : lock(k, t)); } catch { /* surfaces as no picks; retried after 30s */ } }
       const syms = picks.filter(p => p.status === 'OPEN').map(p => p.symbol);
       // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
       const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
@@ -101,7 +145,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
-      picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
+      picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {

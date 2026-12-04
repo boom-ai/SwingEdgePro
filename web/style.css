@@ -71,3 +71,5 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .hint.ok{color:var(--g)}
 .auto:empty{display:none}
 .dot.ready{background:transparent;box-shadow:inset 0 0 0 2px var(--g)}
+.meta{display:block;color:var(--mute);font-size:11px;margin-top:2px;font-variant-numeric:tabular-nums}
+.meta .ltp{display:inline;font-size:11px}

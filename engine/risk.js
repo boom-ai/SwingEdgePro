@@ -11,5 +11,5 @@ export function levels(kind, price, atr, daily) {
 }
 
 // Round-trip friction as a fraction of price (brokerage + STT + exchange/GST + slippage). Applied to every learned outcome so the model can't "discover" edges that costs erase.
-export const COST = { SWING: 0.0025, INTRADAY: 0.0008 };
+export const COST = { SWING: 0.0025, INTRADAY: 0.0008, FNO: 0.01 }; // FNO: flat brokerage + STT/exchange on premium, ~1% of a small premium position
 export const netR = (kind, buy, risk, gross) => gross - (buy * COST[kind]) / risk;
