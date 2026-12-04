@@ -130,7 +130,7 @@ export function mountUI(root, engine, opts = {}) {
   function render(st) {
     st = { ...st, history: st.history ?? [] }; last = st;
     dot.className = 'dot ' + String(st.feed).toLowerCase(); dot.title = st.feed; dot.setAttribute('aria-label', 'Feed ' + st.feed);
-    connLabel.textContent = st.feed === 'OFFLINE' ? 'Connect' : st.feed === 'DELAYED' ? 'Delayed' : 'Live';
+    connLabel.textContent = st.feed === 'OFFLINE' ? 'Connect' : st.feed === 'DELAYED' ? 'Delayed' : st.feed === 'READY' ? 'Ready' : 'Live';
     if (tab === 'today') return renderToday(st);
     // History/P-L: redraw when the trade set or any live price behind an open position changes
     const k = tab + '#' + st.history.length + '#' + st.picks.map((p) => p.symbol + p.buy + ':' + p.ltp).join('|');

@@ -13,7 +13,7 @@ export function openSettings() {
   const close = () => wrap.remove();
   wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
   sheet.append(el('h3', null, 'Connect mStock'));
-  const info = el('p', 'hint', saved ? `Connected${saved.savedAt ? ' · token saved ' + new Date(saved.savedAt).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : ''}. The access token expires daily; paste a new one each morning.`
+  const info = el('p', 'hint', saved ? `Connected${saved.savedAt ? ' · token saved ' + new Date(saved.savedAt).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : ''}. Tokens expire daily; with auto-login on, a new one is fetched automatically.`
     : 'Paste your API key and today\'s access token. They are stored only on this phone.');
   const field = (label, ph, val, area) => { const w = el('label', 'fld'); w.append(el('span', null, label)); const i = el(area ? 'textarea' : 'input'); if (!area) i.type = 'text'; else i.rows = 3; i.placeholder = ph; i.value = val || ''; i.autocomplete = 'off'; i.autocapitalize = 'none'; i.spellcheck = false; w.append(i); sheet.append(w); return i; };
   sheet.append(info);

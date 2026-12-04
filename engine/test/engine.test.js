@@ -161,3 +161,19 @@ test('feed reports an expired/rejected token (both header formats refused) so th
   await assert.rejects(f.poll(['A'], new Book(), 1)); assert.equal(hit, 1);
   let ok = 0; const g = new MStockFeed({ apiKey: 'K', accessToken: 'T', onAuthError: () => ok++, fetchImpl: async () => resp(200, { data: {} }) }); await g.poll(['A'], new Book(), 1); assert.equal(ok, 0);
 });
+
+test('feed status: READY before 09:00 when logged in, live polling from the 09:00 pre-open, OFFLINE on failed poll', async () => {
+  const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })); let t = Date.UTC(2026, 11, 4, 3, 7); // 08:37 IST Fri
+  let calls = 0, fail = false; const feed = { poll: async (syms, book, now) => { calls++; if (fail) throw new Error('x'); for (const s of syms) book.set(s, Math.round(u.find(x => x.symbol === s).daily.at(-1).c * 20) / 20, now); }, ohlc: async () => new Map() };
+  const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
+  await e._cycle(); assert.equal(e.getState().feed, 'READY'); const c0 = calls; await e._cycle(); assert.equal(calls, c0, 'no tight polling before 09:00');
+  assert.ok(e.getState().picks.every(p => p.ltp != null), 'last price shown pre-market');
+  t = Date.UTC(2026, 11, 4, 3, 31); await e._cycle(); await e._cycle(); assert.ok(calls >= c0 + 2); assert.equal(e.getState().feed, 'LIVE'); // 09:01 IST pre-open
+  fail = true; await e._cycle(); assert.equal(e.getState().feed, 'OFFLINE');
+});
+test('pre-open indicative prices never trigger a target or stop', async () => {
+  const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })); const t = Date.UTC(2026, 11, 4, 3, 35); // 09:05 IST
+  const feed = { poll: async (syms, book, now) => { for (const s of syms) book.set(s, 1, now); }, ohlc: async () => new Map() };
+  const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
+  await e._cycle(); await e._cycle(); assert.ok(e._picks().length > 0); assert.equal(e.getState().history.length, 0);
+});

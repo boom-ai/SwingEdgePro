@@ -70,3 +70,4 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .err{line-height:1.4}
 .hint.ok{color:var(--g)}
 .auto:empty{display:none}
+.dot.ready{background:transparent;box-shadow:inset 0 0 0 2px var(--g)}
