@@ -44,6 +44,12 @@ export function mountUI(root, engine, opts = {}) {
     const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list;
   }
   const rows = new Map(); let sig = null;
+  // Live ₹ P/L for an open pick: shares (or whole lots) sized from the "amount per trade" setting, bought at the Buy price.
+  const paintPnl = (node, p) => {
+    const r = p.ltp != null ? tradePnl({ ...p, status: 'OPEN' }, getAmt()) : null;
+    node.textContent = r ? `${r.pnl >= 0 ? '+' : ''}${inr(r.pnl).replace('−', '-')}  ${pct(r.pct)}` : '';
+    node.className = 'rpnl ' + (r ? (r.pnl >= 0 ? 'g' : 'r') : '');
+  };
   const build = (st) => {
     rows.clear();
     for (const [kind] of SECTIONS) {
@@ -62,9 +68,10 @@ export function mountUI(root, engine, opts = {}) {
       for (const p of picks) {
         const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.kind === 'FNO' ? p.name : p.symbol));
         const ltp = el('small', 'ltp', f(p.ltp));
-        if (p.kind === 'FNO') sym.append(el('small', 'meta', `Lot ${p.lot} · ${expLabel(p.expiry)}`)); sym.append(ltp);
+        if (p.kind === 'FNO') sym.append(el('small', 'meta', `Lot ${p.lot} · ${expLabel(p.expiry)}`));
+        const line = el('small', 'pline'), pnl = el('span', 'rpnl'); line.append(ltp, pnl); sym.append(line); paintPnl(pnl, p);
         r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', f(p.target)), el('span', 'stp', f(p.stop)));
-        list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, last: p.ltp });
+        list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, pnl, last: p.ltp });
       }
     }
   };
@@ -73,7 +80,7 @@ export function mountUI(root, engine, opts = {}) {
     if (key !== sig) { sig = key; build(st); }
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
-      r.ltp.textContent = f(p.ltp);
+      r.ltp.textContent = f(p.ltp); paintPnl(r.pnl, p);
       if (p.ltp != null && r.last != null) { const c = p.ltp > r.last ? 'up' : 'down'; r.ltp.classList.remove('up', 'down'); void r.ltp.offsetWidth; r.ltp.classList.add(c); }
       r.last = p.ltp;
     }
@@ -96,7 +103,7 @@ export function mountUI(root, engine, opts = {}) {
         const [label, tone] = RESULT[x.status] ?? [x.status, 'm'];
         right.append(el('span', 'chip ' + tone, label));
         const p = tradePnl(x, amt);
-        if (p) right.append(el('div', 'hp ' + (p.pnl >= 0 ? 'g' : 'r'), `${x.status === 'OPEN' ? 'LTP ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${pct(p.pct)}`));
+        if (p) right.append(el('div', 'hp ' + (p.pnl >= 0 ? 'g' : 'r'), `${x.status === 'OPEN' ? 'LTP ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${p.pnl >= 0 ? '+' : ''}${inr(p.pnl).replace('−', '-')} (${pct(p.pct)})`));
         r.append(left, right); list.append(r);
       }
       s.append(list); v.append(s);
@@ -109,7 +116,7 @@ export function mountUI(root, engine, opts = {}) {
     const amt = getAmt(), s = summarize(st.history, st.picks, amt);
     const set = el('div', 'card amt'); set.append(el('span', null, 'Amount per trade'));
     const inp = el('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '500'; inp.step = '500'; inp.value = String(amt);
-    inp.onchange = () => { const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; render(last); };
+    inp.onchange = () => { const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; sig = null; render(last); };
     set.append(inp); v.append(set);
     const big = el('div', 'card hero'); big.append(el('span', null, 'Realised P/L'), el('b', s.realised >= 0 ? 'g' : 'r', inr(s.realised)));
     big.append(el('small', null, `${s.n} closed trade${s.n === 1 ? '' : 's'} · after est. charges`)); v.append(big);
