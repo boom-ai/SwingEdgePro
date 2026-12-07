@@ -1,4 +1,4 @@
-import { summarize, tradePnl } from './pnl.js';
+import { summarize, tradePnl, qtyFor } from './pnl.js';
 const SECTIONS = [['INTRADAY', 'Intraday'], ['SWING', 'Swing'], ['FNO', 'F&O · options']];
 const KIND = { INTRADAY: 'Intraday', SWING: 'Swing', FNO: 'F&O' };
 const expLabel = (e) => (e ? new Date(e + 19800000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
@@ -68,7 +68,9 @@ export function mountUI(root, engine, opts = {}) {
       for (const p of picks) {
         const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.kind === 'FNO' ? p.name : p.symbol));
         const ltp = el('small', 'ltp', f(p.ltp));
-        if (p.kind === 'FNO') sym.append(el('small', 'meta', `Lot ${p.lot} · ${expLabel(p.expiry)}`));
+        const q = qtyFor(p.buy, getAmt(), p.lot);
+        sym.append(el('small', 'qty', p.kind === 'FNO' ? `Buy ${q / p.lot} lot${q / p.lot > 1 ? 's' : ''} (${q})` : `Buy ${q} share${q > 1 ? 's' : ''}`));
+        if (p.kind === 'FNO') sym.append(el('small', 'meta', 'Expiry ' + expLabel(p.expiry)));
         const line = el('small', 'pline'), pnl = el('span', 'rpnl'); line.append(ltp, pnl); sym.append(line); paintPnl(pnl, p);
         r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', f(p.target)), el('span', 'stp', f(p.stop)));
         list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, pnl, last: p.ltp });
