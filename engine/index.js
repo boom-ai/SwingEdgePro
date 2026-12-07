@@ -109,22 +109,27 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (changed) { picks = picks.filter(p => p.status === 'OPEN'); persist(); emit(t, true); }
   }
   function resolve(t) {
-    if (!demo && sessionOf(t) !== 'OPEN') return; // pre-open (09:00–09:15) prices are indicative: never trigger a target/stop on them
-    const { min, date } = IST(t); let changed = false;
+    const { min, date } = IST(t), live = demo || sessionOf(t) === 'OPEN'; let changed = false;
     for (const p of picks) {
-      if (p.status !== 'OPEN') continue; const px = book.ltp(p.symbol); if (px == null) continue;
+      if (p.status !== 'OPEN') continue;
+      // Day trades (intraday + F&O) always end by 15:15 on their own day, whether or not the market or the app is open now.
+      if (p.kind !== 'SWING' && !demo && (date !== p.day || min >= 915)) {
+        const last = p.lastT ? IST(p.lastT) : null;
+        if (last && last.date === p.day && last.min >= 905) { const risk = p.buy - p.stop; close(p, 'EXPIRED', p.lastPx, netR(p.kind, p.buy, risk, (p.lastPx - p.buy) / risk), t); }
+        else close(p, 'UNTRACKED', null, null, t, false); // app wasn't running near the exit: the outcome is unknown, so it is not learned from
+        changed = true; continue;
+      }
+      if (!live) continue; // pre-open (09:00–09:15) and after-hours prices never trigger a target/stop
+      const px = book.ltp(p.symbol); if (px == null) continue;
       // A swing pick is built from the last close. On the day it is issued, re-anchor it ONCE to the first live price so "buy" is actually buyable; keep the same rupee risk and reward. A move >5% means the setup has run away: drop it.
-      if (p.kind === 'SWING' && !demo && !p.rebased && p.day === date && sessionOf(t) === 'OPEN') {
+      if (p.kind === 'SWING' && !demo && !p.rebased && p.day === date) {
         if (Math.abs(px / p.buy - 1) > 0.05) { close(p, 'SKIPPED', null, null, t, false); changed = true; continue; }
         const rk = p.buy - p.stop, rw = p.target - p.buy; p.buy = tick(px); p.stop = tick(px - rk, 'floor'); p.target = tick(px + rw, 'floor'); p.rebased = true; changed = true;
       }
-      const risk = p.buy - p.stop; let R = null, st = null;
-      let exit = px;
-      if (px >= p.target) { R = (p.target - p.buy) / risk; st = 'WON'; exit = p.target; } else if (px <= p.stop) { R = (px - p.buy) / risk; st = 'LOST'; }
-      else if (p.kind !== 'SWING' && !demo && date !== p.day) { st = 'STALE'; }   // app was closed over the 15:15 exit: price is from another day, so no result and no learning
-      else if (p.kind !== 'SWING' && !demo && min >= 915) { R = (px - p.buy) / risk; st = 'EXPIRED'; }
-      if (st === 'STALE') { close(p, p.kind !== 'SWING' ? 'UNTRACKED' : 'SKIPPED', null, null, t, false); changed = true; }
-      else if (st) { close(p, st, exit, netR(p.kind, p.buy, risk, R), t); changed = true; }
+      p.lastPx = px; p.lastT = t;
+      const risk = p.buy - p.stop;
+      if (px >= p.target) { close(p, 'WON', p.target, netR(p.kind, p.buy, risk, (p.target - p.buy) / risk), t); changed = true; }
+      else if (px <= p.stop) { close(p, 'LOST', px, netR(p.kind, p.buy, risk, (px - p.buy) / risk), t); changed = true; }
     }
     if (changed) { for (const k of Object.keys(brains)) { brains[k].tryPromote(t); brains[k].maybeRollback(t); } picks = picks.filter(p => p.status === 'OPEN'); persist(); }
   }

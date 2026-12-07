@@ -177,3 +177,15 @@ test('pre-open indicative prices never trigger a target or stop', async () => {
   const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
   await e._cycle(); await e._cycle(); assert.ok(e._picks().length > 0); assert.equal(e.getState().history.length, 0);
 });
+
+test('day trades always close at the end of their day: EXPIRED at the last live price if tracked to ~15:15, else UNTRACKED', async () => {
+  const mk = (pick, t) => { const st = new Map([['picks', [pick]]]); return createEngine({ mode: 'live', provider: async () => makeUniverse(30, 3, 300), feed: { poll: async () => {}, ohlc: async () => new Map() }, now: () => t, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] }); };
+  const base = { id: 'i', symbol: 'SHADOW', kind: 'INTRADAY', day: '2026-12-07', buy: 317.7, target: 329.1, stop: 312.3, status: 'OPEN', x: {} };
+  const late = Date.UTC(2026, 11, 7, 11, 20); // 16:50 IST, market closed
+  const e1 = mk({ ...base, lastPx: 320, lastT: Date.UTC(2026, 11, 7, 9, 44) }, late); await e1._cycle(); // last tick 15:14
+  const h1 = e1.getState().history.find(x => x.id === 'i'); assert.equal(h1.status, 'EXPIRED'); assert.equal(h1.exit, 320); assert.equal(e1.getState().picks.filter(p => p.kind === 'INTRADAY').length, 0);
+  const e2 = mk({ ...base, lastPx: 318, lastT: Date.UTC(2026, 11, 7, 5, 0) }, late); await e2._cycle(); // last tick 10:30 only
+  assert.equal(e2.getState().history.find(x => x.id === 'i').status, 'UNTRACKED');
+  const e3 = mk({ ...base, kind: 'FNO', symbol: 'NFO:X', lot: 75 }, Date.UTC(2026, 11, 8, 3, 0)); await e3._cycle(); // next morning, never tracked
+  assert.equal(e3.getState().history.find(x => x.id === 'i').status, 'UNTRACKED'); assert.equal(e3.getState().picks.filter(p => p.kind === 'FNO').length, 0);
+});
