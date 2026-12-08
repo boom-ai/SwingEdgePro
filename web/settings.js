@@ -18,6 +18,9 @@ export function openSettings() {
     : 'Paste your API key and today\'s access token. They are stored only on this phone.');
   const field = (label, ph, val, area) => { const w = el('label', 'fld'); w.append(el('span', null, label)); const i = el(area ? 'textarea' : 'input'); if (!area) i.type = 'text'; else i.rows = 3; i.placeholder = ph; i.value = val || ''; i.autocomplete = 'off'; i.autocapitalize = 'none'; i.spellcheck = false; w.append(i); sheet.append(w); return i; };
   sheet.append(info);
+  // This phone's public IP right now: mStock may refuse requests from IPs not whitelisted on the API key.
+  const ipLine = el('p', 'hint', 'Your current IP: checking…'); sheet.append(ipLine);
+  fetch('https://api.ipify.org?format=json', { cache: 'no-store' }).then((r) => r.json()).then((j) => { ipLine.textContent = `Your current IP: ${j.ip}. It must match an IP whitelisted on your mStock API key.`; }).catch(() => { ipLine.textContent = 'Your current IP: could not check (no internet?).'; });
   // Last price-fetch failure, word for word from mStock, so problems can be diagnosed.
   try { const fe = JSON.parse(localStorage.getItem('sep.feedError')); if (fe?.msg && Date.now() - fe.t < 6 * 3600e3) sheet.append(el('p', 'err', `Last price fetch failed at ${new Date(fe.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}: ${/failed to fetch|network/i.test(fe.msg) ? 'could not reach mStock (internet dropped or slow). It retries automatically.' : fe.msg}`)); } catch {}
   const key = field('API key', 'Paste API key', saved?.apiKey);
