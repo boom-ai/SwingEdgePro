@@ -169,7 +169,7 @@ test('feed status: READY before 09:00 when logged in, live polling from the 09:0
   await e._cycle(); assert.equal(e.getState().feed, 'READY'); const c0 = calls; await e._cycle(); assert.equal(calls, c0, 'no tight polling before 09:00');
   assert.ok(e.getState().picks.every(p => p.ltp != null), 'last price shown pre-market');
   t = Date.UTC(2026, 11, 4, 3, 31); await e._cycle(); await e._cycle(); assert.ok(calls >= c0 + 2); assert.equal(e.getState().feed, 'LIVE'); // 09:01 IST pre-open
-  fail = true; await e._cycle(); assert.equal(e.getState().feed, 'OFFLINE');
+  fail = true; await e._cycle(); assert.notEqual(e.getState().feed, 'OFFLINE', 'one failed poll is not an outage'); await e._cycle(); await e._cycle(); assert.equal(e.getState().feed, 'OFFLINE');
 });
 test('pre-open indicative prices never trigger a target or stop', async () => {
   const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })); const t = Date.UTC(2026, 11, 4, 3, 35); // 09:05 IST
@@ -188,4 +188,14 @@ test('day trades always close at the end of their day: EXPIRED at the last live 
   assert.equal(e2.getState().history.find(x => x.id === 'i').status, 'UNTRACKED');
   const e3 = mk({ ...base, kind: 'FNO', symbol: 'NFO:X', lot: 75 }, Date.UTC(2026, 11, 8, 3, 0)); await e3._cycle(); // next morning, never tracked
   assert.equal(e3.getState().history.find(x => x.id === 'i').status, 'UNTRACKED'); assert.equal(e3.getState().picks.filter(p => p.kind === 'FNO').length, 0);
+});
+
+test('feed retries a dropped connection and a 429 once, and paces requests', async () => {
+  const seq = (...steps) => { let i = 0; return async () => { const s = steps[Math.min(i++, steps.length - 1)]; if (s === 'drop') throw new TypeError('Failed to fetch'); return s; }; };
+  const ok = resp(200, { data: { 'NSE:A-EQ': { last_price: 5 } } }), mk = (fi) => { const f = new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: fi }); f.retryMs = 1; f.gapMs = 1; return f; };
+  let b = new Book(); await mk(seq('drop', ok)).poll(['A'], b, 1); assert.equal(b.ltp('A'), 5);           // one drop: recovered
+  b = new Book(); await mk(seq(resp(429, {}), ok)).poll(['A'], b, 1); assert.equal(b.ltp('A'), 5);      // one 429: recovered
+  await assert.rejects(mk(seq('drop', 'drop')).poll(['A'], new Book(), 1), /network/);                   // two drops: reported
+  const g = new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: async () => resp(200, { data: {} }) }); g.gapMs = 30;
+  const s = Date.now(); await g.ohlc(Array.from({ length: 150 }, (_, i) => 'S' + i)); assert.ok(Date.now() - s >= 55, 'requests are spaced out');
 });

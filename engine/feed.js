@@ -16,10 +16,19 @@ export class DemoFeed {
 export class MStockFeed {
   constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade', onAuthError }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base, onAuthError }); this.auth = 0; }
   headers() { return { 'X-Mirae-Version': '1', Authorization: this.auth === 0 ? `token ${this.apiKey}:${this.accessToken}` : `token ${this.accessToken}` }; }
+  // Paced (<= ~8 requests/s, under mStock's 10/s quote limit) and one retry on a dropped connection or a 429/5xx.
+  async send(url) {
+    for (let attempt = 0; ; attempt++) {
+      const wait = (this.nextAt ?? 0) - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); this.nextAt = Date.now() + (this.gapMs ?? 125);
+      let res; try { res = await this.fetchImpl(url, { headers: this.headers() }); } catch (e) { if (attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; } throw new Error('network: could not reach mStock'); }
+      if ((res.status === 429 || res.status >= 500) && attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; }
+      return res;
+    }
+  }
   async get(kind, symbols) {
     const qs = symbols.map(s => 'i=' + encodeURIComponent(s.includes(':') ? s : 'NSE:' + s + '-EQ')).join('&'), url = `${this.base}/openapi/typea/instruments/quote/${kind}?${qs}`; // F&O keys arrive as 'NFO:<tradingsymbol>'
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await this.fetchImpl(url, { headers: this.headers() });
+      const res = await this.send(url);
       if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
       if (res.status === 401 || res.status === 403) { try { this.onAuthError?.(); } catch { /* listener */ } }
       let j = null; try { j = await res.json(); } catch { /* non-JSON */ }

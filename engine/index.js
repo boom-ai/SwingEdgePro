@@ -19,7 +19,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   const demo = mode === 'demo', book = new Book(), subs = new Set(), rand = rng(11);
   const brains = { INTRADAY: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.INTRADAY') }), SWING: new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: store.get('brain.SWING') }),
     FNO_CE: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.FNO_CE') }), FNO_PE: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.FNO_PE') }) };
-  let pollOk = null, lastSlow = 0; const tryAt = {}, evSubs = new Set(); let history = store.get('history') ?? [], uniDay = null, loadFailed = false, picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
+  let pollOk = null, pollFails = 0, lastSlow = 0; const tryAt = {}, evSubs = new Set(); let history = store.get('history') ?? [], uniDay = null, loadFailed = false, picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
   feed ??= demo ? new DemoFeed() : creds?.accessToken ? new MStockFeed(creds) : null;
   const persist = () => { store.set('history', history.slice(-400)); store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); store.set('brain.FNO_CE', brains.FNO_CE.toJSON()); store.set('brain.FNO_PE', brains.FNO_PE.toJSON()); };
 
@@ -143,7 +143,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       const syms = picks.filter(p => p.status === 'OPEN').map(p => p.symbol);
       // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
       const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
-      if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; if (store.get('feedError')) store.set('feedError', null); } catch (e) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } }
+      if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } catch (e) { if (++pollFails >= 3) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } } }
       resolve(t); emit(t);
     } finally { busy = false; }
   }
