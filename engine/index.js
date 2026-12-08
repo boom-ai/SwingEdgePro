@@ -1,7 +1,7 @@
 // Orchestrator. Full-universe scan runs ONCE per lock (heavy, hidden); live polling touches only the few shown picks.
 import { computeFactors, FACTOR_NAMES } from './factors.js';
 import { Brain, PRIORS } from './learner.js';
-import { select, regime, LIMITS } from './selector.js';
+import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js';
 import { makeUniverse, rng } from './sim.js';
 import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
@@ -43,7 +43,8 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       try { quotes = await feed.ohlc(short); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return;
       for (const [sym, q] of quotes) book.set(sym, q.c, t);
     }
-    const fresh = select(kind, buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), brains[kind], { regimeOk: regime(mkt) });
+    const fresh = select(kind, buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), brains[kind], { regimeOk: kind === 'SWING' ? true : regime(mkt) });
+    if (kind === 'SWING' && SEL.lastSwingBreadth != null) store.set('swingBreadth', { day, v: SEL.lastSwingBreadth });
     let room = 5 - picks.filter(p => p.kind === kind && p.status === 'OPEN').length;
     for (const p of fresh) { if (room-- <= 0) break; if (picks.some(q => q.symbol === p.symbol && q.status === 'OPEN')) continue; picks.push({ ...p, id: `${day}:${kind}:${p.symbol}`, status: 'OPEN', openedAt: t, day, sessions: 0 }); feed?.anchor?.(p.symbol, p.buy); }
     locks[kind] = day; persist();
@@ -149,7 +150,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
+    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }

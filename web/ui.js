@@ -61,6 +61,7 @@ export function mountUI(root, engine, opts = {}) {
           : kind !== 'SWING' && (st.session === 'PRE' || st.window === 'BEFORE') ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
           : kind !== 'SWING' && st.window === 'PASSED' ? (kind === 'FNO' ? 'Option picks are issued 09:30–10:30 IST' : 'Intraday picks are issued 09:30–10:30 IST')
           : kind !== 'SWING' && st.session === 'CLOSED' ? 'Market closed'
+          : kind === 'SWING' && st.swingBreadth != null && st.swingBreadth < 0.5 ? `Weak market: only ${Math.round(st.swingBreadth * 100)}% of stocks are in uptrends (need 50%). Swing buys are paused; in the 5-year test, buying in markets like this lost money.`
           : 'No qualifying setups today';
         list.append(el('p', 'empty', msg)); continue;
       }
@@ -78,7 +79,7 @@ export function mountUI(root, engine, opts = {}) {
     }
   };
   const renderToday = (st) => {
-    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE'].join(',');
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth].join(',');
     if (key !== sig) { sig = key; build(st); }
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
