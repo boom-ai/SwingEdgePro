@@ -1,10 +1,16 @@
 // Turns scored candidates into a short, concrete list. Never pads: fewer picks beats weak picks.
 import { levels } from './risk.js';
-export const LIMITS = { INTRADAY: { n: 5, minTurnover: 10e7, atrPct: [0.012, 0.06] }, SWING: { n: 5, minTurnover: 5e7, atrPct: [0.015, 0.07] } };
+export const LIMITS = { INTRADAY: { n: 5, minTurnover: 10e7, atrPct: [0.012, 0.06] }, SWING: { n: 5, minTurnover: 5e7, atrPct: [0.012, 0.07] } };
 export function select(kind, cands, brain, { regimeOk = true, minEdge = 0.03, maxPerSector = 2 } = {}) {
   const L = LIMITS[kind]; if (!regimeOk) return [];
-  const ok = cands.filter(c => c.price >= 20 && c.turnover >= L.minTurnover && c.atrPct >= L.atrPct[0] && c.atrPct <= L.atrPct[1] && c.coverage >= 0.35 && !c.restricted)
-    .map(c => ({ c, p: brain.score(c.x), edge: brain.edge(c.x) })).filter(s => s.edge >= minEdge).sort((a, b) => b.p - a.p);
+  const liquid = cands.filter(c => c.price >= 20 && c.turnover >= L.minTurnover && c.atrPct >= L.atrPct[0] && c.atrPct <= L.atrPct[1] && !c.restricted);
+  let ok;
+  if (kind === 'SWING') {
+    // Chosen by 5-year walk-forward research (tools/research.mjs, state/research.json): "momentum leaders + market gate" was the only
+    // method flat-to-positive in-sample and positive out-of-sample; the learner-ranked list lost money out-of-sample, so it no longer ranks swing picks.
+    if (liquid.length && liquid.filter(c => c.x.trend > 0).length / liquid.length < 0.5) return []; // weak tape: under half of liquid stocks in uptrends
+    ok = liquid.filter(c => c.x.trend >= 0.5 && c.x.momentum > 0).map(c => ({ c, p: c.x.relStrength + c.x.momentum, edge: 1 })).sort((a, b) => b.p - a.p);
+  } else ok = liquid.filter(c => c.coverage >= 0.35).map(c => ({ c, p: brain.score(c.x), edge: brain.edge(c.x) })).filter(s => s.edge >= minEdge).sort((a, b) => b.p - a.p);
   const bySector = {}, out = [];
   for (const s of ok) {
     if (s.c.sector && s.c.sector !== 'NA' && (bySector[s.c.sector] ?? 0) >= maxPerSector) continue; // unknown sector: no cap (otherwise every unmapped stock shares one bucket)

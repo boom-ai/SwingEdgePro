@@ -7,7 +7,11 @@ mkdirSync('data', { recursive: true });
 const store = existsSync(H) ? JSON.parse(gunzipSync(readFileSync(H))) : { v: 1, days: {}, none: [] }; store.none ??= [];
 // A 404 for a recent date usually means "not published yet" (NSE posts ~18:00 IST), not a holiday: forget recent misses so they are retried.
 const recentCut = iso(new Date(Date.now() - 10 * 864e5)); store.none = store.none.filter(k => k < recentCut);
-const todo = []; for (let i = 0, d = new Date(); i < DAYS * 1.5 && todo.length + Object.keys(store.days).length < DAYS + 40; i++, d = new Date(d.getTime() - 864e5)) { const k = iso(d); if ([0, 6].includes(d.getUTCDay()) || store.days[k] || store.none.includes(k)) continue; todo.push(new Date(d)); }
+// Always look at the last 30 calendar days for new/missed sessions; backfill older days only while the store is short of DAYS.
+// (Previously the loop stopped as soon as the store was full, so new sessions were never fetched.)
+const todo = []; for (let i = 0, d = new Date(); i < DAYS * 1.5; i++, d = new Date(d.getTime() - 864e5)) {
+  const k = iso(d), recent = i < 30; if (!recent && todo.length + Object.keys(store.days).length >= DAYS + 40) break;
+  if ([0, 6].includes(d.getUTCDay()) || store.days[k] || store.none.includes(k)) continue; todo.push(new Date(d)); }
 let ok = 0, fail = 0, pending = 0;
 for (let i = 0; i < todo.length; i += 4) await Promise.all(todo.slice(i, i + 4).map(async d => {
   const k = iso(d), r = await fetch(`https://nsearchives.nseindia.com/products/content/sec_bhavdata_full_${fmt(d)}.csv`, { headers: { 'User-Agent': 'Mozilla/5.0' } }).catch(() => null);

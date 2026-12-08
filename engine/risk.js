@@ -2,7 +2,7 @@
 import { lowest } from './indicators.js';
 export const tick = (p, mode = 'round') => { const t = 100 * p / 5; const v = mode === 'floor' ? Math.floor(t + 1e-9) : mode === 'ceil' ? Math.ceil(t - 1e-9) : Math.round(t); return +(v * 5 / 100).toFixed(2); };
 export function levels(kind, price, atr, daily) {
-  const mult = kind === 'INTRADAY' ? { s: 0.4, t: 0.85 } : { s: 1.4, t: 3.0 };
+  const mult = kind === 'INTRADAY' ? { s: 0.4, t: 0.85 } : { s: 1.0, t: 2.0 }; // swing: 1 ATR stop / 2 ATR target, 6 sessions (research config B)
   let stopD = mult.s * atr;
   if (kind === 'SWING') { const sw = lowest(daily.slice(-6).map(b => b.l), 6); const d2 = price - sw * 0.998; if (d2 > stopD * 0.7 && d2 < 2.4 * atr) stopD = d2; } // tuck stop under recent swing low when sensible
   const buy = tick(price), stop = tick(buy - stopD, 'floor'), risk = buy - stop;

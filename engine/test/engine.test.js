@@ -199,3 +199,11 @@ test('feed retries a dropped connection and a 429 once, and paces requests', asy
   const g = new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: async () => resp(200, { data: {} }) }); g.gapMs = 30;
   const s = Date.now(); await g.ohlc(Array.from({ length: 150 }, (_, i) => 'S' + i)); assert.ok(Date.now() - s >= 55, 'requests are spaced out');
 });
+
+test('swing stands aside in a weak market (under half of liquid stocks in uptrends) and ranks momentum leaders otherwise', async () => {
+  const { select } = await import('../selector.js'); const { buildCandidates } = await import('../candidates.js');
+  const weak = buildCandidates(makeUniverse(200, 5, 300, { bias: -0.6 }).map(s => ({ ...s, turnover: 5e8 })), 'SWING');
+  assert.ok(weak.filter(c => c.x.trend > 0).length / weak.length < 0.5); assert.equal(select('SWING', weak, { score: () => 1, edge: () => 1 }).length, 0);
+  const strong = buildCandidates(makeUniverse(200, 5, 300, { bias: 1.0 }).map(s => ({ ...s, turnover: 5e8 })), 'SWING'), picks = select('SWING', strong, { score: () => 0, edge: () => -1 });
+  assert.ok(picks.length > 0, 'learner edge no longer gates swing'); for (const p of picks) { assert.ok(p.x.trend >= 0.5 && p.x.momentum > 0); assert.ok(p.stop < p.buy && p.buy < p.target); }
+});
