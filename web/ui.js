@@ -58,7 +58,7 @@ export function mountUI(root, engine, opts = {}) {
       if (!picks.length) {
         const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
           : kind !== 'SWING' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Tap Connect to add your API key.'
-          : kind !== 'SWING' && st.session === 'PRE' ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
+          : kind !== 'SWING' && (st.session === 'PRE' || st.window === 'BEFORE') ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
           : kind !== 'SWING' && st.window === 'PASSED' ? (kind === 'FNO' ? 'Option picks are issued 09:30–10:30 IST' : 'Intraday picks are issued 09:30–10:30 IST')
           : kind !== 'SWING' && st.session === 'CLOSED' ? 'Market closed'
           : 'No qualifying setups today';
