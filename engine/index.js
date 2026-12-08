@@ -143,7 +143,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       const syms = picks.filter(p => p.status === 'OPEN').map(p => p.symbol);
       // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
       const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
-      if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; } catch (e) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } }
+      if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; if (store.get('feedError')) store.set('feedError', null); } catch (e) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } }
       resolve(t); emit(t);
     } finally { busy = false; }
   }
