@@ -10,3 +10,5 @@ data/brain.json
 android/app/*.keystore
 *.jks
 data/phone.json
+data/snapshot.json.gz
+data/meta.json

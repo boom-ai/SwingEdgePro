@@ -7,7 +7,7 @@ export function select(kind, cands, brain, { regimeOk = true, minEdge = 0.03, ma
     .map(c => ({ c, p: brain.score(c.x), edge: brain.edge(c.x) })).filter(s => s.edge >= minEdge).sort((a, b) => b.p - a.p);
   const bySector = {}, out = [];
   for (const s of ok) {
-    if ((bySector[s.c.sector] ?? 0) >= maxPerSector) continue;
+    if (s.c.sector && s.c.sector !== 'NA' && (bySector[s.c.sector] ?? 0) >= maxPerSector) continue; // unknown sector: no cap (otherwise every unmapped stock shares one bucket)
     const lv = levels(kind, s.c.price, s.c.atr, s.c.daily); if (lv.rr < 1.8 || lv.target <= lv.buy || lv.stop >= lv.buy) continue;
     bySector[s.c.sector] = (bySector[s.c.sector] ?? 0) + 1; out.push({ symbol: s.c.symbol, name: s.c.name, kind, ...lv, p: s.p, x: s.c.x });
     if (out.length >= L.n) break;

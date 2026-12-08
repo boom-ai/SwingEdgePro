@@ -3,6 +3,7 @@ import { createEngine } from '../engine/index.js';
 import { openSettings, getCreds, saveCreds } from './settings.js';
 import { getAuto, autoLogin } from './autologin.js';
 import { restoreIfFresh, startAutoSync } from './cloud.js';
+import { loadSnapshot } from './snapshot.js';
 import { notify, alertFor, notifyOn, setNotify, ensurePermission } from './notify.js';
 
 const q = location.search;
@@ -32,7 +33,7 @@ async function boot() {
   startAutoSync();
   if (stale(getCreds())) await relogin('morning');
   const c = getCreds();
-  run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', dataBases: [REMOTE, 'data/'],
+  run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', dataBases: [REMOTE, 'data/'], provider: q.includes('demo') ? undefined : loadSnapshot,
     creds: c ? { ...c, onAuthError: async () => { if (await relogin('rejected')) location.reload(); } } : undefined }));
   // App left open overnight: renew once the new trading day starts (from 08:00 IST).
   setInterval(async () => { if (stale(getCreds()) && istMin(Date.now()) >= 480 && await relogin('new day')) location.reload(); }, 60000);

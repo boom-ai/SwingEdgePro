@@ -29,7 +29,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   async function loadUniverse() {
     const today = IST(now()).date; if (uni && uniDay === today) return uni; uni = null; uniDay = today;
-    if (provider) uni = await provider();
+    if (provider) { try { uni = await provider(); } catch (e) { loadFailed = true; throw e; } }
     else if (demo) uni = makeUniverse(300, 7);
     else { const j = await fetchJSON(snapUrls); if (!j) { loadFailed = true; throw new Error('no market snapshot'); } uni = j.stocks; }
     loadFailed = false; catchUp(); return uni;
