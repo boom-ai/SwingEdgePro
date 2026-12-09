@@ -33,6 +33,12 @@ jobs:
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true
         run: node tools/research.mjs
+      - name: Strict validation (portfolio walk-forward, SPA) — results only, does not drive the app yet
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        timeout-minutes: 30
+        env: { STATE_DIR: state/v2 }
+        run: node tools/validate.mjs
       - name: Track picks, learn, issue next picks
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true

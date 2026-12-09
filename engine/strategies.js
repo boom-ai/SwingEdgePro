@@ -12,3 +12,29 @@ export const breadthOf = list => (list.length ? list.filter(c => (c.x ?? c).tren
 export const GATE = 0.5;
 // The research-validated default (Dec 2026 run). The nightly job may replace it via state/strategy.json -> brain.json.
 export const DEFAULT_STRATEGY = { rule: 'momentum leaders', levels: 'B', gate: true };
+// ---------- v2 rules for the strict validator (tools/validate.mjs) ----------
+// Each rule: score(f, ctx) -> finite number if the stock qualifies on that day, else null. Causal: f = one stock's features at the signal close,
+// ctx = that day's cross-section. f carries: all engine/features2.js fields at the bar, c, pct61 (liquid-universe percentile of mom61, 0..1), indTop (sector in top-3 by 6-1 momentum).
+// ctx carries: mktR20 (equal-weight index 20d return), leaderR5q20 (20th percentile of r5 among liquid stocks with pct61>=0.7).
+const ok = x => x === x && x !== Infinity && x !== -Infinity;
+export const RULES2 = {
+  'momentum leaders': (f, ctx) => (f.c > f.ema50 && f.ema50 > f.ema200 && f.r20 > 0) ? (f.r20 - (ctx.mktR20 || 0)) + f.r20 : null,
+  'near 52w high': f => f.nh >= 0.95 && ok(f.mom61) ? f.nh + 1e-4 * Math.tanh(f.mom61) : null,
+  'momentum 6-1': f => f.pct61 >= 0.8 && f.vol60 > 0 ? f.mom61 / f.vol60 : null,
+  'industry momentum': f => f.indTop && f.pct61 >= 0.7 ? f.mom61 : null,
+  'pullback in leaders': (f, ctx) => f.c > f.sma200 && f.pct61 >= 0.7 && f.r5 <= ctx.leaderR5q20 && f.volRatio < 1 ? -f.r5 : null,
+  'C1 leader near highs': f => f.nh >= 0.95 && f.pct61 >= 0.8 && (!ok(f.dz) || f.dz > 0) ? f.nh + f.pct61 : null,
+  'C3 squeeze breakout': f => f.nh >= 0.90 && f.atrRatio < 0.7 && f.c > f.hi20prev && f.volRatio > 1.5 ? f.volRatio : null,
+};
+export const RULE_NAMES = Object.keys(RULES2);
+// Levels incl. 'T': time exit only (after 10 sessions) with a 2 ATR protective stop. Target ATR null = no target.
+export const LEVELS_V2 = { ...LEVELS, T: [2, null, 10] };
+// Market gates evaluated at the signal close. m = {idx, sma200, breadth50, ew24m, ew21d}.
+export const GATES = ['none', 'breadth', 'trend'];
+export function gateOn(gate, m) {
+  if (gate === 'none') return true;
+  if (gate === 'breadth') return m.breadth50 >= 0.5;
+  if (gate === 'trend') return m.idx > m.sma200 && m.breadth50 >= 0.5 && !(m.ew24m < 0 && m.ew21d > 0.08); // OFF in a crash-rebound state
+  return true;
+}
+export const normGate = g => g === true ? 'breadth' : g === false || g == null ? 'none' : g; // legacy boolean gate -> v2 name

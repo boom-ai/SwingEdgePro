@@ -8,3 +8,10 @@ export function storeToStocks(store, { tail } = {}) {
   return [...by.values()].filter(s => s.daily.length >= 60 && newest - s.daily.at(-1).t <= 7 * 864e5).map(s => tail ? { ...s, daily: s.daily.slice(-tail) } : s);
 }
 export const rowOf = x => [x.symbol, x.o, x.h, x.l, x.c, x.v, x.turnover, Number.isFinite(x.deliv) ? x.deliv : null];
+// Full-history variant for validation: keeps delisted/suspended symbols (no staleness filter), attaches per-bar delivery % as b.d (null allowed)
+// and sector from store.sectors (null when unknown).
+export function storeToStocksFull(store) {
+  const dates = Object.keys(store.days).sort(), by = new Map(), sec = store.sectors ?? {};
+  for (const d of dates) { const t = Date.parse(d + 'T00:00:00Z'); for (const row of store.days[d]) { const sym = row[0]; let e = by.get(sym); if (!e) by.set(sym, e = { symbol: sym, name: sym, sector: sec[sym] ?? null, daily: [] }); e.daily.push({ t, o: row[1], h: row[2], l: row[3], c: row[4], v: row[5], d: row[7] ?? null }); } }
+  return [...by.values()].filter(s => s.daily.length >= 60);
+}

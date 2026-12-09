@@ -15,3 +15,38 @@ export function psr(r, srStar = 0) { const n = r.length; if (n < 10) return 0; c
 // Deflated Sharpe: PSR against the expected best Sharpe from `trials` independent tries.
 export function dsr(r, trials = 1) { const n = r.length; if (trials <= 1) return psr(r, 0); const g = 0.5772156649; const srStar = Math.sqrt(1 / n) * ((1 - g) * normInv(1 - 1 / trials) + g * normInv(1 - 1 / (trials * Math.E))); return psr(r, srStar); }
 export const logloss = (p, y) => -(y * Math.log(Math.min(1 - 1e-6, Math.max(1e-6, p))) + (1 - y) * Math.log(Math.min(1 - 1e-6, Math.max(1e-6, 1 - p))));
+// ---------- Inference for the strict validator (tools/validate.mjs) ----------
+// Seeded RNG (mulberry32) so every bootstrap is reproducible.
+export function mulberry32(seed = 1) { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// Newey-West (Bartlett kernel, lag L) standard error of the MEAN of a serially correlated series.
+export function neweyWestSE(series, L = 10) {
+  const T = series.length; if (T < 3) return NaN; const m = mean(series); const x = new Float64Array(T); for (let i = 0; i < T; i++) x[i] = series[i] - m;
+  L = Math.min(L, T - 1); let v = 0; for (let i = 0; i < T; i++) v += x[i] * x[i]; v /= T;
+  for (let l = 1; l <= L; l++) { let g = 0; for (let i = l; i < T; i++) g += x[i] * x[i - l]; v += 2 * (1 - l / (L + 1)) * g / T; }
+  return Math.sqrt(Math.max(v, 0) / T);
+}
+// Politis-Romano stationary bootstrap index generator: geometric blocks with mean length `meanBlock`, circular.
+function sbIndices(T, p, rnd, out) { let i = Math.floor(rnd() * T); for (let t = 0; t < T; t++) { out[t] = i; i = rnd() < p ? Math.floor(rnd() * T) : (i + 1 === T ? 0 : i + 1); } return out; }
+export function stationaryBootstrap(series, meanBlock = 15, reps = 1000, statFn = mean, seed = 1) {
+  const T = series.length; if (T < 2) return { est: statFn(Array.from(series)), se: NaN, ci: [NaN, NaN], reps: 0 };
+  const rnd = mulberry32(seed), p = 1 / Math.max(1, meanBlock), idx = new Int32Array(T), buf = new Array(T), stats = new Array(reps);
+  for (let r = 0; r < reps; r++) { sbIndices(T, p, rnd, idx); for (let t = 0; t < T; t++) buf[t] = series[idx[t]]; stats[r] = statFn(buf); }
+  const s = stats.slice().sort((a, b) => a - b), q = f => s[Math.min(reps - 1, Math.max(0, Math.floor(f * reps)))];
+  return { est: statFn(Array.from(series)), se: std(stats), ci: [q(0.025), q(0.975)], reps };
+}
+// White's Reality Check. `matrix` is T rows x K columns of performance differentials vs the benchmark (e.g. daily excess return).
+// Each column is demeaned, bootstrapped with SHARED stationary-bootstrap indices; p = P(max_k sqrt(T)*mean*_k >= observed max_k sqrt(T)*mean_k).
+export function spaPValue(matrix, { meanBlock = 15, reps = 1000, seed = 7 } = {}) {
+  const T = matrix.length, K = T ? matrix[0].length : 0; if (T < 5 || !K) return 1;
+  const mu = new Float64Array(K); for (let t = 0; t < T; t++) for (let k = 0; k < K; k++) mu[k] += matrix[t][k] / T;
+  const X = new Float64Array(T * K); for (let t = 0; t < T; t++) for (let k = 0; k < K; k++) X[t * K + k] = matrix[t][k] - mu[k];
+  let obs = -Infinity; for (let k = 0; k < K; k++) obs = Math.max(obs, Math.sqrt(T) * mu[k]);
+  const rnd = mulberry32(seed), p = 1 / Math.max(1, meanBlock), idx = new Int32Array(T), sum = new Float64Array(K); let ge = 0;
+  for (let r = 0; r < reps; r++) {
+    sbIndices(T, p, rnd, idx); sum.fill(0);
+    for (let t = 0; t < T; t++) { const o = idx[t] * K; for (let k = 0; k < K; k++) sum[k] += X[o + k]; }
+    let mx = -Infinity; for (let k = 0; k < K; k++) { const v = sum[k] / Math.sqrt(T); if (v > mx) mx = v; }
+    if (mx >= obs) ge++;
+  }
+  return (ge + 1) / (reps + 1);
+}
