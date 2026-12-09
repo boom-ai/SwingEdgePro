@@ -88,18 +88,18 @@ test('quote features bounded; live intraday uses real quotes only', async () => 
   const u = makeUniverse(60, 8, 300), quoted = new Map(u.slice(0, 40).map(s => { const p = s.daily.at(-1).c; return [s.symbol, { o: p * 1.004, h: p * 1.012, l: p * 1.002, c: p * 1.011 }]; }));
   let asked = 0; const feed = { ohlc: async syms => { asked++; return new Map(syms.filter(s => quoted.has(s)).map(s => [s, quoted.get(s)])); }, poll: async () => {}, delayed: false };
   const t0 = Date.UTC(2026, 11, 1, 4, 5); // Tue 09:35 IST
-  const e = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
+  const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
   await e._cycle(); assert.equal(asked, 1);
   for (const p of e._picks().filter(p => p.kind === 'INTRADAY')) { const q = quoted.get(p.symbol); assert.ok(q, 'pick without a real quote: ' + p.symbol); assert.ok(Math.abs(p.buy - q.c) < 0.06); }
-  const e2 = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
+  const e2 = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/nonexistent/'] });
   await e2._cycle(); assert.equal(e2._picks().filter(p => p.kind === 'INTRADAY').length, 0);
 });
 
 test('swing picks lock any time of day (not only pre-open); no data is reported, not hidden', async () => {
   const u = makeUniverse(120, 12, 300), mem = { get: () => undefined, set() {} }, midday = Date.UTC(2026, 11, 1, 7, 30); // 13:00 IST
-  const e = createEngine({ mode: 'live', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => midday, store: mem, dataBases: ['/x/'] });
+  const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u.map(s => ({ ...s, turnover: 5e8 })), feed: null, now: () => midday, store: mem, dataBases: ['/x/'] });
   await e._cycle(); assert.equal(e.getState().reason, 'NONE'); assert.ok(e._picks().filter(p => p.kind === 'SWING').length > 0);
-  const bad = createEngine({ mode: 'live', feed: null, now: () => midday, store: mem, dataBases: ['/nonexistent-x/'] }); await bad._cycle(); assert.equal(bad.getState().reason, 'NO_DATA');
+  const bad = createEngine({ mode: 'live', swingSource: 'local', feed: null, now: () => midday, store: mem, dataBases: ['/nonexistent-x/'] }); await bad._cycle(); assert.equal(bad.getState().reason, 'NO_DATA');
 });
 
 import { loginWithTotp } from '../auth.js';
@@ -115,13 +115,13 @@ test('mStock TOTP login: two calls, token returned, errors surfaced, password on
 
 test('swing pick is re-anchored once to the first live price; runaway moves are dropped; intraday window states', async () => {
   const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })), t0 = Date.UTC(2026, 11, 1, 7, 30), mem = () => ({ get: () => undefined, set() {} });
-  const mk = f => createEngine({ mode: 'live', provider: async () => u, feed: { poll: async (syms, book, t) => { for (const s of syms) { const c = u.find(x => x.symbol === s).daily.at(-1).c; book.set(s, Math.round(c * f * 20) / 20, t); } }, ohlc: async () => new Map() }, now: () => t0, store: mem(), dataBases: ['/x/'] });
+  const mk = f => createEngine({ mode: 'live', swingSource: 'local', provider: async () => u, feed: { poll: async (syms, book, t) => { for (const s of syms) { const c = u.find(x => x.symbol === s).daily.at(-1).c; book.set(s, Math.round(c * f * 20) / 20, t); } }, ohlc: async () => new Map() }, now: () => t0, store: mem(), dataBases: ['/x/'] });
   const base = mk(1); await base._cycle(); const before = Object.fromEntries(base._picks().filter(p => p.kind === 'SWING').map(p => [p.symbol, p]));
   const e = mk(1.03); await e._cycle(); const sw = e._picks().filter(p => p.kind === 'SWING'); assert.ok(sw.length > 0);
   for (const p of sw) { const b = before[p.symbol], ltp = e._book.ltp(p.symbol); assert.ok(Math.abs(p.buy - ltp) < 0.06); assert.ok(Math.abs((p.buy - p.stop) - (b.buy - b.stop)) < 0.11); assert.ok(Math.abs((p.target - p.buy) - (b.target - b.buy)) < 0.11); }
   const far = mk(1.08); await far._cycle(); assert.equal(far._picks().filter(p => p.kind === 'SWING').length, 0);
   const { windowOf } = await import('../index.js'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 3, 30)), 'BEFORE'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 4, 30)), 'OPEN'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 7, 30)), 'PASSED'); assert.equal(windowOf(Date.UTC(2026, 11, 1, 10, 30)), 'CLOSED');
-  const noData = createEngine({ mode: 'live', feed: null, now: () => t0, store: mem(), dataBases: ['/nonexistent-y/'] }); await noData._cycle(); assert.equal(noData.getState().reason, 'NO_DATA');
+  const noData = createEngine({ mode: 'live', swingSource: 'local', feed: null, now: () => t0, store: mem(), dataBases: ['/nonexistent-y/'] }); await noData._cycle(); assert.equal(noData.getState().reason, 'NO_DATA');
   assert.equal(base.getState().reason, 'NONE');
 });
 
@@ -129,7 +129,7 @@ test('target/stop hits are recorded in history and announced; offline swing hits
   const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })), mem = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
   let t = Date.UTC(2026, 11, 1, 7, 30), mult = 1;
   const feed = { poll: async (syms, book, now) => { for (const s of syms) book.set(s, Math.round(u.find(x => x.symbol === s).daily.at(-1).c * mult * 20) / 20, now); }, ohlc: async () => new Map() };
-  const st = mem(), e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: st, dataBases: ['/x/'] });
+  const st = mem(), e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u, feed, now: () => t, store: st, dataBases: ['/x/'] });
   const ev = []; e.onEvent(x => ev.push(x));
   await e._cycle(); const sw = e._picks().filter(p => p.kind === 'SWING'); assert.ok(sw.length > 0);
   mult = 1.2; t += 60000; await e._cycle();                       // everything rallies through its target
@@ -141,7 +141,7 @@ test('target/stop hits are recorded in history and announced; offline swing hits
   const pick = { id: 'x', symbol: s0.symbol, kind: 'SWING', day, buy: last.c, stop: last.c * 0.95, target: last.c * 1.1, status: 'OPEN', x: {} };
   const bars = [...s0.daily, { t: last.t + 864e5, o: last.c, h: last.c * 1.12, l: last.c * 0.94, c: last.c, v: 1 }];
   const st2 = mem(); st2.set('picks', [pick]); const ev2 = [];
-  const e2 = createEngine({ mode: 'live', provider: async () => [{ ...s0, daily: bars, turnover: 5e8 }], feed: null, now: () => last.t + 2 * 864e5, store: st2, dataBases: ['/x/'] });
+  const e2 = createEngine({ mode: 'live', swingSource: 'local', provider: async () => [{ ...s0, daily: bars, turnover: 5e8 }], feed: null, now: () => last.t + 2 * 864e5, store: st2, dataBases: ['/x/'] });
   e2.onEvent(x => ev2.push(x)); await e2._cycle();
   const h2 = e2.getState().history.find(x => x.id === 'x'); assert.equal(h2.status, 'LOST'); assert.ok(Math.abs(h2.exit - pick.stop) < 0.01); assert.equal(ev2[0].type, 'STOP');
 });
@@ -165,7 +165,7 @@ test('feed reports an expired/rejected token (both header formats refused) so th
 test('feed status: READY before 09:00 when logged in, live polling from the 09:00 pre-open, OFFLINE on failed poll', async () => {
   const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })); let t = Date.UTC(2026, 11, 4, 3, 7); // 08:37 IST Fri
   let calls = 0, fail = false; const feed = { poll: async (syms, book, now) => { calls++; if (fail) throw new Error('x'); for (const s of syms) book.set(s, Math.round(u.find(x => x.symbol === s).daily.at(-1).c * 20) / 20, now); }, ohlc: async () => new Map() };
-  const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
+  const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
   await e._cycle(); assert.equal(e.getState().feed, 'READY'); const c0 = calls; await e._cycle(); assert.equal(calls, c0, 'no tight polling before 09:00');
   assert.ok(e.getState().picks.every(p => p.ltp != null), 'last price shown pre-market');
   t = Date.UTC(2026, 11, 4, 3, 31); await e._cycle(); await e._cycle(); assert.ok(calls >= c0 + 2); assert.equal(e.getState().feed, 'LIVE'); // 09:01 IST pre-open
@@ -174,12 +174,12 @@ test('feed status: READY before 09:00 when logged in, live polling from the 09:0
 test('pre-open indicative prices never trigger a target or stop', async () => {
   const u = makeUniverse(120, 12, 300).map(s => ({ ...s, turnover: 5e8 })); const t = Date.UTC(2026, 11, 4, 3, 35); // 09:05 IST
   const feed = { poll: async (syms, book, now) => { for (const s of syms) book.set(s, 1, now); }, ohlc: async () => new Map() };
-  const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
+  const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u, feed, now: () => t, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
   await e._cycle(); await e._cycle(); assert.ok(e._picks().length > 0); assert.equal(e.getState().history.length, 0);
 });
 
 test('day trades always close at the end of their day: EXPIRED at the last live price if tracked to ~15:15, else UNTRACKED', async () => {
-  const mk = (pick, t) => { const st = new Map([['picks', [pick]]]); return createEngine({ mode: 'live', provider: async () => makeUniverse(30, 3, 300), feed: { poll: async () => {}, ohlc: async () => new Map() }, now: () => t, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] }); };
+  const mk = (pick, t) => { const st = new Map([['picks', [pick]]]); return createEngine({ mode: 'live', swingSource: 'local', provider: async () => makeUniverse(30, 3, 300), feed: { poll: async () => {}, ohlc: async () => new Map() }, now: () => t, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] }); };
   const base = { id: 'i', symbol: 'SHADOW', kind: 'INTRADAY', day: '2026-12-07', buy: 317.7, target: 329.1, stop: 312.3, status: 'OPEN', x: {} };
   const late = Date.UTC(2026, 11, 7, 11, 20); // 16:50 IST, market closed
   const e1 = mk({ ...base, lastPx: 320, lastT: Date.UTC(2026, 11, 7, 9, 44) }, late); await e1._cycle(); // last tick 15:14
@@ -218,4 +218,16 @@ test('swing follows the active strategy: rule, levels/holding, and market gate',
   const weak = buildCandidates(makeUniverse(200, 5, 300, { bias: -0.6 }).map(s => ({ ...s, turnover: 5e8 })), 'SWING');
   assert.equal(select('SWING', weak, noBrain, { strategy: { rule: 'momentum leaders', levels: 'B', gate: true } }).length, 0);
   assert.ok(select('SWING', weak, noBrain, { strategy: { rule: 'momentum leaders', levels: 'B', gate: false } }).length >= 0); // gate off: allowed to pick
+});
+
+test('live swing follows only the nightly plan: experimental picks enter at the next session, paused gives none, null target = time exit', async () => {
+  const u = makeUniverse(60, 3, 300).map(s => ({ ...s, turnover: 5e8 })), mem = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
+  const plan = (mode) => ({ mode, reasons: mode === 'paused' ? ['backtest t 1.1 < 1.3'] : [], gateOn: true, breadth: 0.6, open: [{ id: '2026-12-08:AAA', symbol: 'AAA', day: '2026-12-08', buy: 100, stop: 95, target: null, hold: 10, risk: 5, tDist: null }] });
+  for (const [mode, n] of [['experimental', 1], ['paused', 0]]) {
+    let px = 101; const t = Date.UTC(2026, 11, 9, 4, 30); const st = mem();
+    const e = createEngine({ mode: 'live', provider: async () => u, feed: { poll: async (s, b, now) => { for (const x of s) b.set(x, px, now); }, ohlc: async () => new Map() }, now: () => t, store: st, dataBases: ['/x/'] });
+    st.set('swingPlan', plan(mode)); await e._cycle();
+    const sw = e.getState().picks.filter(p => p.kind === 'SWING'); assert.equal(sw.length, n, mode); assert.equal(e.getState().swingPlan.mode, mode);
+    if (n) { assert.equal(sw[0].buy, 101, 'entered at the first live price'); assert.equal(sw[0].target, null); px = 140; await e._cycle(); assert.equal(e.getState().picks.filter(p => p.kind === 'SWING').length, 1, 'no target: a big rally does not close it'); }
+  }
 });

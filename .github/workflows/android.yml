@@ -29,10 +29,6 @@ jobs:
       - name: Ingest NSE history (incremental)
         continue-on-error: true
         run: node tools/ingest.mjs
-      - name: Walk-forward research (5y real history)
-        if: hashFiles('data/history.json.gz') != ''
-        continue-on-error: true
-        run: node tools/research.mjs
       - name: Strict validation (portfolio walk-forward, SPA) — results only, does not drive the app yet
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true
@@ -43,6 +39,10 @@ jobs:
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true
         run: node tools/track.mjs
+      - name: Swing plan (frozen experimental rule, strict checks)
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        run: node tools/swingplan.mjs
       - name: Commit learned state
         continue-on-error: true
         run: |

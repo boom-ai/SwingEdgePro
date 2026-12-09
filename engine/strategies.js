@@ -34,7 +34,7 @@ export const GATES = ['none', 'breadth', 'trend'];
 export function gateOn(gate, m) {
   if (gate === 'none') return true;
   if (gate === 'breadth') return m.breadth50 >= 0.5;
-  if (gate === 'trend') return m.idx > m.sma200 && m.breadth50 >= 0.5 && !(m.ew24m < 0 && m.ew21d > 0.08); // OFF in a crash-rebound state
+  if (gate === 'trend') return m.idx > m.sma200 && m.breadth50 >= 0.5 && !(m.ew24m < 0 && m.ew21d > 0.08); // OFF in a crash-rebound state; when ew24m is NaN (<504 sessions of history) the clause is ignored, so only EW>SMA200 & breadth>=0.5 apply
   return true;
 }
 export const normGate = g => g === true ? 'breadth' : g === false || g == null ? 'none' : g; // legacy boolean gate -> v2 name

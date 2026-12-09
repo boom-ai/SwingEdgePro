@@ -18,7 +18,7 @@ for (const e of ledger.open) {
 ledger.open = still;
 const promo = brain.tryPromote(), rolled = brain.maybeRollback();
 const mkt = marketBreadth(stocks), day = iso(Math.max(...stocks.map(s => s.daily.at(-1).t)));
-const fresh = select('SWING', buildCandidates(stocks, 'SWING', { mkt }), brain, { strategy });
+const fresh = []; // swing picks now come from tools/swingplan.mjs (strict validator); this tracker only resolves its older entries and trains the learner
 for (const p of fresh) { if (ledger.open.length >= 5) break; if (ledger.open.some(o => o.symbol === p.symbol)) continue; ledger.open.push({ id: `${day}:${p.symbol}`, symbol: p.symbol, buy: p.buy, target: p.target, stop: p.stop, x: p.x, hold: p.hold, rule: `${strategy.rule}|${strategy.levels}`, day, status: 'OPEN' }); }
 ledger.done = ledger.done.slice(-500);
 const rs = ledger.done.filter(d => d.R != null).slice(-60).map(d => d.R), mean = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : 0;

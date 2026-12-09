@@ -10,13 +10,30 @@ const flat = (n, p = 100, v = 1000) => Array.from({ length: n }, () => bar(p, p,
 test('split adjustment: 1:2 split adjusted, genuine -30% crash is not', () => {
   const a = flat(20); for (let i = 10; i < 20; i++) a[i] = bar(50, 50, 50, 50, 2000);
   assert.equal(adjustSplits(a).length, 1); assert.equal(a[0].c, 50); assert.equal(a[9].o, 50); assert.equal(a[0].v, 2000); assert.equal(a[15].c, 50);
-  const b = flat(20); for (let i = 10; i < 20; i++) b[i] = bar(70, 70, 70, 70);
+  const b = flat(20); for (let i = 10; i < 20; i++) b[i] = bar(70, 70, 70, 70, i === 10 ? 3000 : 1000);
   assert.equal(adjustSplits(b).length, 0); assert.equal(b[0].c, 100); assert.equal(b[0].v, 1000);
-  const c = flat(20); c[19] = bar(60, 60, 60, 60); assert.equal(adjustSplits(c).length, 0); assert.equal(c[18].c, 100); // a future real gap is never dropped or adjusted
-  const d = flat(30); for (let i = 10; i < 20; i++) d[i] = bar(50, 50, 50, 50); for (let i = 20; i < 30; i++) d[i] = bar(10, 10, 10, 10); // 1:2 then 1:5
+  const c = flat(20); c[19] = bar(60, 60, 60, 60, 5000); assert.equal(adjustSplits(c).length, 0); assert.equal(c[18].c, 100); // a future real gap is never dropped or adjusted
+  const d = flat(30); for (let i = 10; i < 20; i++) d[i] = bar(50, 50, 50, 50, i === 10 ? 3000 : 1000); for (let i = 20; i < 30; i++) d[i] = bar(10, 10, 10, 10, i === 20 ? 9000 : 1000); // 1:2 then 1:5
   assert.equal(adjustSplits(d).length, 2); assert.ok(Math.abs(d[0].c - 10) < 1e-9 && Math.abs(d[15].c - 10) < 1e-9);
 });
 
+test('20% lower-circuit day is not a 4:5 bonus; split without volume confirmation is not adjusted', () => {
+  const a = flat(30); for (let i = 15; i < 30; i++) a[i] = bar(80, 80, 80, 80, 5000); // locked at -20%, heavy volume
+  assert.equal(adjustSplits(a).length, 0); assert.equal(a[0].c, 100);
+  const b = flat(30); for (let i = 15; i < 30; i++) b[i] = bar(50, 50, 50, 50, 1000); // halves on normal volume
+  assert.equal(adjustSplits(b).length, 0);
+});
+test('delisting haircut, notional cap and daily mark-to-market', () => {
+  const sig = bar(100, 101, 99, 100), S = mkS([sig, bar(100, 100.5, 99.5, 100), bar(100, 100.5, 99.5, 100)], 2);
+  assert.equal(tradeFromSignal(S, 0, LV).trade.exit, 100);
+  const t = tradeFromSignal(S, 0, LV, 100).trade; assert.equal(t.exit, 80); assert.ok(Math.abs(t.gross + 10) < 1e-9);
+  assert.equal(tradeFromSignal(S, 0, LV, 3).trade.exit, 100);
+  assert.ok(Math.abs(t.w - 0.20) < 1e-12); // 1% risk / 2% stop distance = 50% -> capped at 20%
+  const D = mkD(1, [null], 12); D.S[0].bars[3] = bar(100, 104.5, 99.5, 102); for (let i = 4; i < 12; i++) D.S[0].bars[i] = bar(102, 102.3, 101.7, 102);
+  const run = runPortfolio(D, [[[0, 0, 1]]], { levels: LV, a: 0, b: 1 }); const tr = run.trades[0], sum = run.daily.reduce((s, x) => s + x, 0);
+  assert.ok(tr.x === 3 && Math.abs(sum - tr.w * (tr.exit / tr.entry - 1 - tr.costF)) < 1e-12);
+  assert.ok(run.daily[1] !== 0 || tr.entry === 100); // MTM spreads P&L over the holding days, not only the exit day
+});
 const mkS = (bars, atr = 2, turn = 3e8) => ({ bars, di: Int32Array.from(bars, (_, i) => i), sector: null, f: { atr14: bars.map(() => atr), turnover20: bars.map(() => turn) } });
 const LV = [1, 2, 5]; // stop 1 ATR (risk 2), target max(2 ATR, 1.8 risk)=4, hold 5
 test('entry at next open; gap-chase and gap-down skips', () => {
@@ -69,7 +86,7 @@ test('SPA: high p for noise, low p with a planted edge', () => {
   const edge = noise.map(r => r.map((v, k) => k === 3 ? v + 0.3 : v)); assert.ok(spaPValue(edge, { reps: 500, seed: 1 }) < 0.05);
   assert.equal(spaPValue(edge, { reps: 200, seed: 4 }), spaPValue(edge, { reps: 200, seed: 4 })); // reproducible
 });
-const good = (rule, score, meanR = 0.3) => ({ rule, levels: 'C', gate: 'none', n: 300, signalDates: 200, meanR, meanR15: meanR - 0.04, pf: 1.5, maxDDR: 8, nwT: 3, pairedT: 2.5, spaP: 0.01, score, folds: Array.from({ length: 8 }, () => ({ n: 40, meanR: 0.2 })) });
+const good = (rule, score, meanR = 0.3) => ({ pairedT2: 2.5, alphaT: 2, rule, levels: 'C', gate: 'none', n: 300, signalDates: 200, meanR, meanR15: meanR - 0.04, pf: 1.5, maxDDR: 8, nwT: 3, pairedT: 2.5, spaP: 0.01, score, folds: Array.from({ length: 8 }, () => ({ n: 40, meanR: 0.2 })) });
 test('chooseStrategy: paused when nothing passes; switching margin; hysteresis', () => {
   const bad = [{ ...good('a', 0.1), n: 20 }, { ...good('b', 0.2), spaP: 0.5 }, { ...good('c', 0.3), meanR: 0.05 }, { ...good('d', 0.3), folds: Array.from({ length: 8 }, (_, i) => ({ n: 40, meanR: i < 4 ? 0.2 : -0.3 })) }];
   assert.ok(bad.every(r => !guardrails(r).eligible)); const p = chooseStrategy(bad, { rule: 'a', levels: 'C', gate: 'none' }); assert.equal(p.mode, 'paused'); assert.equal(p.active, null);

@@ -38,10 +38,10 @@ export function mountUI(root, engine, opts = {}) {
   function toast(msg) { const t = el('div', 'toast', msg); document.body.append(t); setTimeout(() => t.remove(), 2600); }
 
   // ---------- Today ----------
-  const secs = {};
+  const secs = {}, heads = {};
   for (const [kind, label] of SECTIONS) {
-    const s = el('section', 'sec'); s.append(el('h2', null, label));
-    const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list;
+    const s = el('section', 'sec'), h = el('h2', null, label); s.append(h);
+    const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list; heads[kind] = h;
   }
   const rows = new Map(); let sig = null;
   // Live ₹ P/L for an open pick: shares (or whole lots) sized from the "amount per trade" setting, bought at the Buy price.
@@ -51,7 +51,7 @@ export function mountUI(root, engine, opts = {}) {
     node.className = 'rpnl ' + (r ? (r.pnl >= 0 ? 'g' : 'r') : '');
   };
   const build = (st) => {
-    rows.clear();
+    rows.clear(); if (heads.SWING) heads.SWING.textContent = st.swingPlan?.mode === 'experimental' ? 'Swing · experimental, paper only' : 'Swing';
     for (const [kind] of SECTIONS) {
       const list = secs[kind]; list.textContent = '';
       const picks = st.picks.filter((p) => p.kind === kind);
@@ -61,6 +61,9 @@ export function mountUI(root, engine, opts = {}) {
           : kind !== 'SWING' && (st.session === 'PRE' || st.window === 'BEFORE') ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
           : kind !== 'SWING' && st.window === 'PASSED' ? (kind === 'FNO' ? 'Option picks are issued 09:30–10:30 IST' : 'Intraday picks are issued 09:30–10:30 IST')
           : kind !== 'SWING' && st.session === 'CLOSED' ? 'Market closed'
+          : kind === 'SWING' && st.reason !== 'NO_DATA' && !st.swingPlan ? 'Waiting for tonight\'s swing plan (updates after market close).'
+          : kind === 'SWING' && st.swingPlan?.mode === 'paused' ? `Swing paused: no strategy passes the strict tests right now (${(st.swingPlan.reasons || []).join('; ') || 'checks failed'}).`
+          : kind === 'SWING' && st.swingPlan && !st.swingPlan.gateOn ? `Market filter off: only ${Math.round((st.swingPlan.breadth || 0) * 100)}% of stocks are in uptrends. No new swing buys until it turns on.`
           : kind === 'SWING' && st.swingBreadth != null && st.swingBreadth < 0.5 ? `Weak market: only ${Math.round(st.swingBreadth * 100)}% of stocks are in uptrends (need 50%). Swing buys are paused; in the 5-year test, buying in markets like this lost money.`
           : 'No qualifying setups today';
         list.append(el('p', 'empty', msg)); continue;
@@ -70,16 +73,17 @@ export function mountUI(root, engine, opts = {}) {
         const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.kind === 'FNO' ? p.name : p.symbol));
         const ltp = el('small', 'ltp', f(p.ltp));
         const q = qtyFor(p.buy, getAmt(), p.lot);
+        if (p.kind === 'SWING' && p.hold) sym.append(el('small', 'meta', p.entered === false ? `Enter at next open · exit by day ${p.hold}` : `Exit by day ${p.hold}${p.target == null ? ' (no fixed target)' : ''}`));
         sym.append(el('small', 'qty', p.kind === 'FNO' ? `Buy ${q / p.lot} lot${q / p.lot > 1 ? 's' : ''} (${q})` : `Buy ${q} share${q > 1 ? 's' : ''}`));
         if (p.kind === 'FNO') sym.append(el('small', 'meta', 'Expiry ' + expLabel(p.expiry)));
         const line = el('small', 'pline'), pnl = el('span', 'rpnl'); line.append(ltp, pnl); sym.append(line); paintPnl(pnl, p);
-        r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', f(p.target)), el('span', 'stp', f(p.stop)));
+        r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', p.target == null && p.kind === 'SWING' ? `Day ${p.hold}` : f(p.target)), el('span', 'stp', f(p.stop)));
         list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, pnl, last: p.ltp });
       }
     }
   };
   const renderToday = (st) => {
-    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth].join(',');
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), st.picks.map(p => p.entered).join('')].join(',');
     if (key !== sig) { sig = key; build(st); }
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;

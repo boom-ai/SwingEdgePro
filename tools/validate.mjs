@@ -31,7 +31,7 @@ const clean = r => Object.fromEntries(Object.entries(r).filter(([k]) => !k.start
 const rows = results.map(r => ({ ...clean(r), guard: guardrails(r) })).sort((a, b) => b.score - a.score);
 const top10 = rows.slice(0, 10).map(r => ({ rule: r.rule, levels: r.levels, gate: r.gate, score: +r.score.toFixed(4), eligible: r.guard.eligible, values: r.guard.values, pass: r.guard.pass }));
 mkdirSync(stateDir, { recursive: true });
-const report = { generatedAt: now, seconds: Math.round((Date.now() - t0) / 1000), symbols: D.S.length, sessions: D.N, from: iso(0), to: iso(D.N - 1), window: { from: iso(A), blocks: blocks.map(([a, b]) => [iso(a), iso(b - 1)]) }, spaP, decision, hysteresis: hyst,
+const report = { generatedAt: now, seconds: Math.round((Date.now() - t0) / 1000), symbols: D.S.length, splitAdjustmentsByRatio: D.splitCounts, sessions: D.N, from: iso(0), to: iso(D.N - 1), window: { from: iso(A), blocks: blocks.map(([a, b]) => [iso(a), iso(b - 1)]) }, spaP, decision, hysteresis: hyst,
   eligibleCount: rows.filter(r => r.guard.eligible).length, combos: rows, nested: { ...clean(nested), picks: nested.picks, window: nested.window.map(iso) },
   baselines: [...runs].filter(([k]) => k.startsWith('baseline')).map(([k, r]) => { const [, levels, gate] = k.split('|'); const n = r.trades.filter(t => t.x >= A); return { levels, gate, n: n.length, meanR: n.length ? n.reduce((s, t) => s + t.R, 0) / n.length : 0 }; }) };
 writeFileSync(join(stateDir, 'validation.json'), JSON.stringify(report, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? null : v));
