@@ -36,6 +36,22 @@ export class MStockFeed {
       return j?.data ?? {};
     }
   }
+  // Historical candles (Data API: ~1 request/second). Returns [{t (epoch ms, IST wall time as UTC), o,h,l,c,v}].
+  async historical(exchange, token, interval, from, to) {
+    const fmt = d => new Date(d + 19800000).toISOString().slice(0, 19).replace('T', '+');
+    const url = `${this.base}/openapi/typea/instruments/historical/${exchange}/${token}/${interval}?from=${fmt(from)}&to=${fmt(to)}`;
+    const gap = this.gapMs; this.gapMs = Math.max(gap ?? 125, 1100);
+    try {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await this.send(url);
+        if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
+        if (res.status === 401 || res.status === 403) { try { this.onAuthError?.(); } catch {} }
+        let j = null; try { j = await res.json(); } catch {}
+        if (!res.ok || j?.error_type) throw new Error(`mStock history ${res.status}: ${j?.message || 'request failed'}`);
+        return (j?.data?.candles ?? []).map(parseCandle).filter(Boolean);
+      }
+    } finally { this.gapMs = gap; }
+  }
   static sym(k) { return k.startsWith('NFO:') || k.startsWith('BFO:') ? k : k.replace(/^NSE:/, '').replace(/-EQ$/, ''); }
   // Full instrument list (CSV): strikes, expiries and lot sizes for F&O contracts.
   async scriptMaster() {
@@ -55,4 +71,20 @@ export class MStockFeed {
     for (let i = 0; i < symbols.length; i += 50) { const d = await this.get('ohlc', symbols.slice(i, i + 50)); for (const [k, v] of Object.entries(d)) { const o = v.ohlc ?? {}, c = Number(v.last_price); if (c > 0 && o.open > 0 && o.high >= o.low) out.set(MStockFeed.sym(k), { o: +o.open, h: +o.high, l: +o.low, c }); } }
     return out;
   }
+}
+
+// Candle row: [time, o, h, l, c, v]; time like "2024-01-01T09:15:00+05" or "+05:30". Stored as IST wall-clock in a UTC epoch (so getUTCHours() = IST hour).
+export function parseCandle(r) {
+  const m = String(r?.[0] ?? '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); if (!m) return null;
+  const o = +r[1], h = +r[2], l = +r[3], c = +r[4]; if (!(o > 0 && h >= l && c > 0)) return null;
+  return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), o, h, l, c, v: +r[5] || 0 };
+}
+// NSE equity instrument tokens from the scrip master CSV: Map symbol -> token.
+export function equityTokens(csv) {
+  const lines = csv.split(/\r?\n/), head = lines[0].split(',').map(h => h.trim().replace(/"/g, '').toLowerCase()), ix = k => head.indexOf(k);
+  const tk = ['instrument_token', 'token', 'exchange_token'].map(ix).find(i => i >= 0), ts = ix('tradingsymbol'), ex = ix('exchange'), ty = ix('instrument_type'), seg = ix('segment'), out = new Map();
+  for (let i = 1; i < lines.length; i++) { const c = lines[i].split(',').map(s => s.trim().replace(/^"|"$/g, '')); if (!c[tk]) continue;
+    if ((c[ex] || '').toUpperCase() !== 'NSE') continue; const t = (c[ty] || '').toUpperCase(); if (t && t !== 'EQ' && !/^NSE/.test((c[seg] || '').toUpperCase())) continue;
+    const sym = (c[ts] || '').toUpperCase().replace(/-EQ$/, ''); if (sym && !out.has(sym)) out.set(sym, c[tk]); }
+  return out;
 }
