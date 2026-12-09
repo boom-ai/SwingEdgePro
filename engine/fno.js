@@ -26,14 +26,14 @@ export function parseExpiry(s) {
 // Parse the scrip master CSV -> Map underlying -> [{ts, type, strike, expiry, lot}] for NFO stock & index options.
 export function parseScriptMaster(csv) {
   const lines = csv.split(/\r?\n/), head = lines[0].split(',').map(h => h.trim().toLowerCase().replace(/"/g, '')), ix = k => head.indexOf(k), out = new Map();
-  const [cTs, cName, cExp, cK, cLot, cType, cEx, cSeg] = ['tradingsymbol', 'name', 'expiry', 'strike', 'lot_size', 'instrument_type', 'exchange', 'segment'].map(ix);
+  const [cTs, cName, cExp, cK, cLot, cType, cEx, cSeg] = ['tradingsymbol', 'name', 'expiry', 'strike', 'lot_size', 'instrument_type', 'exchange', 'segment'].map(ix), cTok = ['instrument_token', 'token', 'exchange_token'].map(ix).find(i => i >= 0);
   for (let i = 1; i < lines.length; i++) {
     if (!lines[i]) continue; const c = lines[i].split(',').map(x => x.trim().replace(/^"|"$/g, ''));
     if ((c[cEx] || '').toUpperCase() !== 'NFO' && !/^NFO/i.test(c[cSeg] || '')) continue;
     const ts = c[cTs]; let type = (c[cType] || '').toUpperCase(); if (type !== 'CE' && type !== 'PE') type = /CE$/.test(ts) ? 'CE' : /PE$/.test(ts) ? 'PE' : ''; if (!type) continue;
     const strike = parseFloat(c[cK]), lot = parseInt(c[cLot], 10), expiry = parseExpiry(c[cExp]), name = (c[cName] || '').toUpperCase();
     if (!(strike > 0) || !(lot > 0) || !Number.isFinite(expiry) || !name) continue;
-    if (!out.has(name)) out.set(name, []); out.get(name).push({ ts, type, strike, expiry, lot });
+    if (!out.has(name)) out.set(name, []); out.get(name).push({ ts, type, strike, expiry, lot, token: cTok != null ? c[cTok] : undefined });
   }
   return out;
 }

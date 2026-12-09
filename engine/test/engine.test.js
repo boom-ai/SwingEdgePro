@@ -231,3 +231,18 @@ test('live swing follows only the nightly plan: experimental picks enter at the 
     if (n) { assert.equal(sw[0].buy, 101, 'entered at the first live price'); assert.equal(sw[0].target, null); px = 140; await e._cycle(); assert.equal(e.getState().picks.filter(p => p.kind === 'SWING').length, 1, 'no target: a big rally does not close it'); }
   }
 });
+
+test('unwatched day trades are replayed from 15-minute candles instead of "Not tracked"', async () => {
+  const day = '2026-12-09', d0 = Date.UTC(2026, 11, 9), c = (h, m, o, hi, lo, cl) => ({ t: d0 + (h * 60 + m) * 60e3, o, h: hi, l: lo, c: cl, v: 1 });
+  const mk = (bars, pick) => { const st = new Map([['picks', [structuredClone(pick)]]]); const feed = { poll: async () => {}, ohlc: async () => new Map(), scriptMaster: async () => 'instrument_token,tradingsymbol,instrument_type,exchange\n77,SHADOW,EQ,NSE\n', historical: async (ex, tok) => (tok === '77' || tok === 'T9' ? bars : []) };
+    return createEngine({ mode: 'live', swingSource: 'local', provider: async () => makeUniverse(30, 3, 300), feed, now: () => Date.UTC(2026, 11, 9, 10, 30), store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] }); };
+  const base = { id: 'p', symbol: 'SHADOW', kind: 'INTRADAY', day, buy: 100, target: 102, stop: 99, status: 'OPEN', x: {}, openedAt: Date.UTC(2026, 11, 9, 4, 1) }; // entered 09:31 IST
+  const won = mk([c(9, 15, 99, 99, 98, 99), c(9, 30, 100, 100.5, 99.6, 100.2), c(11, 0, 100.5, 102.4, 100.1, 102)], base); await won._cycle();
+  const h1 = won.getState().history.find(x => x.id === 'p'); assert.equal(h1.status, 'WON'); assert.equal(h1.exit, 102);
+  const lost = mk([c(9, 30, 100, 100.2, 99.5, 100), c(10, 0, 100, 102.5, 98.5, 101)], base); await lost._cycle(); assert.equal(lost.getState().history.find(x => x.id === 'p').status, 'LOST', 'stop first on a same-candle tie');
+  const exp = mk([c(9, 30, 100, 100.5, 99.5, 100), c(15, 0, 100.4, 100.8, 100.2, 100.6), c(15, 15, 100.7, 100.9, 100.5, 100.6)], base); await exp._cycle();
+  const h3 = exp.getState().history.find(x => x.id === 'p'); assert.equal(h3.status, 'EXPIRED'); assert.equal(h3.exit, 100.7);
+  const opt = mk([c(9, 30, 40, 41, 39.5, 40.5), c(12, 0, 41, 55, 40.8, 54)], { ...base, id: 'o', symbol: 'NFO:X', kind: 'FNO', brainKey: 'FNO_CE', token: 'T9', buy: 40, target: 52, stop: 30, lot: 75 }); await opt._cycle();
+  assert.equal(opt.getState().history.find(x => x.id === 'o').status, 'WON');
+  const none = mk([], base); await none._cycle(); assert.equal(none.getState().history.find(x => x.id === 'p').status, 'UNTRACKED');
+});
