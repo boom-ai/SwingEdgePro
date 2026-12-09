@@ -1,0 +1,134 @@
+{
+ "updatedAt": "2026-12-09T03:23:39.496Z",
+ "active": {
+  "rule": "momentum leaders",
+  "levels": "C",
+  "gate": true,
+  "IS": {
+   "n": 810,
+   "meanR": 0.002,
+   "win": 0.391,
+   "totalR": 1.9,
+   "se": 0.047
+  },
+  "OOS": {
+   "n": 115,
+   "meanR": 0.25,
+   "win": 0.496,
+   "totalR": 28.8,
+   "se": 0.127
+  },
+  "score": 0.123
+ },
+ "reason": "switched: rival beats current by >= 0.05R (conservative score)",
+ "current": {
+  "rule": "momentum leaders",
+  "levels": "B",
+  "gate": true,
+  "IS": {
+   "n": 810,
+   "meanR": 0.028,
+   "win": 0.423,
+   "totalR": 22.9,
+   "se": 0.046
+  },
+  "OOS": {
+   "n": 115,
+   "meanR": 0.185,
+   "win": 0.461,
+   "totalR": 21.2,
+   "se": 0.115
+  },
+  "score": 0.07
+ },
+ "top": [
+  {
+   "rule": "momentum leaders",
+   "levels": "C",
+   "gate": true,
+   "IS": {
+    "n": 810,
+    "meanR": 0.002,
+    "win": 0.391,
+    "totalR": 1.9,
+    "se": 0.047
+   },
+   "OOS": {
+    "n": 115,
+    "meanR": 0.25,
+    "win": 0.496,
+    "totalR": 28.8,
+    "se": 0.127
+   },
+   "score": 0.123
+  },
+  {
+   "rule": "momentum leaders",
+   "levels": "D",
+   "gate": true,
+   "IS": {
+    "n": 810,
+    "meanR": 0.018,
+    "win": 0.421,
+    "totalR": 14.3,
+    "se": 0.041
+   },
+   "OOS": {
+    "n": 115,
+    "meanR": 0.216,
+    "win": 0.522,
+    "totalR": 24.8,
+    "se": 0.107
+   },
+   "score": 0.109
+  },
+  {
+   "rule": "momentum leaders",
+   "levels": "A",
+   "gate": true,
+   "IS": {
+    "n": 810,
+    "meanR": 0.002,
+    "win": 0.426,
+    "totalR": 1.8,
+    "se": 0.042
+   },
+   "OOS": {
+    "n": 115,
+    "meanR": 0.213,
+    "win": 0.487,
+    "totalR": 24.5,
+    "se": 0.111
+   },
+   "score": 0.102
+  },
+  {
+   "rule": "momentum leaders",
+   "levels": "B",
+   "gate": true,
+   "IS": {
+    "n": 810,
+    "meanR": 0.028,
+    "win": 0.423,
+    "totalR": 22.9,
+    "se": 0.046
+   },
+   "OOS": {
+    "n": 115,
+    "meanR": 0.185,
+    "win": 0.461,
+    "totalR": 21.2,
+    "se": 0.115
+   },
+   "score": 0.07
+  }
+ ],
+ "changes": [
+  {
+   "at": "2026-12-09T03:23:39.496Z",
+   "from": "momentum leaders|B|gate",
+   "to": "momentum leaders|C|gate",
+   "reason": "switched: rival beats current by >= 0.05R (conservative score)"
+  }
+ ]
+}

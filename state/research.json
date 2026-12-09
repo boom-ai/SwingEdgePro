@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T03:01:25.543Z",
+ "generatedAt": "2026-12-09T03:23:27.895Z",
  "symbols": 2861,
  "sampleDates": 356,
  "samples": 291839,
@@ -7,19 +7,21 @@
  "from": "2022-10-05",
  "to": "2026-11-19",
  "results": {
-  "A 1.4/3.0 6d (current)": {
+  "A": {
    "all candidates (baseline)": {
     "IS": {
      "n": 191214,
      "meanR": -0.003,
      "win": 0.449,
-     "totalR": -564.1
+     "totalR": -564.1,
+     "se": 0.002
     },
     "OOS": {
      "n": 100625,
      "meanR": -0.081,
      "win": 0.41,
-     "totalR": -8176.8
+     "totalR": -8176.8,
+     "se": 0.003
     }
    },
    "all candidates (baseline) + regime": {
@@ -27,13 +29,15 @@
      "n": 129963,
      "meanR": -0.005,
      "win": 0.442,
-     "totalR": -632.7
+     "totalR": -632.7,
+     "se": 0.003
     },
     "OOS": {
      "n": 23764,
      "meanR": -0.136,
      "win": 0.379,
-     "totalR": -3229.8
+     "totalR": -3229.8,
+     "se": 0.006
     }
    },
    "momentum leaders": {
@@ -41,13 +45,15 @@
      "n": 1245,
      "meanR": -0.031,
      "win": 0.418,
-     "totalR": -39.1
+     "totalR": -39.1,
+     "se": 0.033
     },
     "OOS": {
      "n": 535,
      "meanR": 0.042,
      "win": 0.436,
-     "totalR": 22.3
+     "totalR": 22.3,
+     "se": 0.052
     }
    },
    "momentum leaders + regime": {
@@ -55,13 +61,15 @@
      "n": 810,
      "meanR": 0.002,
      "win": 0.426,
-     "totalR": 1.8
+     "totalR": 1.8,
+     "se": 0.042
     },
     "OOS": {
      "n": 115,
      "meanR": 0.213,
      "win": 0.487,
-     "totalR": 24.5
+     "totalR": 24.5,
+     "se": 0.111
     }
    },
    "breakout + volume": {
@@ -69,13 +77,15 @@
      "n": 1074,
      "meanR": 0.015,
      "win": 0.434,
-     "totalR": 16.5
+     "totalR": 16.5,
+     "se": 0.036
     },
     "OOS": {
      "n": 485,
      "meanR": -0.055,
      "win": 0.402,
-     "totalR": -26.7
+     "totalR": -26.7,
+     "se": 0.055
     }
    },
    "breakout + volume + regime": {
@@ -83,13 +93,15 @@
      "n": 740,
      "meanR": 0.041,
      "win": 0.442,
-     "totalR": 30.2
+     "totalR": 30.2,
+     "se": 0.044
     },
     "OOS": {
      "n": 110,
      "meanR": -0.159,
      "win": 0.327,
-     "totalR": -17.5
+     "totalR": -17.5,
+     "se": 0.115
     }
    },
    "trend pullback": {
@@ -97,13 +109,15 @@
      "n": 1245,
      "meanR": 0.051,
      "win": 0.446,
-     "totalR": 63.4
+     "totalR": 63.4,
+     "se": 0.03
     },
     "OOS": {
      "n": 535,
      "meanR": -0.079,
      "win": 0.396,
-     "totalR": -42.1
+     "totalR": -42.1,
+     "se": 0.044
     }
    },
    "trend pullback + regime": {
@@ -111,57 +125,65 @@
      "n": 810,
      "meanR": 0.081,
      "win": 0.462,
-     "totalR": 65.4
+     "totalR": 65.4,
+     "se": 0.037
     },
     "OOS": {
      "n": 115,
      "meanR": -0.094,
      "win": 0.365,
-     "totalR": -10.8
+     "totalR": -10.8,
+     "se": 0.097
     }
    },
-   "learner (app today)": {
+   "learner": {
     "IS": {
      "n": 1173,
      "meanR": -0.043,
      "win": 0.435,
-     "totalR": -50.2
+     "totalR": -50.2,
+     "se": 0.029
     },
     "OOS": {
      "n": 520,
      "meanR": -0.127,
      "win": 0.381,
-     "totalR": -65.9
+     "totalR": -65.9,
+     "se": 0.047
     }
    },
-   "learner (app today) + regime": {
+   "learner + regime": {
     "IS": {
      "n": 748,
      "meanR": -0.03,
      "win": 0.434,
-     "totalR": -22.6
+     "totalR": -22.6,
+     "se": 0.035
     },
     "OOS": {
      "n": 110,
      "meanR": -0.305,
      "win": 0.327,
-     "totalR": -33.5
+     "totalR": -33.5,
+     "se": 0.076
     }
    }
   },
-  "B 1.0/2.0 6d": {
+  "B": {
    "all candidates (baseline)": {
     "IS": {
      "n": 191214,
      "meanR": -0.017,
      "win": 0.426,
-     "totalR": -3317.1
+     "totalR": -3317.1,
+     "se": 0.003
     },
     "OOS": {
      "n": 100625,
      "meanR": -0.108,
      "win": 0.388,
-     "totalR": -10903.4
+     "totalR": -10903.4,
+     "se": 0.004
     }
    },
    "all candidates (baseline) + regime": {
@@ -169,13 +191,15 @@
      "n": 129963,
      "meanR": -0.02,
      "win": 0.42,
-     "totalR": -2572.9
+     "totalR": -2572.9,
+     "se": 0.003
     },
     "OOS": {
      "n": 23764,
      "meanR": -0.167,
      "win": 0.357,
-     "totalR": -3962.8
+     "totalR": -3962.8,
+     "se": 0.007
     }
    },
    "momentum leaders": {
@@ -183,13 +207,15 @@
      "n": 1245,
      "meanR": -0.026,
      "win": 0.407,
-     "totalR": -32.8
+     "totalR": -32.8,
+     "se": 0.036
     },
     "OOS": {
      "n": 535,
      "meanR": 0.038,
      "win": 0.415,
-     "totalR": 20.4
+     "totalR": 20.4,
+     "se": 0.055
     }
    },
    "momentum leaders + regime": {
@@ -197,13 +223,15 @@
      "n": 810,
      "meanR": 0.028,
      "win": 0.423,
-     "totalR": 22.9
+     "totalR": 22.9,
+     "se": 0.046
     },
     "OOS": {
      "n": 115,
      "meanR": 0.185,
      "win": 0.461,
-     "totalR": 21.2
+     "totalR": 21.2,
+     "se": 0.115
     }
    },
    "breakout + volume": {
@@ -211,13 +239,15 @@
      "n": 1074,
      "meanR": -0.022,
      "win": 0.394,
-     "totalR": -23.8
+     "totalR": -23.8,
+     "se": 0.041
     },
     "OOS": {
      "n": 485,
      "meanR": -0.118,
      "win": 0.365,
-     "totalR": -57.2
+     "totalR": -57.2,
+     "se": 0.061
     }
    },
    "breakout + volume + regime": {
@@ -225,13 +255,15 @@
      "n": 740,
      "meanR": 0.012,
      "win": 0.4,
-     "totalR": 9.2
+     "totalR": 9.2,
+     "se": 0.05
     },
     "OOS": {
      "n": 110,
      "meanR": -0.316,
      "win": 0.264,
-     "totalR": -34.7
+     "totalR": -34.7,
+     "se": 0.119
     }
    },
    "trend pullback": {
@@ -239,13 +271,15 @@
      "n": 1245,
      "meanR": 0.035,
      "win": 0.427,
-     "totalR": 43.4
+     "totalR": 43.4,
+     "se": 0.033
     },
     "OOS": {
      "n": 535,
      "meanR": -0.065,
      "win": 0.383,
-     "totalR": -34.6
+     "totalR": -34.6,
+     "se": 0.05
     }
    },
    "trend pullback + regime": {
@@ -253,57 +287,65 @@
      "n": 810,
      "meanR": 0.067,
      "win": 0.441,
-     "totalR": 54.4
+     "totalR": 54.4,
+     "se": 0.041
     },
     "OOS": {
      "n": 115,
      "meanR": -0.137,
      "win": 0.339,
-     "totalR": -15.8
+     "totalR": -15.8,
+     "se": 0.106
     }
    },
-   "learner (app today)": {
+   "learner": {
     "IS": {
      "n": 1154,
      "meanR": 0.013,
      "win": 0.437,
-     "totalR": 14.8
+     "totalR": 14.8,
+     "se": 0.034
     },
     "OOS": {
      "n": 511,
      "meanR": -0.136,
      "win": 0.366,
-     "totalR": -69.3
+     "totalR": -69.3,
+     "se": 0.054
     }
    },
-   "learner (app today) + regime": {
+   "learner + regime": {
     "IS": {
      "n": 746,
      "meanR": 0.017,
      "win": 0.434,
-     "totalR": 12.9
+     "totalR": 12.9,
+     "se": 0.042
     },
     "OOS": {
      "n": 110,
      "meanR": -0.29,
      "win": 0.327,
-     "totalR": -31.9
+     "totalR": -31.9,
+     "se": 0.107
     }
    }
   },
-  "C 1.4/3.0 10d": {
+  "C": {
    "all candidates (baseline)": {
     "IS": {
      "n": 191214,
      "meanR": 0.005,
      "win": 0.428,
-     "totalR": 986.2
+     "totalR": 986.2,
+     "se": 0.003
     },
     "OOS": {
      "n": 100625,
      "meanR": -0.1,
      "win": 0.379,
-     "totalR": -10042.7
+     "totalR": -10042.7,
+     "se": 0.004
     }
    },
    "all candidates (baseline) + regime": {
@@ -311,13 +353,15 @@
      "n": 129963,
      "meanR": 0.017,
      "win": 0.427,
-     "totalR": 2221.6
+     "totalR": 2221.6,
+     "se": 0.003
     },
     "OOS": {
      "n": 23764,
      "meanR": -0.163,
      "win": 0.348,
-     "totalR": -3875.2
+     "totalR": -3875.2,
+     "se": 0.007
     }
    },
    "momentum leaders": {
@@ -325,13 +369,15 @@
      "n": 1245,
      "meanR": -0.053,
      "win": 0.378,
-     "totalR": -65.7
+     "totalR": -65.7,
+     "se": 0.036
     },
     "OOS": {
      "n": 535,
      "meanR": 0.044,
      "win": 0.404,
-     "totalR": 23.7
+     "totalR": 23.7,
+     "se": 0.058
     }
    },
    "momentum leaders + regime": {
@@ -339,13 +385,15 @@
      "n": 810,
      "meanR": 0.002,
      "win": 0.391,
-     "totalR": 1.9
+     "totalR": 1.9,
+     "se": 0.047
     },
     "OOS": {
      "n": 115,
      "meanR": 0.25,
      "win": 0.496,
-     "totalR": 28.8
+     "totalR": 28.8,
+     "se": 0.127
     }
    },
    "breakout + volume": {
@@ -353,13 +401,15 @@
      "n": 1074,
      "meanR": 0.027,
      "win": 0.421,
-     "totalR": 28.6
+     "totalR": 28.6,
+     "se": 0.04
     },
     "OOS": {
      "n": 485,
      "meanR": -0.061,
      "win": 0.377,
-     "totalR": -29.6
+     "totalR": -29.6,
+     "se": 0.06
     }
    },
    "breakout + volume + regime": {
@@ -367,13 +417,15 @@
      "n": 740,
      "meanR": 0.063,
      "win": 0.427,
-     "totalR": 46.3
+     "totalR": 46.3,
+     "se": 0.049
     },
     "OOS": {
      "n": 110,
      "meanR": -0.171,
      "win": 0.309,
-     "totalR": -18.8
+     "totalR": -18.8,
+     "se": 0.121
     }
    },
    "trend pullback": {
@@ -381,13 +433,15 @@
      "n": 1245,
      "meanR": 0.029,
      "win": 0.423,
-     "totalR": 36.7
+     "totalR": 36.7,
+     "se": 0.035
     },
     "OOS": {
      "n": 535,
      "meanR": -0.09,
      "win": 0.372,
-     "totalR": -48
+     "totalR": -48,
+     "se": 0.052
     }
    },
    "trend pullback + regime": {
@@ -395,57 +449,65 @@
      "n": 810,
      "meanR": 0.083,
      "win": 0.446,
-     "totalR": 67.2
+     "totalR": 67.2,
+     "se": 0.043
     },
     "OOS": {
      "n": 115,
      "meanR": -0.039,
      "win": 0.383,
-     "totalR": -4.5
+     "totalR": -4.5,
+     "se": 0.116
     }
    },
-   "learner (app today)": {
+   "learner": {
     "IS": {
      "n": 1144,
      "meanR": -0.021,
      "win": 0.422,
-     "totalR": -24.5
+     "totalR": -24.5,
+     "se": 0.034
     },
     "OOS": {
      "n": 510,
      "meanR": -0.141,
      "win": 0.359,
-     "totalR": -71.9
+     "totalR": -71.9,
+     "se": 0.053
     }
    },
-   "learner (app today) + regime": {
+   "learner + regime": {
     "IS": {
      "n": 718,
      "meanR": -0.013,
      "win": 0.423,
-     "totalR": -9.3
+     "totalR": -9.3,
+     "se": 0.042
     },
     "OOS": {
      "n": 115,
      "meanR": -0.176,
      "win": 0.348,
-     "totalR": -20.2
+     "totalR": -20.2,
+     "se": 0.102
     }
    }
   },
-  "D 2.0/4.0 10d": {
+  "D": {
    "all candidates (baseline)": {
     "IS": {
      "n": 191214,
      "meanR": 0.018,
      "win": 0.462,
-     "totalR": 3420.3
+     "totalR": 3420.3,
+     "se": 0.002
     },
     "OOS": {
      "n": 100625,
      "meanR": -0.064,
      "win": 0.413,
-     "totalR": -6468.1
+     "totalR": -6468.1,
+     "se": 0.003
     }
    },
    "all candidates (baseline) + regime": {
@@ -453,13 +515,15 @@
      "n": 129963,
      "meanR": 0.033,
      "win": 0.461,
-     "totalR": 4262.4
+     "totalR": 4262.4,
+     "se": 0.003
     },
     "OOS": {
      "n": 23764,
      "meanR": -0.104,
      "win": 0.384,
-     "totalR": -2473.6
+     "totalR": -2473.6,
+     "se": 0.006
     }
    },
    "momentum leaders": {
@@ -467,13 +531,15 @@
      "n": 1245,
      "meanR": -0.025,
      "win": 0.412,
-     "totalR": -31.7
+     "totalR": -31.7,
+     "se": 0.032
     },
     "OOS": {
      "n": 535,
      "meanR": 0.043,
      "win": 0.422,
-     "totalR": 22.8
+     "totalR": 22.8,
+     "se": 0.05
     }
    },
    "momentum leaders + regime": {
@@ -481,13 +547,15 @@
      "n": 810,
      "meanR": 0.018,
      "win": 0.421,
-     "totalR": 14.3
+     "totalR": 14.3,
+     "se": 0.041
     },
     "OOS": {
      "n": 115,
      "meanR": 0.216,
      "win": 0.522,
-     "totalR": 24.8
+     "totalR": 24.8,
+     "se": 0.107
     }
    },
    "breakout + volume": {
@@ -495,13 +563,15 @@
      "n": 1074,
      "meanR": 0.064,
      "win": 0.471,
-     "totalR": 68.8
+     "totalR": 68.8,
+     "se": 0.033
     },
     "OOS": {
      "n": 485,
      "meanR": -0.002,
      "win": 0.435,
-     "totalR": -0.9
+     "totalR": -0.9,
+     "se": 0.05
     }
    },
    "breakout + volume + regime": {
@@ -509,13 +579,15 @@
      "n": 740,
      "meanR": 0.081,
      "win": 0.472,
-     "totalR": 59.7
+     "totalR": 59.7,
+     "se": 0.041
     },
     "OOS": {
      "n": 110,
      "meanR": -0.117,
      "win": 0.345,
-     "totalR": -12.9
+     "totalR": -12.9,
+     "se": 0.107
     }
    },
    "trend pullback": {
@@ -523,13 +595,15 @@
      "n": 1245,
      "meanR": 0.045,
      "win": 0.455,
-     "totalR": 55.7
+     "totalR": 55.7,
+     "se": 0.028
     },
     "OOS": {
      "n": 535,
      "meanR": -0.104,
      "win": 0.394,
-     "totalR": -55.6
+     "totalR": -55.6,
+     "se": 0.041
     }
    },
    "trend pullback + regime": {
@@ -537,57 +611,65 @@
      "n": 810,
      "meanR": 0.092,
      "win": 0.478,
-     "totalR": 74.4
+     "totalR": 74.4,
+     "se": 0.035
     },
     "OOS": {
      "n": 115,
      "meanR": -0.05,
      "win": 0.383,
-     "totalR": -5.7
+     "totalR": -5.7,
+     "se": 0.091
     }
    },
-   "learner (app today)": {
+   "learner": {
     "IS": {
      "n": 1197,
      "meanR": 0.03,
      "win": 0.464,
-     "totalR": 35.6
+     "totalR": 35.6,
+     "se": 0.028
     },
     "OOS": {
      "n": 513,
      "meanR": -0.057,
      "win": 0.392,
-     "totalR": -29.1
+     "totalR": -29.1,
+     "se": 0.048
     }
    },
-   "learner (app today) + regime": {
+   "learner + regime": {
     "IS": {
      "n": 767,
      "meanR": 0.03,
      "win": 0.464,
-     "totalR": 23.3
+     "totalR": 23.3,
+     "se": 0.036
     },
     "OOS": {
      "n": 115,
      "meanR": -0.095,
      "win": 0.374,
-     "totalR": -10.9
+     "totalR": -10.9,
+     "se": 0.102
     }
    }
   },
-  "E 1.0/3.0 10d": {
+  "E": {
    "all candidates (baseline)": {
     "IS": {
      "n": 191214,
      "meanR": -0.003,
      "win": 0.385,
-     "totalR": -591.9
+     "totalR": -591.9,
+     "se": 0.003
     },
     "OOS": {
      "n": 100625,
      "meanR": -0.126,
      "win": 0.338,
-     "totalR": -12704.9
+     "totalR": -12704.9,
+     "se": 0.004
     }
    },
    "all candidates (baseline) + regime": {
@@ -595,13 +677,15 @@
      "n": 129963,
      "meanR": 0.007,
      "win": 0.383,
-     "totalR": 902.9
+     "totalR": 902.9,
+     "se": 0.004
     },
     "OOS": {
      "n": 23764,
      "meanR": -0.198,
      "win": 0.307,
-     "totalR": -4695.8
+     "totalR": -4695.8,
+     "se": 0.009
     }
    },
    "momentum leaders": {
@@ -609,13 +693,15 @@
      "n": 1245,
      "meanR": -0.075,
      "win": 0.323,
-     "totalR": -92.9
+     "totalR": -92.9,
+     "se": 0.043
     },
     "OOS": {
      "n": 535,
      "meanR": 0.102,
      "win": 0.368,
-     "totalR": 54.7
+     "totalR": 54.7,
+     "se": 0.069
     }
    },
    "momentum leaders + regime": {
@@ -623,13 +709,15 @@
      "n": 810,
      "meanR": -0.01,
      "win": 0.336,
-     "totalR": -8
+     "totalR": -8,
+     "se": 0.056
     },
     "OOS": {
      "n": 115,
      "meanR": 0.33,
      "win": 0.461,
-     "totalR": 37.9
+     "totalR": 37.9,
+     "se": 0.154
     }
    },
    "breakout + volume": {
@@ -637,13 +725,15 @@
      "n": 1074,
      "meanR": -0.009,
      "win": 0.341,
-     "totalR": -9.5
+     "totalR": -9.5,
+     "se": 0.05
     },
     "OOS": {
      "n": 485,
      "meanR": -0.062,
      "win": 0.324,
-     "totalR": -30
+     "totalR": -30,
+     "se": 0.075
     }
    },
    "breakout + volume + regime": {
@@ -651,13 +741,15 @@
      "n": 740,
      "meanR": 0.045,
      "win": 0.347,
-     "totalR": 33.2
+     "totalR": 33.2,
+     "se": 0.062
     },
     "OOS": {
      "n": 110,
      "meanR": -0.259,
      "win": 0.245,
-     "totalR": -28.5
+     "totalR": -28.5,
+     "se": 0.145
     }
    },
    "trend pullback": {
@@ -665,13 +757,15 @@
      "n": 1245,
      "meanR": 0.031,
      "win": 0.382,
-     "totalR": 38.7
+     "totalR": 38.7,
+     "se": 0.041
     },
     "OOS": {
      "n": 535,
      "meanR": -0.071,
      "win": 0.338,
-     "totalR": -38.2
+     "totalR": -38.2,
+     "se": 0.063
     }
    },
    "trend pullback + regime": {
@@ -679,57 +773,65 @@
      "n": 810,
      "meanR": 0.082,
      "win": 0.398,
-     "totalR": 66.3
+     "totalR": 66.3,
+     "se": 0.051
     },
     "OOS": {
      "n": 115,
      "meanR": -0.047,
      "win": 0.339,
-     "totalR": -5.4
+     "totalR": -5.4,
+     "se": 0.137
     }
    },
-   "learner (app today)": {
+   "learner": {
     "IS": {
      "n": 1197,
      "meanR": 0.057,
      "win": 0.386,
-     "totalR": 68.6
+     "totalR": 68.6,
+     "se": 0.043
     },
     "OOS": {
      "n": 520,
      "meanR": -0.098,
      "win": 0.308,
-     "totalR": -51
+     "totalR": -51,
+     "se": 0.068
     }
    },
-   "learner (app today) + regime": {
+   "learner + regime": {
     "IS": {
      "n": 772,
      "meanR": 0.097,
      "win": 0.394,
-     "totalR": 75.2
+     "totalR": 75.2,
+     "se": 0.053
     },
     "OOS": {
      "n": 115,
      "meanR": -0.226,
      "win": 0.278,
-     "totalR": -26
+     "totalR": -26,
+     "se": 0.141
     }
    }
   },
-  "F 1.5/2.5 4d": {
+  "F": {
    "all candidates (baseline)": {
     "IS": {
      "n": 191214,
      "meanR": -0.018,
      "win": 0.456,
-     "totalR": -3459.5
+     "totalR": -3459.5,
+     "se": 0.002
     },
     "OOS": {
      "n": 100625,
      "meanR": -0.072,
      "win": 0.427,
-     "totalR": -7237.1
+     "totalR": -7237.1,
+     "se": 0.003
     }
    },
    "all candidates (baseline) + regime": {
@@ -737,13 +839,15 @@
      "n": 129963,
      "meanR": -0.017,
      "win": 0.447,
-     "totalR": -2228.3
+     "totalR": -2228.3,
+     "se": 0.002
     },
     "OOS": {
      "n": 23764,
      "meanR": -0.13,
      "win": 0.382,
-     "totalR": -3078
+     "totalR": -3078,
+     "se": 0.005
     }
    },
    "momentum leaders": {
@@ -751,13 +855,15 @@
      "n": 1245,
      "meanR": -0.041,
      "win": 0.436,
-     "totalR": -50.4
+     "totalR": -50.4,
+     "se": 0.028
     },
     "OOS": {
      "n": 535,
      "meanR": 0.026,
      "win": 0.458,
-     "totalR": 13.6
+     "totalR": 13.6,
+     "se": 0.043
     }
    },
    "momentum leaders + regime": {
@@ -765,13 +871,15 @@
      "n": 810,
      "meanR": -0.015,
      "win": 0.437,
-     "totalR": -12.1
+     "totalR": -12.1,
+     "se": 0.035
     },
     "OOS": {
      "n": 115,
      "meanR": 0.116,
      "win": 0.504,
-     "totalR": 13.4
+     "totalR": 13.4,
+     "se": 0.091
     }
    },
    "breakout + volume": {
@@ -779,13 +887,15 @@
      "n": 1074,
      "meanR": 0.028,
      "win": 0.464,
-     "totalR": 29.6
+     "totalR": 29.6,
+     "se": 0.031
     },
     "OOS": {
      "n": 485,
      "meanR": -0.067,
      "win": 0.412,
-     "totalR": -32.4
+     "totalR": -32.4,
+     "se": 0.046
     }
    },
    "breakout + volume + regime": {
@@ -793,13 +903,15 @@
      "n": 740,
      "meanR": 0.04,
      "win": 0.466,
-     "totalR": 29.6
+     "totalR": 29.6,
+     "se": 0.038
     },
     "OOS": {
      "n": 110,
      "meanR": -0.197,
      "win": 0.318,
-     "totalR": -21.7
+     "totalR": -21.7,
+     "se": 0.095
     }
    },
    "trend pullback": {
@@ -807,13 +919,15 @@
      "n": 1245,
      "meanR": 0.024,
      "win": 0.469,
-     "totalR": 29.9
+     "totalR": 29.9,
+     "se": 0.024
     },
     "OOS": {
      "n": 535,
      "meanR": -0.077,
      "win": 0.432,
-     "totalR": -41.4
+     "totalR": -41.4,
+     "se": 0.036
     }
    },
    "trend pullback + regime": {
@@ -821,41 +935,47 @@
      "n": 810,
      "meanR": 0.046,
      "win": 0.47,
-     "totalR": 37
+     "totalR": 37,
+     "se": 0.029
     },
     "OOS": {
      "n": 115,
      "meanR": -0.132,
      "win": 0.383,
-     "totalR": -15.2
+     "totalR": -15.2,
+     "se": 0.08
     }
    },
-   "learner (app today)": {
+   "learner": {
     "IS": {
      "n": 1128,
      "meanR": -0.035,
      "win": 0.449,
-     "totalR": -39.9
+     "totalR": -39.9,
+     "se": 0.024
     },
     "OOS": {
      "n": 520,
      "meanR": -0.066,
      "win": 0.415,
-     "totalR": -34.4
+     "totalR": -34.4,
+     "se": 0.04
     }
    },
-   "learner (app today) + regime": {
+   "learner + regime": {
     "IS": {
      "n": 730,
      "meanR": -0.051,
      "win": 0.416,
-     "totalR": -37
+     "totalR": -37,
+     "se": 0.029
     },
     "OOS": {
      "n": 108,
      "meanR": -0.1,
      "win": 0.398,
-     "totalR": -10.8
+     "totalR": -10.8,
+     "se": 0.081
     }
    }
   }
@@ -981,5 +1101,5 @@
    -0.079
   ]
  },
- "seconds": 32
+ "seconds": 41
 }
