@@ -25,6 +25,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
 
   async function syncBrain() { // server tracker is the source of truth for the SWING brain; adopt it whenever it is newer
     if (demo) return; const j = await fetchJSON(brainUrls); if (!j?.SWING) return;
+    if (j.strategy?.rule) store.set('strategy', j.strategy); // swing strategy chosen by the nightly research
     if ((j.savedAt ?? 1) > (store.get('brain.syncedAt') ?? 0)) { brains.SWING = new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: j.SWING }); store.set('brain.syncedAt', j.savedAt ?? 1); }
   }
   async function loadUniverse() {
@@ -43,7 +44,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       try { quotes = await feed.ohlc(short); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return;
       for (const [sym, q] of quotes) book.set(sym, q.c, t);
     }
-    const fresh = select(kind, buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), brains[kind], { regimeOk: kind === 'SWING' ? true : regime(mkt) });
+    const fresh = select(kind, buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), brains[kind], { regimeOk: kind === 'SWING' ? true : regime(mkt), strategy: store.get('strategy') ?? undefined });
     if (kind === 'SWING' && SEL.lastSwingBreadth != null) store.set('swingBreadth', { day, v: SEL.lastSwingBreadth });
     let room = 5 - picks.filter(p => p.kind === kind && p.status === 'OPEN').length;
     for (const p of fresh) { if (room-- <= 0) break; if (picks.some(q => q.symbol === p.symbol && q.status === 'OPEN')) continue; picks.push({ ...p, id: `${day}:${kind}:${p.symbol}`, status: 'OPEN', openedAt: t, day, sessions: 0 }); feed?.anchor?.(p.symbol, p.buy); }
@@ -104,7 +105,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (demo || !uni) return; const t = now(); let changed = false; const by = new Map(uni.map(s => [s.symbol, s]));
     for (const p of picks) {
       if (p.status !== 'OPEN' || p.kind !== 'SWING') continue; const bars = by.get(p.symbol)?.daily; if (!bars) continue;
-      const r = resolveEntry(bars, p, swingDays, { filled: true }); if (r.status === 'OPEN') continue;
+      const r = resolveEntry(bars, p, p.hold ?? swingDays, { filled: true }); if (r.status === 'OPEN') continue;
       close(p, r.status, r.exit, r.R, r.exitedAt ?? t); changed = true;
     }
     if (changed) { picks = picks.filter(p => p.status === 'OPEN'); persist(); emit(t, true); }

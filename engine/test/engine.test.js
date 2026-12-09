@@ -207,3 +207,15 @@ test('swing stands aside in a weak market (under half of liquid stocks in uptren
   const strong = buildCandidates(makeUniverse(200, 5, 300, { bias: 1.0 }).map(s => ({ ...s, turnover: 5e8 })), 'SWING'), picks = select('SWING', strong, { score: () => 0, edge: () => -1 });
   assert.ok(picks.length > 0, 'learner edge no longer gates swing'); for (const p of picks) { assert.ok(p.x.trend >= 0.5 && p.x.momentum > 0); assert.ok(p.stop < p.buy && p.buy < p.target); }
 });
+
+test('swing follows the active strategy: rule, levels/holding, and market gate', async () => {
+  const { select } = await import('../selector.js'); const { buildCandidates } = await import('../candidates.js'); const { LEVELS } = await import('../strategies.js');
+  const c = buildCandidates(makeUniverse(200, 9, 300, { bias: 1.0 }).map(s => ({ ...s, turnover: 5e8 })), 'SWING'), noBrain = { score: () => 0, edge: () => -1 };
+  const b = select('SWING', c, noBrain, { strategy: { rule: 'momentum leaders', levels: 'B', gate: true } }), d = select('SWING', c, noBrain, { strategy: { rule: 'momentum leaders', levels: 'D', gate: true } });
+  assert.ok(b.length && d.length); assert.equal(b[0].hold, LEVELS.B[2]); assert.equal(d[0].hold, LEVELS.D[2]); assert.ok((d[0].buy - d[0].stop) > (b[0].buy - b[0].stop), 'D uses a wider stop');
+  const yesBrain = { score: x => x.momentum, edge: () => 0.1 }; assert.ok(select('SWING', c, yesBrain, { strategy: { rule: 'learner', levels: 'B', gate: true } }).length > 0);
+  assert.equal(select('SWING', c, noBrain, { strategy: { rule: 'learner', levels: 'B', gate: true } }).length, 0, 'learner rule respects edge');
+  const weak = buildCandidates(makeUniverse(200, 5, 300, { bias: -0.6 }).map(s => ({ ...s, turnover: 5e8 })), 'SWING');
+  assert.equal(select('SWING', weak, noBrain, { strategy: { rule: 'momentum leaders', levels: 'B', gate: true } }).length, 0);
+  assert.ok(select('SWING', weak, noBrain, { strategy: { rule: 'momentum leaders', levels: 'B', gate: false } }).length >= 0); // gate off: allowed to pick
+});
