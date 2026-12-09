@@ -1,0 +1,26 @@
+{
+ "day": "2026-12-08",
+ "mode": "paused",
+ "label": "experimental · paper only",
+ "strategy": {
+  "rule": "C1 leader near highs",
+  "levels": "T",
+  "gate": "trend"
+ },
+ "gateOn": true,
+ "breadth": 0.573,
+ "reasons": [
+  "backtest t 1.28 < 1.3"
+ ],
+ "checks": {
+  "backtest": true,
+  "meanR": 0.10971218583451853,
+  "nwT": 1.2757097288033306,
+  "pairedT2": 1.8901230926166364,
+  "fwdTrades": 0,
+  "fwdMeanR20": null,
+  "fwdDD": 0
+ },
+ "open": [],
+ "updatedAt": "2026-12-09T05:17:24.384Z"
+}
