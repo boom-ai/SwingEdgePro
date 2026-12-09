@@ -29,6 +29,15 @@ jobs:
       - name: Ingest NSE history (incremental)
         continue-on-error: true
         run: node tools/ingest.mjs
+      - name: mStock history probe (uses repo secrets; writes findings only)
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          MSTOCK_CLIENT_ID: ${{ secrets.MSTOCK_CLIENT_ID }}
+          MSTOCK_PASSWORD: ${{ secrets.MSTOCK_PASSWORD }}
+          MSTOCK_API_KEY: ${{ secrets.MSTOCK_API_KEY }}
+          MSTOCK_TOTP_SECRET: ${{ secrets.MSTOCK_TOTP_SECRET }}
+        run: node tools/mstock_probe.mjs
       - name: Strict validation (portfolio walk-forward, SPA) — results only, does not drive the app yet
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true
