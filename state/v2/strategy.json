@@ -1,0 +1,324 @@
+{
+ "updatedAt": "2026-12-09T05:10:10.601Z",
+ "mode": "paused",
+ "active": null,
+ "reason": "paused: no combo passes the guardrails",
+ "pendingKey": null,
+ "pendingSince": null,
+ "streak": 0,
+ "lastChangeAt": null,
+ "spaP": 0.24775224775224775,
+ "guardrails": [
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "D",
+   "gate": "trend",
+   "score": -0.0301,
+   "eligible": false,
+   "values": {
+    "trades": 26,
+    "signalDates": 23,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.016130378544207215,
+    "meanR15": -0.05452292761988921,
+    "pf": 0.9585986644811345,
+    "maxDDR": 5.648184756855411,
+    "nwT": -0.07205923076383203,
+    "pairedT": 2.0174253177799617,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "T",
+   "gate": "trend",
+   "score": -0.031,
+   "eligible": false,
+   "values": {
+    "trades": 26,
+    "signalDates": 23,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": 0.013530636005700362,
+    "meanR15": -0.024861913069981603,
+    "pf": 1.0347286580733603,
+    "maxDDR": 5.648184756855411,
+    "nwT": 0.05538886454487321,
+    "pairedT": 1.7581002647596438,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "F",
+   "gate": "trend",
+   "score": -0.036,
+   "eligible": false,
+   "values": {
+    "trades": 26,
+    "signalDates": 23,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.2307862119827888,
+    "meanR15": -0.28197627741703146,
+    "pf": 0.4973183172171721,
+    "maxDDR": 6.2845155257771035,
+    "nwT": -1.3817406023739414,
+    "pairedT": 3.6473094785743876,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "A",
+   "gate": "trend",
+   "score": -0.0369,
+   "eligible": false,
+   "values": {
+    "trades": 26,
+    "signalDates": 23,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.17042599433533306,
+    "meanR15": -0.22527249301487876,
+    "pf": 0.6752799483135113,
+    "maxDDR": 6.074898003880593,
+    "nwT": -0.8339727839961668,
+    "pairedT": 3.188684043002745,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "F",
+   "gate": "breadth",
+   "score": -0.0393,
+   "eligible": false,
+   "values": {
+    "trades": 29,
+    "signalDates": 26,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.2471716375697844,
+    "meanR15": -0.3011949309498561,
+    "pf": 0.45300975294200485,
+    "maxDDR": 7.2484167171215255,
+    "nwT": -1.6120051257598689,
+    "pairedT": 3.8858774393339917,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "F",
+   "gate": "none",
+   "score": -0.0423,
+   "eligible": false,
+   "values": {
+    "trades": 36,
+    "signalDates": 33,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.20835922378855598,
+    "meanR15": -0.264467494147196,
+    "pf": 0.5257920538699138,
+    "maxDDR": 8.319863128024602,
+    "nwT": -1.523523782111799,
+    "pairedT": 3.572561251379514,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "C",
+   "gate": "trend",
+   "score": -0.0434,
+   "eligible": false,
+   "values": {
+    "trades": 26,
+    "signalDates": 23,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.18908414593148623,
+    "meanR15": -0.24393064461103192,
+    "pf": 0.6932114440147145,
+    "maxDDR": 7.855926040300341,
+    "nwT": -0.762036219205431,
+    "pairedT": 1.752477281431275,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "B",
+   "gate": "trend",
+   "score": -0.0466,
+   "eligible": false,
+   "values": {
+    "trades": 26,
+    "signalDates": 23,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.1652875513214972,
+    "meanR15": -0.24206376335544097,
+    "pf": 0.7660455906053314,
+    "maxDDR": 6.823101468532654,
+    "nwT": -0.5775402176764355,
+    "pairedT": 2.2025187069035854,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": true,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "D",
+   "gate": "breadth",
+   "score": -0.0541,
+   "eligible": false,
+   "values": {
+    "trades": 29,
+    "signalDates": 26,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.21918339420607444,
+    "meanR15": -0.25970086424112826,
+    "pf": 0.6043815881561103,
+    "maxDDR": 11.467756008879814,
+    "nwT": -0.7853869134223693,
+    "pairedT": 0.3569481610874334,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": false,
+    "spa": false
+   }
+  },
+  {
+   "rule": "C3 squeeze breakout",
+   "levels": "T",
+   "gate": "breadth",
+   "score": -0.0543,
+   "eligible": false,
+   "values": {
+    "trades": 29,
+    "signalDates": 26,
+    "foldPosShare": 0,
+    "worstFold": 0,
+    "meanR": -0.19259076047167453,
+    "meanR15": -0.2331082305067283,
+    "pf": 0.6523803681862169,
+    "maxDDR": 11.467756008879814,
+    "nwT": -0.657904995473061,
+    "pairedT": 0.1505622126529429,
+    "spaP": 0.24775224775224775
+   },
+   "pass": {
+    "trades": false,
+    "folds": false,
+    "meanR": false,
+    "meanR15": false,
+    "pf": false,
+    "maxDD": true,
+    "nwT": false,
+    "paired": false,
+    "spa": false
+   }
+  }
+ ],
+ "changes": []
+}
