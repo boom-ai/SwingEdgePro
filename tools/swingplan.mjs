@@ -50,21 +50,21 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
   if (mode === 'paused' && !fails.length) fails.push(`passed ${passStreak} of 3 nights needed to switch on`);
   // New picks: only when experimental and the market gate is on; respect 5 slots, no duplicates, sector cap 2.
   const picks = [];
-  if (mode === 'experimental' && gateOn) {
+  if (gateOn) { // picks are recorded every night the gate is on; while paused they are 'shadow' (logged as paper trades, not shown in the app)
     const held = new Set(L.open.map(e => e.symbol)), secCount = {}; for (const e of L.open) if (e.sector) secCount[e.sector] = (secCount[e.sector] ?? 0) + 1;
     for (const [k, pos] of cands[FROZEN.rule][d] ?? []) {
       if (L.open.length + picks.length >= CFG.maxPos) break; const S = D.S[k]; if (held.has(S.symbol)) continue; if (S.sector && (secCount[S.sector] ?? 0) >= CFG.sectorCap) continue;
       const atr = S.f.atr14[pos], cl = S.bars[pos].c, risk = sATR * atr; if (!(risk > 0)) continue;
       const e = { id: `${day}:${S.symbol}`, symbol: S.symbol, sector: S.sector, day, signalClose: cl, risk: +risk.toFixed(4), tDist: tATR == null ? null : Math.max(tATR * atr, 1.8 * risk), hold: H, turnover: S.f.turnover20[pos],
-        buy: +cl.toFixed(2), stop: +(cl - risk).toFixed(2), target: tATR == null ? null : +(cl + Math.max(tATR * atr, 1.8 * risk)).toFixed(2), rule: `${FROZEN.rule}|${FROZEN.levels}|${FROZEN.gate}` };
+        buy: +cl.toFixed(2), stop: +(cl - risk).toFixed(2), target: tATR == null ? null : +(cl + Math.max(tATR * atr, 1.8 * risk)).toFixed(2), rule: `${FROZEN.rule}|${FROZEN.levels}|${FROZEN.gate}`, shadow: mode !== 'experimental' };
       picks.push(e); held.add(S.symbol); if (S.sector) secCount[S.sector] = (secCount[S.sector] ?? 0) + 1;
     }
     L.open.push(...picks);
   }
   mkdirSync('state', { recursive: true }); writeFileSync('state/swing_ledger.json', JSON.stringify(L));
   const plan = { day, mode, passStreak, failStreak, label: 'experimental · paper only', strategy: FROZEN, gateOn, breadth: +breadth.toFixed(3), reasons: fails, checks,
-    open: L.open.map(({ id, symbol, day, buy, stop, target, hold, risk, tDist }) => ({ id, symbol, day, buy, stop, target, hold, risk, tDist })), updatedAt: new Date().toISOString() };
+    open: L.open.filter(e => !e.shadow).map(({ id, symbol, day, buy, stop, target, hold, risk, tDist }) => ({ id, symbol, day, buy, stop, target, hold, risk, tDist })), shadowOpen: L.open.filter(e => e.shadow).map(e => e.symbol), updatedAt: new Date().toISOString() };
   writeFileSync('state/swing.json', JSON.stringify(plan, null, 1));
   for (const p of ['state/brain.json', 'data/brain.json']) { const b = J(p, {}); b.swing = plan; writeFileSync(p, JSON.stringify(b)); } // the app reads data/brain.json
-  console.log(`swing ${day}: ${mode}${fails.length ? ' (' + fails.join('; ') + ')' : ''} | gate ${gateOn ? 'on' : 'off'} breadth ${breadth.toFixed(2)} | new ${picks.length} open ${L.open.length} | fwd ${fwd.length} trades`);
+  console.log(`swing ${day}: ${mode} (shadow ${L.open.filter(e => e.shadow).length})`); console.log(`swing ${day}: ${mode}${fails.length ? ' (' + fails.join('; ') + ')' : ''} | gate ${gateOn ? 'on' : 'off'} breadth ${breadth.toFixed(2)} | new ${picks.length} open ${L.open.length} | fwd ${fwd.length} trades`);
 }
