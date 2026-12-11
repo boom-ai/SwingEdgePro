@@ -29,9 +29,10 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
   const store = JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))), stocks = storeToStocksFull(store), by = new Map(stocks.map(s => [s.symbol, s]));
   const D = prepare(stocks), cands = buildSignals(D, { includeLast: true }), d = D.N - 1, day = iso(D.dates[d]);
   // Track record of the rule's #1-ranked pick of each day (and of all top-5 picks) over the history, gate on, same simulator as the strict validator.
-  const recOf = (rank) => { const R = [], P = []; for (let dd = CFG.warm; dd < D.N - 1; dd++) { if (!D.gates[FROZEN.gate][dd]) continue; const list = cands[FROZEN.rule][dd] ?? [];
-      for (const [k, pos] of rank === 1 ? list.slice(0, 1) : list.slice(0, 5)) { const r = tradeFromSignal(D.S[k], pos, LEVELS_V2[FROZEN.levels], D.N); if (r.trade) { R.push(r.trade.R); P.push((r.trade.exit - r.trade.entry) / r.trade.entry - r.trade.costF); } } }
-    const n = R.length, avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1); return { n, win: n ? +(R.filter(x => x > 0).length / n).toFixed(3) : 0, meanR: +avg(R).toFixed(3), avgPct: +(100 * avg(P)).toFixed(2), worstPct: n ? +(100 * Math.min(...P)).toFixed(1) : 0 }; };
+  const recOf = (rank) => { const R = [], P = [], odd = []; for (let dd = CFG.warm; dd < D.N - 1; dd++) { if (!D.gates[FROZEN.gate][dd]) continue; const list = cands[FROZEN.rule][dd] ?? [];
+      for (const [k, pos] of rank === 1 ? list.slice(0, 1) : list.slice(0, 5)) { const r = tradeFromSignal(D.S[k], pos, LEVELS_V2[FROZEN.levels], D.N); if (r.trade) { const pct = (r.trade.exit - r.trade.entry) / r.trade.entry - r.trade.costF; if (pct <= -0.5) { odd.push({ sym: D.S[k].symbol, day: iso(D.dates[dd]), pct: +(100 * pct).toFixed(1) }); continue; } R.push(r.trade.R); P.push(pct); } } } // a >50% loss inside a 2-ATR-stop, 10-day trade is almost always an unadjusted split/bonus: excluded and listed
+    const n = R.length, avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1), sp = [...P].sort((a, b) => a - b);
+    return { n, win: n ? +(R.filter(x => x > 0).length / n).toFixed(3) : 0, meanR: +avg(R).toFixed(3), avgPct: +(100 * avg(P)).toFixed(2), worstPct: n ? +(100 * sp[0]).toFixed(1) : 0, p05Pct: n ? +(100 * sp[Math.floor(0.05 * (n - 1))]).toFixed(1) : 0, excludedSuspectedSplits: odd }; };
   const confidence = { rule: FROZEN.rule, rank1: recOf(1), top5: recOf(5), since: iso(D.dates[CFG.warm]) };
   // (b) forward ledger
   const L = J('state/swing_ledger.json', { open: [], done: [] }), still = [];

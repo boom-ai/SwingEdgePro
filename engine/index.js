@@ -201,7 +201,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const plan = store.get('swingPlan'), out = { pick: null, why: [] };
     const rec = plan?.confidence?.rank1;
     if (plan?.mode === 'experimental' && rec?.n >= 100) { const p = open.filter(p => p.kind === 'SWING' && p.plan).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))[0];
-      if (p) { out.pick = { symbol: p.symbol, kind: 'SWING', source: '5-year backtest of the #1 pick each day', n: rec.n, win: rec.win, avgPct: rec.avgPct, worstPct: rec.worstPct }; return out; } }
+      if (p) { out.pick = { symbol: p.symbol, kind: 'SWING', source: '5-year backtest of the #1 pick each day', n: rec.n, win: rec.win, avgPct: rec.avgPct, worstPct: rec.worstPct, p05Pct: rec.p05Pct }; return out; } }
     out.why.push(plan?.mode === 'experimental' ? 'Swing: no #1 pick today' : `Swing: paused${plan?.reasons?.length ? ' (' + plan.reasons[0] + ')' : ''}`);
     const live = history.filter(h => h.kind === 'INTRADAY' && h.R != null), n = live.length, win = n ? live.filter(h => h.R > 0).length / n : 0, mean = n ? live.reduce((a, h) => a + h.R, 0) / n : 0;
     if (n >= 30 && mean > 0) { const p = open.filter(p => p.kind === 'INTRADAY').sort((a, b) => (b.p ?? 0) - (a.p ?? 0))[0];

@@ -47,7 +47,7 @@ export function mountUI(root, engine, opts = {}) {
       for (const w of c?.why ?? []) box.append(el('small', 'meta', w)); topList.append(box); return; }
     const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.symbol), el('small', 'qty', `${p.kind === 'SWING' ? 'Swing' : 'Intraday'} · buy ${qtyFor(p.buy, getAmt(), p.lot)} shares`));
     r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', p.target == null ? `Day ${p.hold}` : f(p.target)), el('span', 'stp', f(p.stop))); topList.append(r);
-    const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} past trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}% · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
+    const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} past trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}%${c.pick.p05Pct != null ? `, 1 in 20 lost more than ${-c.pick.p05Pct}%` : ''} · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
     topList.append(rec);
   };
   for (const [kind, label] of SECTIONS) {
