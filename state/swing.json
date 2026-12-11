@@ -31,18 +31,94 @@
  "confidence": {
   "rule": "C1 leader near highs",
   "rank1": {
-   "n": 477,
-   "win": 0.47,
-   "meanR": 0.237,
-   "avgPct": 2.05,
-   "worstPct": -89.9
+   "n": 476,
+   "win": 0.471,
+   "meanR": 0.258,
+   "avgPct": 2.24,
+   "worstPct": -15.1,
+   "p05Pct": -11.4,
+   "excludedSuspectedSplits": [
+    {
+     "sym": "SKYGOLD",
+     "day": "2024-12-04",
+     "pct": -89.9
+    }
+   ]
   },
   "top5": {
-   "n": 2633,
-   "win": 0.435,
-   "meanR": 0.016,
-   "avgPct": 0.04,
-   "worstPct": -90.8
+   "n": 2620,
+   "win": 0.437,
+   "meanR": 0.064,
+   "avgPct": 0.48,
+   "worstPct": -49.9,
+   "p05Pct": -11.5,
+   "excludedSuspectedSplits": [
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-04",
+     "pct": -89.9
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-05",
+     "pct": -89.8
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-08",
+     "pct": -89.8
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-10",
+     "pct": -89.7
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-11",
+     "pct": -90
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-12",
+     "pct": -90
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-15",
+     "pct": -90.1
+    },
+    {
+     "sym": "SBGLP",
+     "day": "2024-04-16",
+     "pct": -90.1
+    },
+    {
+     "sym": "SKYGOLD",
+     "day": "2024-12-04",
+     "pct": -89.9
+    },
+    {
+     "sym": "SKYGOLD",
+     "day": "2024-12-05",
+     "pct": -90.1
+    },
+    {
+     "sym": "SKYGOLD",
+     "day": "2024-12-09",
+     "pct": -89.7
+    },
+    {
+     "sym": "PCJEWELLER",
+     "day": "2024-12-09",
+     "pct": -90.8
+    },
+    {
+     "sym": "SKYGOLD",
+     "day": "2024-12-10",
+     "pct": -90.1
+    }
+   ]
   },
   "since": "2022-12-06"
  },
@@ -53,5 +129,5 @@
   "SBC",
   "WELSPUNLIV"
  ],
- "updatedAt": "2026-12-11T04:05:49.485Z"
+ "updatedAt": "2026-12-11T04:08:33.073Z"
 }
