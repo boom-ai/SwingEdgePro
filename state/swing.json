@@ -28,6 +28,24 @@
   "fwdDD": 0
  },
  "open": [],
+ "confidence": {
+  "rule": "C1 leader near highs",
+  "rank1": {
+   "n": 477,
+   "win": 0.47,
+   "meanR": 0.237,
+   "avgPct": 2.05,
+   "worstPct": -89.9
+  },
+  "top5": {
+   "n": 2633,
+   "win": 0.435,
+   "meanR": 0.016,
+   "avgPct": 0.04,
+   "worstPct": -90.8
+  },
+  "since": "2022-12-06"
+ },
  "shadowOpen": [
   "GCSL",
   "DIACABS",
@@ -35,5 +53,5 @@
   "SBC",
   "WELSPUNLIV"
  ],
- "updatedAt": "2026-12-11T03:53:07.583Z"
+ "updatedAt": "2026-12-11T04:05:49.485Z"
 }
