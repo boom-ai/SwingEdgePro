@@ -78,10 +78,10 @@ export function prepare(stocks, { log = () => {}, warm = CFG.warm, seed = 11 } =
 }
 
 // Per-date candidate lists per rule (top K by score) + a seeded-random baseline list of eligible liquid stocks. cands[rule][d] = [[k,pos,score],...]
-export function buildSignals(D, { warm = CFG.warm, K = CFG.topK, log = () => {} } = {}) {
+export function buildSignals(D, { warm = CFG.warm, K = CFG.topK, log = () => {}, includeLast = false } = {}) { // includeLast: also the newest date (live use; backtests stop one day early because entry is the next open)
   const { N, S, mkt } = D, cands = { baseline: new Array(N), baseline2: new Array(N) }; for (const r of RULE_NAMES) cands[r] = new Array(N);
   const row = {}; let done = 0;
-  for (let d = warm; d < N - 1; d++) {
+  for (let d = warm; d < (includeLast ? N : N - 1); d++) {
     const ks = D.liqK[d], ps = D.liqP[d], m = ks.length; for (const r of [...RULE_NAMES, 'baseline', 'baseline2']) cands[r][d] = [];
     if (m < 10) continue;
     const mom = new Float64Array(m), sec = new Array(m), r5 = new Float64Array(m); for (let j = 0; j < m; j++) { const s = S[ks[j]]; mom[j] = s.f.mom61[ps[j]]; sec[j] = s.sector; r5[j] = s.f.r5[ps[j]]; }

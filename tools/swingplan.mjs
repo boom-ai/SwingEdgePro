@@ -27,7 +27,7 @@ export function resolvePlan(bars, e) {
 
 if (process.argv[1]?.endsWith('swingplan.mjs')) {
   const store = JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))), stocks = storeToStocksFull(store), by = new Map(stocks.map(s => [s.symbol, s]));
-  const D = prepare(stocks), cands = buildSignals(D), d = D.N - 1, day = iso(D.dates[d]);
+  const D = prepare(stocks), cands = buildSignals(D, { includeLast: true }), d = D.N - 1, day = iso(D.dates[d]);
   // (b) forward ledger
   const L = J('state/swing_ledger.json', { open: [], done: [] }), still = [];
   for (const e of L.open) { const r = resolvePlan(by.get(e.symbol)?.daily ?? [], e); r ? L.done.push({ ...e, ...r }) : still.push(e); }
@@ -42,7 +42,12 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
   if (fwd.length >= BAR.fwdMin && fwdMean < BAR.fwdMeanR) fails.push(`live paper results: last 20 trades average ${fwdMean.toFixed(2)}R`);
   if (dd >= BAR.fwdDD) fails.push(`live paper drawdown ${dd.toFixed(1)}R`);
   const gateOn = !!D.gates[FROZEN.gate][d], breadth = D.mkt.breadth50[d];
-  const mode = fails.length ? 'paused' : 'experimental';
+  // Hysteresis: the backtest checks sit near their bars, so require 3 consecutive passing nights to switch on and 2 consecutive failing
+  // nights to pause. Live-paper risk triggers (forward results) pause immediately.
+  const prevPlan = J('state/swing.json', null), passStreak = fails.length ? 0 : (prevPlan?.passStreak ?? 0) + 1, failStreak = fails.length ? (prevPlan?.failStreak ?? 0) + 1 : 0;
+  const fwdTrip = fails.some(f => f.startsWith('live paper')), wasOn = prevPlan?.mode === 'experimental' && (prevPlan?.passStreak ?? 0) >= 3;
+  const mode = fwdTrip ? 'paused' : wasOn ? (failStreak >= 2 ? 'paused' : 'experimental') : (passStreak >= 3 ? 'experimental' : 'paused');
+  if (mode === 'paused' && !fails.length) fails.push(`passed ${passStreak} of 3 nights needed to switch on`);
   // New picks: only when experimental and the market gate is on; respect 5 slots, no duplicates, sector cap 2.
   const picks = [];
   if (mode === 'experimental' && gateOn) {
@@ -57,7 +62,7 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
     L.open.push(...picks);
   }
   mkdirSync('state', { recursive: true }); writeFileSync('state/swing_ledger.json', JSON.stringify(L));
-  const plan = { day, mode, label: 'experimental · paper only', strategy: FROZEN, gateOn, breadth: +breadth.toFixed(3), reasons: fails, checks,
+  const plan = { day, mode, passStreak, failStreak, label: 'experimental · paper only', strategy: FROZEN, gateOn, breadth: +breadth.toFixed(3), reasons: fails, checks,
     open: L.open.map(({ id, symbol, day, buy, stop, target, hold, risk, tDist }) => ({ id, symbol, day, buy, stop, target, hold, risk, tDist })), updatedAt: new Date().toISOString() };
   writeFileSync('state/swing.json', JSON.stringify(plan, null, 1));
   for (const p of ['state/brain.json', 'data/brain.json']) { const b = J(p, {}); b.swing = plan; writeFileSync(p, JSON.stringify(b)); } // the app reads data/brain.json

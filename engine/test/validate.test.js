@@ -98,3 +98,10 @@ test('chooseStrategy: paused when nothing passes; switching margin; hysteresis',
   let st = null; const dec = chooseStrategy(ok, null); for (let i = 0; i < 4; i++) { st = applyHysteresis(dec, st, `2026-12-0${i + 1}T00:00:00Z`); assert.equal(st.mode, 'paused'); }
   st = applyHysteresis(dec, st, '2026-12-05T00:00:00Z'); assert.equal(st.mode, 'active'); assert.equal(st.active.rule, 'c'); assert.equal(st.changes.length, 1);
 });
+
+test('buildSignals can include the newest date for live use (backtests stop one day early)', async () => {
+  const { prepare, buildSignals } = await import('../backtest.js'); const { makeUniverse } = await import('../sim.js');
+  const stocks = makeUniverse(80, 4, 700, { bias: 1 }).map(s => ({ ...s, daily: s.daily.map((b, i) => ({ ...b, t: Date.UTC(2023, 0, 1) + i * 864e5, d: null })) }));
+  const D = prepare(stocks), a = buildSignals(D), b = buildSignals(D, { includeLast: true }), last = D.N - 1;
+  assert.equal(a['momentum 6-1'][last], undefined); assert.ok(Array.isArray(b['momentum 6-1'][last]));
+});
