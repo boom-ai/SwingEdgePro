@@ -246,3 +246,14 @@ test('unwatched day trades are replayed from 15-minute candles instead of "Not t
   assert.equal(opt.getState().history.find(x => x.id === 'o').status, 'WON');
   const none = mk([], base); await none._cycle(); assert.equal(none.getState().history.find(x => x.id === 'p').status, 'UNTRACKED');
 });
+
+test('with no open picks the feed is still checked (LIVE), and a newer nightly swing plan is picked up without waiting a day', async () => {
+  const u = makeUniverse(40, 3, 300), t = Date.UTC(2026, 11, 11, 3, 50); // 09:20 IST
+  const st = new Map([['locks', { SWING: '2026-12-11' }]]), polled = [];
+  const saved = globalThis.fetch; globalThis.fetch = async (url) => ({ ok: String(url).includes('brain.json'), json: async () => ({ SWING: null, swing: { day: '2026-12-10', mode: 'paused', reasons: ['backtest t 1.28 < 1.3'], gateOn: true, breadth: 0.55, open: [] } }) });
+  try {
+    const e = createEngine({ mode: 'live', provider: async () => u, feed: { poll: async (s, b, now) => { polled.push(...s); for (const x of s) b.set(x, 1000, now); }, ohlc: async () => new Map() }, now: () => t, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['https://x/'] });
+    await e._cycle(); const s = e.getState();
+    assert.ok(polled.includes('RELIANCE')); assert.equal(s.feed, 'LIVE'); assert.equal(s.swingPlan?.mode, 'paused', 'plan loaded although swing was already locked today');
+  } finally { globalThis.fetch = saved; }
+});

@@ -24,9 +24,10 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   const persist = () => { store.set('history', history.slice(-400)); store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); store.set('brain.FNO_CE', brains.FNO_CE.toJSON()); store.set('brain.FNO_PE', brains.FNO_PE.toJSON()); };
 
   async function syncBrain() { // server tracker is the source of truth for the SWING brain; adopt it whenever it is newer
-    if (demo) return; const j = await fetchJSON(brainUrls); if (!j?.SWING) return;
+    if (demo) return; const j = await fetchJSON(brainUrls); if (!j) return;
     if (j.strategy?.rule) store.set('strategy', j.strategy);
     if (j.swing?.mode) store.set('swingPlan', j.swing); // nightly swing plan from the strict validator (experimental or paused)
+    if (!j.SWING) return;
     if ((j.savedAt ?? 1) > (store.get('brain.syncedAt') ?? 0)) { brains.SWING = new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: j.SWING }); store.set('brain.syncedAt', j.savedAt ?? 1); }
   }
   async function loadUniverse() {
@@ -176,14 +177,17 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     }
     if (changed) { for (const k of Object.keys(brains)) { brains[k].tryPromote(t); brains[k].maybeRollback(t); } picks = picks.filter(p => p.status === 'OPEN'); persist(); }
   }
+  let lastSync = 0;
   async function cycle() {
     if (busy) return; busy = true;
     try {
+      if (!demo && now() - lastSync > 15 * 60e3) { lastSync = now(); try { await syncBrain(); } catch { /* offline: try again later */ }
+        const plan = store.get('swingPlan'); if (plan?.day && plan.day !== store.get('swingPlanApplied') && swingSource === 'plan') { await lockSwingPlan(now()); store.set('swingPlanApplied', plan.day); } }
       const t = now(), sess = sessionOf(t), { min, date } = IST(t);
       const due = (k, ok) => ok && locks[k] !== date && t - (tryAt[k] ?? 0) > 30000;   // throttle retries when data/feed is unavailable
       for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630], ['FNO', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
         if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await (k === 'FNO' ? lockFno(t) : lock(k, t)); } catch { /* surfaces as no picks; retried after 30s */ } }
-      const syms = picks.filter(p => p.status === 'OPEN').map(p => p.symbol);
+      const open = picks.filter(p => p.status === 'OPEN').map(p => p.symbol), syms = open.length ? open : ['RELIANCE']; // no open picks: poll one liquid stock so feed status reflects the real connection
       // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
       const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
       if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } catch (e) { if (++pollFails >= 3) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } } }
