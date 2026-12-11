@@ -1,6 +1,8 @@
 {
- "day": "2026-12-09",
- "mode": "experimental",
+ "day": "2026-12-10",
+ "mode": "paused",
+ "passStreak": 0,
+ "failStreak": 1,
  "label": "experimental · paper only",
  "strategy": {
   "rule": "C1 leader near highs",
@@ -8,17 +10,19 @@
   "gate": "trend"
  },
  "gateOn": true,
- "breadth": 0.574,
- "reasons": [],
+ "breadth": 0.556,
+ "reasons": [
+  "backtest t 1.28 < 1.3"
+ ],
  "checks": {
   "backtest": true,
-  "meanR": 0.11605525387645232,
-  "nwT": 1.315596557477349,
-  "pairedT2": 1.5891833678808478,
+  "meanR": 0.11320522227124129,
+  "nwT": 1.2799020816558144,
+  "pairedT2": 1.5765314026641992,
   "fwdTrades": 0,
   "fwdMeanR20": null,
   "fwdDD": 0
  },
  "open": [],
- "updatedAt": "2026-12-10T03:31:22.564Z"
+ "updatedAt": "2026-12-11T03:35:07.437Z"
 }
