@@ -44,8 +44,10 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
   const gateOn = !!D.gates[FROZEN.gate][d], breadth = D.mkt.breadth50[d];
   // Hysteresis: the backtest checks sit near their bars, so require 3 consecutive passing nights to switch on and 2 consecutive failing
   // nights to pause. Live-paper risk triggers (forward results) pause immediately.
-  const prevPlan = J('state/swing.json', null), passStreak = fails.length ? 0 : (prevPlan?.passStreak ?? 0) + 1, failStreak = fails.length ? (prevPlan?.failStreak ?? 0) + 1 : 0;
-  const fwdTrip = fails.some(f => f.startsWith('live paper')), wasOn = prevPlan?.mode === 'experimental' && (prevPlan?.passStreak ?? 0) >= 3;
+  const prevPlan = J('state/swing.json', null), sameDay = prevPlan?.day === day; // re-runs on the same data day (code pushes) must not count as extra nights
+  const base = sameDay ? (prevPlan?.streakBase ?? { pass: 0, fail: 0 }) : { pass: prevPlan?.passStreak ?? 0, fail: prevPlan?.failStreak ?? 0 };
+  const passStreak = fails.length ? 0 : base.pass + 1, failStreak = fails.length ? base.fail + 1 : 0;
+  const fwdTrip = fails.some(f => f.startsWith('live paper')), prevMode = sameDay ? prevPlan?.prevMode : prevPlan?.mode, wasOn = prevMode === 'experimental';
   const mode = fwdTrip ? 'paused' : wasOn ? (failStreak >= 2 ? 'paused' : 'experimental') : (passStreak >= 3 ? 'experimental' : 'paused');
   if (mode === 'paused' && !fails.length) fails.push(`passed ${passStreak} of 3 nights needed to switch on`);
   // New picks: only when experimental and the market gate is on; respect 5 slots, no duplicates, sector cap 2.
@@ -62,7 +64,7 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
     L.open.push(...picks);
   }
   mkdirSync('state', { recursive: true }); writeFileSync('state/swing_ledger.json', JSON.stringify(L));
-  const plan = { day, mode, passStreak, failStreak, label: 'experimental · paper only', strategy: FROZEN, gateOn, breadth: +breadth.toFixed(3), reasons: fails, checks,
+  const plan = { day, mode, passStreak, failStreak, streakBase: base, prevMode,  label: 'experimental · paper only', strategy: FROZEN, gateOn, breadth: +breadth.toFixed(3), reasons: fails, checks,
     open: L.open.filter(e => !e.shadow).map(({ id, symbol, day, buy, stop, target, hold, risk, tDist }) => ({ id, symbol, day, buy, stop, target, hold, risk, tDist })), shadowOpen: L.open.filter(e => e.shadow).map(e => e.symbol), updatedAt: new Date().toISOString() };
   writeFileSync('state/swing.json', JSON.stringify(plan, null, 1));
   for (const p of ['state/brain.json', 'data/brain.json']) { const b = J(p, {}); b.swing = plan; writeFileSync(p, JSON.stringify(b)); } // the app reads data/brain.json
