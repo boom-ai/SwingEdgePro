@@ -39,6 +39,17 @@ export function mountUI(root, engine, opts = {}) {
 
   // ---------- Today ----------
   const secs = {}, heads = {};
+  // Highest confidence: one pick at most, always with its real track record (never a promise).
+  const top = el('section', 'sec'); top.append(el('h2', null, 'Highest confidence')); const topList = el('div', 'list'); top.append(topList); views.today.append(top);
+  const renderTop = (st) => {
+    topList.textContent = ''; const c = st.confidence, p = c?.pick && st.picks.find(x => x.symbol === c.pick.symbol && x.kind === c.pick.kind);
+    if (!p) { const box = el('div', 'empty'); box.append(el('div', null, 'Nothing qualifies today. A pick only appears here with a proven track record behind it.'));
+      for (const w of c?.why ?? []) box.append(el('small', 'meta', w)); topList.append(box); return; }
+    const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.symbol), el('small', 'qty', `${p.kind === 'SWING' ? 'Swing' : 'Intraday'} · buy ${qtyFor(p.buy, getAmt(), p.lot)} shares`));
+    r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', p.target == null ? `Day ${p.hold}` : f(p.target)), el('span', 'stp', f(p.stop))); topList.append(r);
+    const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} past trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}% · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
+    topList.append(rec);
+  };
   for (const [kind, label] of SECTIONS) {
     const s = el('section', 'sec'), h = el('h2', null, label); s.append(h);
     const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list; heads[kind] = h;
@@ -84,7 +95,7 @@ export function mountUI(root, engine, opts = {}) {
   };
   const renderToday = (st) => {
     const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), st.picks.map(p => p.entered).join('')].join(',');
-    if (key !== sig) { sig = key; build(st); }
+    if (key !== sig) { sig = key; build(st); } renderTop(st);
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
       r.ltp.textContent = f(p.ltp); paintPnl(r.pnl, p);

@@ -42,7 +42,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     await syncBrain(); const day = IST(t).date, plan = store.get('swingPlan');
     if (plan?.mode === 'experimental') for (const e of plan.open ?? []) {
       if (picks.some(q => q.symbol === e.symbol && q.status === 'OPEN') || history.some(h => h.id === e.id)) continue;
-      picks.push({ symbol: e.symbol, name: e.symbol, kind: 'SWING', buy: e.buy, stop: e.stop, target: e.target, hold: e.hold, risk: e.risk, tDist: e.tDist, plan: true, x: {}, id: e.id, status: 'OPEN', openedAt: t, day: e.day });
+      picks.push({ symbol: e.symbol, name: e.symbol, kind: 'SWING', buy: e.buy, stop: e.stop, target: e.target, hold: e.hold, risk: e.risk, tDist: e.tDist, rank: e.rank, plan: true, x: {}, id: e.id, status: 'OPEN', openedAt: t, day: e.day });
     }
     locks.SWING = day; persist();
   }
@@ -194,9 +194,25 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       resolve(t); if (await replayDayTrades(t)) emit(t, true); emit(t);
     } finally { busy = false; }
   }
+  // "Highest confidence": at most one pick, and only with a measured track record behind it.
+  //  - Swing: the plan's #1-ranked pick, only while the swing plan is active (passes the strict checks); record = 5-year backtest of #1 picks.
+  //  - Intraday: the highest-scored intraday pick, only after >= 30 closed live intraday trades with a positive average; record = live results.
+  function confidenceOf(open) {
+    const plan = store.get('swingPlan'), out = { pick: null, why: [] };
+    const rec = plan?.confidence?.rank1;
+    if (plan?.mode === 'experimental' && rec?.n >= 100) { const p = open.filter(p => p.kind === 'SWING' && p.plan).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))[0];
+      if (p) { out.pick = { symbol: p.symbol, kind: 'SWING', source: '5-year backtest of the #1 pick each day', n: rec.n, win: rec.win, avgPct: rec.avgPct, worstPct: rec.worstPct }; return out; } }
+    out.why.push(plan?.mode === 'experimental' ? 'Swing: no #1 pick today' : `Swing: paused${plan?.reasons?.length ? ' (' + plan.reasons[0] + ')' : ''}`);
+    const live = history.filter(h => h.kind === 'INTRADAY' && h.R != null), n = live.length, win = n ? live.filter(h => h.R > 0).length / n : 0, mean = n ? live.reduce((a, h) => a + h.R, 0) / n : 0;
+    if (n >= 30 && mean > 0) { const p = open.filter(p => p.kind === 'INTRADAY').sort((a, b) => (b.p ?? 0) - (a.p ?? 0))[0];
+      if (p) { const pct = live.map(h => (h.exit - h.buy) / h.buy * 100); out.pick = { symbol: p.symbol, kind: 'INTRADAY', source: 'your live intraday results', n, win: +win.toFixed(3), avgPct: +(pct.reduce((a, b) => a + b, 0) / n).toFixed(2), worstPct: +Math.min(...pct).toFixed(1) }; return out; } }
+    out.why.push(n >= 30 ? `Intraday: ${n} live trades, average ${mean.toFixed(2)}R (not positive)` : `Intraday: ${n} of 30 live trades needed before it can qualify`);
+    return out;
+  }
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: (({ mode, reasons, gateOn, breadth, label } = {}) => (mode ? { mode, reasons, gateOn, breadth, label } : null))(store.get('swingPlan') ?? undefined), asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
+    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: (({ mode, reasons, gateOn, breadth, label, confidence } = {}) => (mode ? { mode, reasons, gateOn, breadth, label, confidence } : null))(store.get('swingPlan') ?? undefined),
+      confidence: confidenceOf(open), asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }

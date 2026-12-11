@@ -6,7 +6,7 @@
 // Otherwise swing is paused and the app says why. Trades use the validator's semantics: signal at close, entry at next open,
 // skip if the open gaps > 0.5 risk above the signal close or below the stop, stop first on same-bar ties, target or time exit, -20% if bars run out.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
-import { storeToStocksFull } from './lib.mjs'; import { prepare, buildSignals, roundTripCost, CFG } from '../engine/backtest.js'; import { LEVELS_V2 } from '../engine/strategies.js';
+import { storeToStocksFull } from './lib.mjs'; import { prepare, buildSignals, roundTripCost, CFG, tradeFromSignal } from '../engine/backtest.js'; import { LEVELS_V2 } from '../engine/strategies.js';
 export const FROZEN = { rule: 'C1 leader near highs', levels: 'T', gate: 'trend' };
 export const BAR = { meanR: 0.08, nwT: 1.3, pairedT2: 1.5, fwdMin: 20, fwdMeanR: -0.15, fwdDD: 8 };
 const iso = t => new Date(t).toISOString().slice(0, 10), J = (p, d) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : d);
@@ -28,6 +28,11 @@ export function resolvePlan(bars, e) {
 if (process.argv[1]?.endsWith('swingplan.mjs')) {
   const store = JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))), stocks = storeToStocksFull(store), by = new Map(stocks.map(s => [s.symbol, s]));
   const D = prepare(stocks), cands = buildSignals(D, { includeLast: true }), d = D.N - 1, day = iso(D.dates[d]);
+  // Track record of the rule's #1-ranked pick of each day (and of all top-5 picks) over the history, gate on, same simulator as the strict validator.
+  const recOf = (rank) => { const R = [], P = []; for (let dd = CFG.warm; dd < D.N - 1; dd++) { if (!D.gates[FROZEN.gate][dd]) continue; const list = cands[FROZEN.rule][dd] ?? [];
+      for (const [k, pos] of rank === 1 ? list.slice(0, 1) : list.slice(0, 5)) { const r = tradeFromSignal(D.S[k], pos, LEVELS_V2[FROZEN.levels], D.N); if (r.trade) { R.push(r.trade.R); P.push((r.trade.exit - r.trade.entry) / r.trade.entry - r.trade.costF); } } }
+    const n = R.length, avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1); return { n, win: n ? +(R.filter(x => x > 0).length / n).toFixed(3) : 0, meanR: +avg(R).toFixed(3), avgPct: +(100 * avg(P)).toFixed(2), worstPct: n ? +(100 * Math.min(...P)).toFixed(1) : 0 }; };
+  const confidence = { rule: FROZEN.rule, rank1: recOf(1), top5: recOf(5), since: iso(D.dates[CFG.warm]) };
   // (b) forward ledger
   const L = J('state/swing_ledger.json', { open: [], done: [] }), still = [];
   for (const e of L.open) { const r = resolvePlan(by.get(e.symbol)?.daily ?? [], e); r ? L.done.push({ ...e, ...r }) : still.push(e); }
@@ -54,18 +59,19 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
   const picks = [];
   if (gateOn) { // picks are recorded every night the gate is on; while paused they are 'shadow' (logged as paper trades, not shown in the app)
     const held = new Set(L.open.map(e => e.symbol)), secCount = {}; for (const e of L.open) if (e.sector) secCount[e.sector] = (secCount[e.sector] ?? 0) + 1;
-    for (const [k, pos] of cands[FROZEN.rule][d] ?? []) {
+    let rank = 0;
+    for (const [k, pos] of cands[FROZEN.rule][d] ?? []) { rank++;
       if (L.open.length + picks.length >= CFG.maxPos) break; const S = D.S[k]; if (held.has(S.symbol)) continue; if (S.sector && (secCount[S.sector] ?? 0) >= CFG.sectorCap) continue;
       const atr = S.f.atr14[pos], cl = S.bars[pos].c, risk = sATR * atr; if (!(risk > 0)) continue;
       const e = { id: `${day}:${S.symbol}`, symbol: S.symbol, sector: S.sector, day, signalClose: cl, risk: +risk.toFixed(4), tDist: tATR == null ? null : Math.max(tATR * atr, 1.8 * risk), hold: H, turnover: S.f.turnover20[pos],
-        buy: +cl.toFixed(2), stop: +(cl - risk).toFixed(2), target: tATR == null ? null : +(cl + Math.max(tATR * atr, 1.8 * risk)).toFixed(2), rule: `${FROZEN.rule}|${FROZEN.levels}|${FROZEN.gate}`, shadow: mode !== 'experimental' };
+        buy: +cl.toFixed(2), stop: +(cl - risk).toFixed(2), target: tATR == null ? null : +(cl + Math.max(tATR * atr, 1.8 * risk)).toFixed(2), rule: `${FROZEN.rule}|${FROZEN.levels}|${FROZEN.gate}`, shadow: mode !== 'experimental', rank };
       picks.push(e); held.add(S.symbol); if (S.sector) secCount[S.sector] = (secCount[S.sector] ?? 0) + 1;
     }
     L.open.push(...picks);
   }
   mkdirSync('state', { recursive: true }); writeFileSync('state/swing_ledger.json', JSON.stringify(L));
   const plan = { day, mode, passStreak, failStreak, streakBase: base, prevMode,  label: 'experimental · paper only', strategy: FROZEN, gateOn, breadth: +breadth.toFixed(3), reasons: fails, checks,
-    open: L.open.filter(e => !e.shadow).map(({ id, symbol, day, buy, stop, target, hold, risk, tDist }) => ({ id, symbol, day, buy, stop, target, hold, risk, tDist })), shadowOpen: L.open.filter(e => e.shadow).map(e => e.symbol), updatedAt: new Date().toISOString() };
+    open: L.open.filter(e => !e.shadow).map(({ id, symbol, day, buy, stop, target, hold, risk, tDist, rank }) => ({ id, symbol, day, buy, stop, target, hold, risk, tDist, rank })), confidence, shadowOpen: L.open.filter(e => e.shadow).map(e => e.symbol), updatedAt: new Date().toISOString() };
   writeFileSync('state/swing.json', JSON.stringify(plan, null, 1));
   for (const p of ['state/brain.json', 'data/brain.json']) { const b = J(p, {}); b.swing = plan; writeFileSync(p, JSON.stringify(b)); } // the app reads data/brain.json
   console.log(`swing ${day}: ${mode} (shadow ${L.open.filter(e => e.shadow).length})`); console.log(`swing ${day}: ${mode}${fails.length ? ' (' + fails.join('; ') + ')' : ''} | gate ${gateOn ? 'on' : 'off'} breadth ${breadth.toFixed(2)} | new ${picks.length} open ${L.open.length} | fwd ${fwd.length} trades`);

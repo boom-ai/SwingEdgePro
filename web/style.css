@@ -77,3 +77,5 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .pline .ltp{display:inline}
 .rpnl{display:block;font-size:12px;font-weight:600;white-space:pre;margin-top:2px}.rpnl:empty{display:none}
 .qty{display:block;color:var(--fg);opacity:.8;font-size:12px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.rec{padding:10px 12px 12px;border-top:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--mute)}.rec b{color:var(--fg)}
+.empty small.meta{margin-top:6px}
