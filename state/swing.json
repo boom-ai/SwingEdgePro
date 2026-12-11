@@ -2,7 +2,11 @@
  "day": "2026-12-10",
  "mode": "paused",
  "passStreak": 0,
- "failStreak": 2,
+ "failStreak": 1,
+ "streakBase": {
+  "pass": 0,
+  "fail": 0
+ },
  "label": "experimental · paper only",
  "strategy": {
   "rule": "C1 leader near highs",
@@ -31,5 +35,5 @@
   "SBC",
   "WELSPUNLIV"
  ],
- "updatedAt": "2026-12-11T03:36:55.426Z"
+ "updatedAt": "2026-12-11T03:39:03.229Z"
 }
