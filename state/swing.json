@@ -2,7 +2,7 @@
  "day": "2026-12-10",
  "mode": "paused",
  "passStreak": 0,
- "failStreak": 1,
+ "failStreak": 2,
  "label": "experimental · paper only",
  "strategy": {
   "rule": "C1 leader near highs",
@@ -24,5 +24,12 @@
   "fwdDD": 0
  },
  "open": [],
- "updatedAt": "2026-12-11T03:35:07.437Z"
+ "shadowOpen": [
+  "GCSL",
+  "DIACABS",
+  "TFCILTD",
+  "SBC",
+  "WELSPUNLIV"
+ ],
+ "updatedAt": "2026-12-11T03:36:55.426Z"
 }
