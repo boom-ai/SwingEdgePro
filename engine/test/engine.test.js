@@ -257,3 +257,16 @@ test('with no open picks the feed is still checked (LIVE), and a newer nightly s
     assert.ok(polled.includes('RELIANCE')); assert.equal(s.feed, 'LIVE'); assert.equal(s.swingPlan?.mode, 'paused', 'plan loaded although swing was already locked today');
   } finally { globalThis.fetch = saved; }
 });
+
+test('intraday & F&O follow the strategy lab: paused without an edge (unless shown as unproven), lab-recommended levels adopted', async () => {
+  const u = makeUniverse(60, 8, 300).map(s => ({ ...s, turnover: 5e8 })), t0 = Date.UTC(2026, 11, 14, 4, 5);
+  const quoted = new Map(u.map(s => { const p = s.daily.at(-1).c; return [s.symbol, { o: p * 1.004, h: p * 1.012, l: p * 1.002, c: p * 1.011 }]; }));
+  const feed = { ohlc: async syms => new Map(syms.filter(s => quoted.has(s)).map(s => [s, quoted.get(s)])), poll: async () => {} };
+  const run = async (extra) => { const st = new Map(Object.entries(extra)); const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => u, feed, now: () => t0, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] }); await e._cycle(); return e; };
+  const none = { results: {}, days: 265 };
+  let e = await run({ labResult: none }); assert.equal(e._picks().filter(p => p.kind === 'INTRADAY').length, 0); assert.equal(e.getState().dayTrade.INTRADAY.paused, true);
+  e = await run({ labResult: none, showUnproven: true }); assert.equal(e.getState().dayTrade.INTRADAY.unproven, true);
+  e = await run({ labResult: { ...none, recommended: { rule: 'app picks', levels: [0.8, 1.6], levelsName: 'wider' } } });
+  const ip = e._picks().filter(p => p.kind === 'INTRADAY'); for (const p of ip) assert.ok((p.buy - p.stop) / p.buy > 0.004, 'wider stop used');
+  e = await run({ labResult: { ...none, recommended: { rule: 'app picks', levels: [1.0, null], levelsName: 'time exit' } } }); assert.equal(e.getState().dayTrade.FNO.paused, true);
+});

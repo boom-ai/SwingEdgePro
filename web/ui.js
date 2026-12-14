@@ -62,12 +62,14 @@ export function mountUI(root, engine, opts = {}) {
     node.className = 'rpnl ' + (r ? (r.pnl >= 0 ? 'g' : 'r') : '');
   };
   const build = (st) => {
-    rows.clear(); if (heads.SWING) heads.SWING.textContent = st.swingPlan?.mode === 'experimental' ? 'Swing · experimental, paper only' : 'Swing';
+    rows.clear(); for (const k of ['INTRADAY', 'FNO']) if (heads[k]) heads[k].textContent = (k === 'FNO' ? 'F&O · options' : 'Intraday') + (st.dayTrade?.[k]?.unproven ? ' · unproven, paper only' : st.dayTrade?.[k]?.rec ? ' · lab-tested, paper first' : ''); if (heads.SWING) heads.SWING.textContent = st.swingPlan?.mode === 'experimental' ? 'Swing · experimental, paper only' : 'Swing';
     for (const [kind] of SECTIONS) {
       const list = secs[kind]; list.textContent = '';
       const picks = st.picks.filter((p) => p.kind === kind);
       if (!picks.length) {
+        const dt = st.dayTrade?.[kind], app = st.dayTrade?.lab?.app;
         const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
+          : kind !== 'SWING' && dt?.paused ? `Paused: the strategy lab found no edge on ${st.dayTrade.lab?.days ?? 'a year of'} trading days${app ? ` (current picks averaged ${app.meanR}R over ${app.trades} trades)` : ''}.${dt.reason === 'fno-no-target' ? ' The winning intraday setting has no fixed target, which options picks need.' : ''} To see unproven picks anyway: Connect → Strategy lab.`
           : kind !== 'SWING' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Tap Connect to add your API key.'
           : kind !== 'SWING' && (st.session === 'PRE' || st.window === 'BEFORE') ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
           : kind !== 'SWING' && st.window === 'PASSED' ? (kind === 'FNO' ? 'Option picks are issued 09:30–10:30 IST' : 'Intraday picks are issued 09:30–10:30 IST')
@@ -94,7 +96,7 @@ export function mountUI(root, engine, opts = {}) {
     }
   };
   const renderToday = (st) => {
-    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), st.picks.map(p => p.entered).join('')].join(',');
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.dayTrade), st.picks.map(p => p.entered).join('')].join(',');
     if (key !== sig) { sig = key; build(st); } renderTop(st);
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;

@@ -90,16 +90,19 @@ export function openSettings() {
   // Strategy lab: test the intraday strategy on ~1 year of real 15-minute history, using the saved mStock login.
   sheet.append(el('h4', null, 'Strategy lab'));
   sheet.append(el('p', 'hint', 'Tests the intraday strategy on about 1 year of real 15-minute prices for the 100 most liquid stocks. Takes ~20–30 minutes; keep the app open and the screen on. It resumes if interrupted.'));
-  const labOut = el('div'), labMsg = el('p', 'hint'), labBtn = el('button', 'btn primary', 'Run intraday test'); labBtn.style.width = '100%'; labBtn.style.flex = 'none';
+  const labOut = el('div'), labMsg = el('p', 'hint'), labBtn = el('button', 'btn primary', localStorage.getItem('sep.labResult') ? 'Re-run intraday test (uses saved data, ~1 min)' : 'Run intraday test'); labBtn.style.width = '100%'; labBtn.style.flex = 'none';
   const showLab = (r) => { labOut.textContent = ''; if (!r) return;
     labOut.append(el('p', 'hint', `Tested ${r.days} trading days (${r.from} → ${r.to}), ${r.symbols} stocks.`));
-    for (const [k, v] of Object.entries(r.results)) labOut.append(el('p', 'hint', `${k}: ${v.trades} trades · ${v.meanR >= 0 ? '+' : ''}${v.meanR}R avg · win ${Math.round(v.win * 100)}% · t ${v.tStat} · halves ${v.firstHalf} / ${v.secondHalf}`));
+    for (const [k, v] of Object.entries(r.results).sort((a, b) => b[1].tStat - a[1].tStat)) labOut.append(el('p', 'hint', `${k}: ${v.trades} trades · ${v.meanR >= 0 ? '+' : ''}${v.meanR}R avg · win ${Math.round(v.win * 100)}% · t ${v.tStat} · halves ${v.firstHalf} / ${v.secondHalf}`));
     labOut.append(el('p', r.verdict.startsWith('No ') ? 'err' : 'err ok', r.verdict)); };
   try { showLab(JSON.parse(localStorage.getItem('sep.labResult'))); } catch {}
   labBtn.onclick = async () => { labBtn.disabled = true; labMsg.textContent = 'Starting…';
     try { const r = await runIntradayLab({ creds: getCreds(), onProgress: (m) => { labMsg.textContent = m; } }); labMsg.textContent = 'Done.'; showLab(r); }
     catch (e) { labMsg.textContent = 'Stopped: ' + (e?.message || e) + ' (tap again to resume)'; } finally { labBtn.disabled = false; } };
-  sheet.append(labBtn, labMsg, labOut);
+  const unp = el('label', 'fld'), cb = el('input'); cb.type = 'checkbox'; try { cb.checked = JSON.parse(localStorage.getItem('sep.showUnproven')) === true; } catch {}
+  cb.onchange = () => { try { localStorage.setItem('sep.showUnproven', JSON.stringify(cb.checked)); } catch {} };
+  unp.style.display = 'flex'; unp.style.gap = '10px'; unp.style.alignItems = 'center'; unp.append(cb, el('span', null, 'Show unproven intraday & F&O picks anyway (paper only). Reopen the app tomorrow for it to apply.'));
+  sheet.append(labBtn, labMsg, labOut, unp);
   // Cloud sync: learning + history are kept in the GitHub repo and restored automatically on any new install.
   sheet.append(el('h4', null, 'Cloud sync (automatic)'));
   const cbox = el('div'); sheet.append(cbox);

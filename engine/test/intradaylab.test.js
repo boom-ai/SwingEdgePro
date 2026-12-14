@@ -29,9 +29,10 @@ function synth(edge, seed) { // 30 stocks, daily history + 15-min bars for 120 d
   }
   return { stocks: u.map(s => ({ symbol: s.symbol, name: s.symbol, sector: s.sector, turnover: 5e8 })), daily, bars15 };
 }
-test('lab: finds a planted intraday edge and reports none on noise', () => {
+test('lab grid: 6 combos + random baselines; planted edge beats noise; null target holds to 15:15', () => {
   const a = runLab(synth(true, 3)), b = runLab(synth(false, 3));
-  assert.ok(a.days > 100 && a.results['opening-range strength rule'].trades > 50);
-  assert.ok(a.results['opening-range strength rule'].meanR > b.results['opening-range strength rule'].meanR, 'edge raises results');
-  assert.match(b.verdict, /^No intraday strategy/);
+  assert.equal(Object.keys(a.results).filter(k => !k.startsWith('random')).length, 6); assert.ok(a.days > 100);
+  const k = 'opening-range rule | 1 ATR stop, exit 15:15'; assert.ok(a.results[k].trades > 50); assert.ok(a.results[k].meanR > b.results[k].meanR, 'edge raises results');
+  assert.equal(b.recommended, undefined); assert.match(b.verdict, /^No intraday setting/);
+  assert.ok(simulate([bar(5, 9, 15, 100, 100, 100, 100), bar(5, 9, 30, 100, 130, 99.5, 120), bar(5, 15, 15, 121, 122, 120, 121)], { buy: 100, stop: 99, target: null }) > 20, 'no target: held to the 15:15 exit');
 });

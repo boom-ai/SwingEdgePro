@@ -6,6 +6,7 @@ export function levels(kind, price, atr, daily, override) {
   let stopD = mult.s * atr;
   if (kind === 'SWING') { const sw = lowest(daily.slice(-6).map(b => b.l), 6); const d2 = price - sw * 0.998; if (d2 > stopD * 0.7 && d2 < 2.4 * atr) stopD = d2; } // tuck stop under recent swing low when sensible
   const buy = tick(price), stop = tick(buy - stopD, 'floor'), risk = buy - stop;
+  if (mult.t == null) return { buy, stop, target: null, rr: Infinity, riskPct: risk / buy }; // time exit only (no fixed target)
   const target = tick(buy + Math.max(mult.t * atr, 1.8 * risk), 'floor');
   return { buy, stop, target, rr: (target - buy) / risk, riskPct: risk / buy };
 }

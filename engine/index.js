@@ -4,7 +4,7 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens } from './feed.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
 export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
@@ -48,6 +48,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   async function lock(kind, t) {
     if (kind === 'SWING' && !demo && swingSource === 'plan') return lockSwingPlan(t);
+    if (kind === 'INTRADAY' && !demo && dayTradeStatus('INTRADAY').paused) { locks.INTRADAY = IST(t).date; persist(); return; }
     await syncBrain(); await loadUniverse(); const day = IST(t).date;
     const mkt = marketBreadth(uni); let quotes = null;
     if (kind === 'INTRADAY' && !demo) { // live intraday: day-OHLC quotes for the most liquid ~200 names; no feed => no intraday picks (never fabricated)
@@ -56,7 +57,8 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       try { quotes = await feed.ohlc(short); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return;
       for (const [sym, q] of quotes) book.set(sym, q.c, t);
     }
-    const fresh = select(kind, buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), brains[kind], { regimeOk: kind === 'SWING' ? true : regime(mkt), strategy: store.get('strategy') ?? undefined });
+    const cands = buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), dts = kind === 'INTRADAY' && !demo ? dayTradeStatus('INTRADAY') : null;
+    const fresh = dts?.rec ? pickIntraday(dts.rec.rule, cands, brains.INTRADAY, { regimeOk: regime(mkt), lv: dts.rec.levels }) : select(kind, cands, brains[kind], { regimeOk: kind === 'SWING' ? true : regime(mkt), strategy: store.get('strategy') ?? undefined });
     if (kind === 'SWING' && SEL.lastSwingBreadth != null) store.set('swingBreadth', { day, v: SEL.lastSwingBreadth });
     let room = 5 - picks.filter(p => p.kind === kind && p.status === 'OPEN').length;
     for (const p of fresh) { if (room-- <= 0) break; if (picks.some(q => q.symbol === p.symbol && q.status === 'OPEN')) continue; picks.push({ ...p, id: `${day}:${kind}:${p.symbol}`, status: 'OPEN', openedAt: t, day, sessions: 0 }); feed?.anchor?.(p.symbol, p.buy); }
@@ -72,7 +74,17 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     } else { if (!feed?.scriptMaster) return null; chains = parseScriptMaster(await feed.scriptMaster()); }
     chainsDay = d; return chains;
   }
+  // Intraday/F&O follow the strategy lab: paused when the lab found no edge (unless the user chose to see unproven picks),
+  // and using the lab's recommended rule + levels when one passed. No lab run yet = unchanged behaviour.
+  function dayTradeStatus(kind) {
+    const lab = store.get('labResult'), rec = lab?.recommended, show = store.get('showUnproven') === true;
+    if (!lab) return { paused: false, rec: null };
+    if (!rec) return show ? { paused: false, rec: null, unproven: true } : { paused: true, reason: 'lab', lab };
+    if (kind === 'FNO' && rec.levels[1] == null) return show ? { paused: false, rec: null, unproven: true } : { paused: true, reason: 'fno-no-target', lab };
+    return { paused: false, rec };
+  }
   async function lockFno(t) {
+    if (!demo && dayTradeStatus('FNO').paused) { locks.FNO = IST(t).date; persist(); return; }
     await syncBrain(); await loadUniverse(); const day = IST(t).date, mkt = marketBreadth(uni);
     if (!demo && !feed?.ohlc) return;
     let ch; try { ch = await getChains(t); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!ch?.size) return;
@@ -96,7 +108,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     for (const s of chosen) {
       const key = 'NFO:' + s.k.ts, spot = s.c.price, T = (s.k.expiry - t) / (365 * 864e5);
       const premium = demo ? Math.round(bs(s.type, spot, s.k.strike, T, 0.3) * 20) / 20 : book.ltp(key); if (!(premium >= 2)) continue;
-      const u = levels('INTRADAY', spot, s.c.atr, s.c.daily), up = u.target - u.buy, dn = u.buy - u.stop;
+      const u = levels('INTRADAY', spot, s.c.atr, s.c.daily, dayTradeStatus('FNO').rec?.levels ?? undefined), up = u.target - u.buy, dn = u.buy - u.stop;
       const ol = optionLevels({ type: s.type, spot, strike: s.k.strike, expiry: s.k.expiry, premium, uTarget: s.type === 'CE' ? spot + up : spot - up, uStop: s.type === 'CE' ? spot - dn : spot + dn, now: t });
       if (!(ol.stop > 0 && ol.stop < ol.buy && ol.target > ol.buy && ol.rr >= 1.5)) continue;
       picks.push({ symbol: key, name: optName(s.k, s.c.symbol), underlying: s.c.symbol, side: s.type, lot: s.k.lot, token: s.k.token, expiry: s.k.expiry, kind: 'FNO', brainKey: 'FNO_' + s.type,
@@ -212,7 +224,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: (({ mode, reasons, gateOn, breadth, label, confidence } = {}) => (mode ? { mode, reasons, gateOn, breadth, label, confidence } : null))(store.get('swingPlan') ?? undefined),
-      confidence: confidenceOf(open), asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
+      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
