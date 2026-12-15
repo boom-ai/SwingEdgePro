@@ -120,7 +120,7 @@ export function mountUI(root, engine, opts = {}) {
         const r = el('div', 'hrow'), left = el('div', 'hl'), right = el('div', 'hr');
         const name = el('div', 'hname'); name.append(el('b', null, x.name || x.symbol), el('span', 'tag', KIND[x.kind] || x.kind));
         left.append(name, el('div', 'hlv', `Buy ${f(x.buy)} · Tgt ${f(x.target)} · SL ${f(x.stop)}${x.lot ? ' · lot ' + x.lot : ''}`));
-        const [label, tone] = RESULT[x.status] ?? [x.status, 'm'];
+        const [label, tone] = x.status === 'OPEN' && x.closing ? ['Closing…', 'm'] : RESULT[x.status] ?? [x.status, 'm'];
         right.append(el('span', 'chip ' + tone, label));
         const p = tradePnl(x, amt);
         if (p) right.append(el('div', 'hp ' + (p.pnl >= 0 ? 'g' : 'r'), `${x.status === 'OPEN' ? 'LTP ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${p.pnl >= 0 ? '+' : ''}${inr(p.pnl).replace('−', '-')} (${pct(p.pct)})`));

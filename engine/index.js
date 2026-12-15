@@ -19,7 +19,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   const demo = mode === 'demo', book = new Book(), subs = new Set(), rand = rng(11);
   const brains = { INTRADAY: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.INTRADAY') }), SWING: new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: store.get('brain.SWING') }),
     FNO_CE: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.FNO_CE') }), FNO_PE: new Brain({ names: FACTOR_NAMES, prior: PRIORS.INTRADAY, state: store.get('brain.FNO_PE') }) };
-  let pollOk = null, pollFails = 0, lastSlow = 0; const tryAt = {}, evSubs = new Set(); let history = store.get('history') ?? [], uniDay = null, loadFailed = false, picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
+  let busyAt = 0, pollOk = null, pollFails = 0, lastSlow = 0; const tryAt = {}, evSubs = new Set(); let history = store.get('history') ?? [], uniDay = null, loadFailed = false, picks = store.get('picks') ?? [], locks = store.get('locks') ?? {}, uni = null, timer = null, lastEmit = 0, busy = false;
   feed ??= demo ? new DemoFeed() : creds?.accessToken ? new MStockFeed(creds) : null;
   const persist = () => { store.set('history', history.slice(-400)); store.set('picks', picks); store.set('locks', locks); store.set('brain.INTRADAY', brains.INTRADAY.toJSON()); store.set('brain.SWING', brains.SWING.toJSON()); store.set('brain.FNO_CE', brains.FNO_CE.toJSON()); store.set('brain.FNO_PE', brains.FNO_PE.toJSON()); };
 
@@ -191,7 +191,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   let lastSync = 0;
   async function cycle() {
-    if (busy) return; busy = true;
+    if (busy && Date.now() - busyAt < 90e3) return; busy = true; busyAt = Date.now(); // a cycle stuck >90 s (frozen in the background) no longer blocks the app forever
     try {
       if (!demo && now() - lastSync > 15 * 60e3) { lastSync = now(); try { await syncBrain(); } catch { /* offline: try again later */ }
         const plan = store.get('swingPlan'); if (plan?.day && plan.day !== store.get('swingPlanApplied') && swingSource === 'plan') { await lockSwingPlan(now()); store.set('swingPlanApplied', plan.day); } }
@@ -225,11 +225,11 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: (({ mode, reasons, gateOn, breadth, label, confidence } = {}) => (mode ? { mode, reasons, gateOn, breadth, label, confidence } : null))(store.get('swingPlan') ?? undefined),
       confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
-      picks: open.map(p => ({ symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
+      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= 915), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {
-    start() { if (timer) return; cycle(); timer = setInterval(cycle, demo ? 1000 : 2000); }, stop() { clearInterval(timer); timer = null; },
+    start() { if (timer) return; cycle(); timer = setInterval(cycle, demo ? 1000 : 2000); }, stop() { clearInterval(timer); timer = null; }, kick() { cycle(); },
     onUpdate(cb) { subs.add(cb); cb(getState()); return () => subs.delete(cb); }, onEvent(cb) { evSubs.add(cb); return () => evSubs.delete(cb); }, getState, _cycle: cycle, _brains: brains, _picks: () => picks, _book: book,
   };
 }

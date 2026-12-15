@@ -9,7 +9,7 @@ import { notify, alertFor, notifyOn, setNotify, ensurePermission } from './notif
 const q = location.search;
 const root = document.getElementById('app');
 const bell = { get: notifyOn, toggle: async () => { const on = !notifyOn(); setNotify(on); if (on) await ensurePermission(); } };
-const run = (engine) => { engine.onEvent?.((e) => notify(...alertFor(e))); if (notifyOn()) ensurePermission(); mountUI(root, engine, { onConnect: openSettings, bell }); engine.start(); if (q.includes('settings')) openSettings(); };
+const run = (engine) => { engine.onEvent?.((e) => notify(...alertFor(e))); if (notifyOn()) ensurePermission(); mountUI(root, engine, { onConnect: openSettings, bell }); engine.start(); document.addEventListener('visibilitychange', () => { if (!document.hidden) engine.kick?.(); }); if (q.includes('settings')) openSettings(); };
 const REMOTE = 'https://github.com/boom-ai/swingedgepro/releases/download/data/'; // nightly data; bundled data/ is the offline fallback
 const creds = getCreds;
 

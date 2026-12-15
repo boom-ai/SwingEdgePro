@@ -16,11 +16,17 @@ export class DemoFeed {
 export class MStockFeed {
   constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade', onAuthError }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base, onAuthError }); this.auth = 0; }
   headers() { return { 'X-Mirae-Version': '1', Authorization: this.auth === 0 ? `token ${this.apiKey}:${this.accessToken}` : `token ${this.accessToken}` }; }
+  // Every request gives up after 20 s. Android can freeze a request when the app goes to the background; without a timeout it never settles and the app stops updating.
+  async timed(url, ms = this.timeoutMs ?? 20000) {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null; let to;
+    const killer = new Promise((_, rej) => { to = setTimeout(() => { ac?.abort(); rej(new Error('timeout')); }, ms); });
+    try { return await Promise.race([this.fetchImpl(url, ac ? { headers: this.headers(), signal: ac.signal } : { headers: this.headers() }), killer]); } finally { clearTimeout(to); }
+  }
   // Paced (<= ~8 requests/s, under mStock's 10/s quote limit) and one retry on a dropped connection or a 429/5xx.
   async send(url) {
     for (let attempt = 0; ; attempt++) {
       const wait = (this.nextAt ?? 0) - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); this.nextAt = Date.now() + (this.gapMs ?? 125);
-      let res; try { res = await this.fetchImpl(url, { headers: this.headers() }); } catch (e) { if (attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; } throw new Error('network: could not reach mStock'); }
+      let res; try { res = await this.timed(url); } catch (e) { if (attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; } throw new Error('network: could not reach mStock'); }
       if ((res.status === 429 || res.status >= 500) && attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; }
       return res;
     }
@@ -56,7 +62,7 @@ export class MStockFeed {
   // Full instrument list (CSV): strikes, expiries and lot sizes for F&O contracts.
   async scriptMaster() {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await this.fetchImpl(`${this.base}/openapi/typea/instruments/scriptmaster`, { headers: this.headers() });
+      const res = await this.timed(`${this.base}/openapi/typea/instruments/scriptmaster`, 60000);
       if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
       if (!res.ok) throw new Error('mStock scriptmaster ' + res.status); return await res.text();
     }
