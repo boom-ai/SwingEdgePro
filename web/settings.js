@@ -2,6 +2,7 @@
 import { loginWithTotp, loginWithOtp, startLogin } from '../engine/auth.js';
 import { getToken, setToken, clearToken, upload } from './cloud.js';
 import { runIntradayLab } from './lab.js';
+import { totp, secondsLeft } from '../engine/totp.js';
 import { autoSupported, getAuto, saveAuto, clearAuto, autoLogin } from './autologin.js';
 const KEY = 'sep.creds';
 export const saveCreds = (apiKey, accessToken) => localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() }));
@@ -33,6 +34,17 @@ export function openSettings() {
     autoBox.append(el('h4', null, 'Auto-login (no daily sign-in)'));
     if (a) {
       autoBox.append(el('p', 'hint ok', `On for ${a.clientId}. A fresh token is fetched automatically every morning.`));
+      // Your own TOTP, read from this phone's encrypted storage: the live 6-digit code (to sign in to mStock elsewhere) and, on request, the setup key.
+      const code = el('p', 'hint'), copy = el('button', 'btn', 'Copy code'); let cur = '';
+      const tick = async () => { if (!code.isConnected) return clearInterval(iv); cur = await totp(a.secret); code.textContent = `TOTP code: ${cur.slice(0, 3)} ${cur.slice(3)} · ${secondsLeft()}s left`; };
+      const iv = setInterval(tick, 1000); tick();
+      copy.onclick = () => navigator.clipboard?.writeText(cur).then(() => { copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy code'; }, 1500); });
+      const keyLine = el('p', 'hint'), reveal = el('button', 'btn', 'Show TOTP setup key');
+      reveal.onclick = () => { if (keyLine.textContent) { keyLine.textContent = ''; reveal.textContent = 'Show TOTP setup key'; return; }
+        if (!confirm('Show your TOTP setup key? Anyone who sees it can generate your mStock codes. Do not screenshot or share it.')) return;
+        keyLine.textContent = 'Setup key: ' + a.secret.replace(/(.{4})/g, '$1 ').trim(); reveal.textContent = 'Hide setup key'; };
+      const copyKey = el('button', 'btn', 'Copy setup key'); copyKey.onclick = () => navigator.clipboard?.writeText(a.secret).then(() => { copyKey.textContent = 'Copied'; setTimeout(() => { copyKey.textContent = 'Copy setup key'; }, 1500); });
+      const row = el('div', 'row'); row.append(copy, reveal, copyKey); autoBox.append(code, row, keyLine);
       const off = el('button', 'btn danger', 'Turn off auto-login'); off.style.width = '100%'; off.style.flex = 'none';
       off.onclick = async () => { await clearAuto(); location.reload(); }; autoBox.append(off); return;
     }
