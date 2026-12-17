@@ -1,11 +1,11 @@
 {
- "day": "2026-12-16",
+ "day": "2026-12-17",
  "mode": "paused",
  "passStreak": 0,
- "failStreak": 1,
+ "failStreak": 2,
  "streakBase": {
-  "pass": 1,
-  "fail": 0
+  "pass": 0,
+  "fail": 1
  },
  "prevMode": "paused",
  "label": "experimental · paper only",
@@ -14,16 +14,16 @@
   "levels": "T",
   "gate": "trend"
  },
- "gateOn": true,
- "breadth": 0.503,
+ "gateOn": false,
+ "breadth": 0.499,
  "reasons": [
-  "backtest t 1.27 < 1.3"
+  "does not beat the stronger random baseline (t 0.76)"
  ],
  "checks": {
   "backtest": true,
-  "meanR": 0.11137320310613179,
-  "nwT": 1.2704125338858776,
-  "pairedT2": 2.973664528741189,
+  "meanR": 0.11343661261466496,
+  "nwT": 1.3022685603450597,
+  "pairedT2": 0.7620342208444223,
   "fwdTrades": 2,
   "fwdMeanR20": -1.0905,
   "fwdDD": 2.18
@@ -34,8 +34,8 @@
   "rank1": {
    "n": 476,
    "win": 0.473,
-   "meanR": 0.252,
-   "avgPct": 2.24,
+   "meanR": 0.255,
+   "avgPct": 2.27,
    "worstPct": -15.1,
    "p05Pct": -11.4,
    "excludedSuspectedSplits": [
@@ -48,9 +48,9 @@
   },
   "top5": {
    "n": 2620,
-   "win": 0.438,
-   "meanR": 0.068,
-   "avgPct": 0.51,
+   "win": 0.44,
+   "meanR": 0.073,
+   "avgPct": 0.54,
    "worstPct": -49.9,
    "p05Pct": -11.5,
    "excludedSuspectedSplits": [
@@ -121,7 +121,7 @@
     }
    ]
   },
-  "since": "2022-12-12"
+  "since": "2022-12-13"
  },
  "shadowOpen": [
   "GCSL",
@@ -130,5 +130,5 @@
   "WELSPUNLIV",
   "LAURUSLABS"
  ],
- "updatedAt": "2026-12-17T04:50:53.203Z"
+ "updatedAt": "2026-12-17T18:01:27.584Z"
 }
