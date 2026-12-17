@@ -85,6 +85,13 @@ export function parseCandle(r) {
   const o = +r[1], h = +r[2], l = +r[3], c = +r[4]; if (!(o > 0 && h >= l && c > 0)) return null;
   return { t: Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]), o, h, l, c, v: +r[5] || 0 };
 }
+// Instrument tokens for one exchange's tradingsymbols (e.g. NFO option contracts): Map TRADINGSYMBOL -> token.
+export function exchangeTokens(csv, exchange) {
+  const lines = csv.split(/\r?\n/), head = lines[0].split(',').map(h => h.trim().replace(/"/g, '').toLowerCase()), ix = k => head.indexOf(k);
+  const tk = ['instrument_token', 'token', 'exchange_token'].map(ix).find(i => i >= 0), ts = ix('tradingsymbol'), ex = ix('exchange'), out = new Map();
+  for (let i = 1; i < lines.length; i++) { const c = lines[i].split(',').map(v => v.trim().replace(/^"|"$/g, '')); if (!c[tk] || (c[ex] || '').toUpperCase() !== exchange) continue; const sym = (c[ts] || '').toUpperCase(); if (sym && !out.has(sym)) out.set(sym, c[tk]); }
+  return out;
+}
 // NSE equity instrument tokens from the scrip master CSV: Map symbol -> token.
 export function equityTokens(csv) {
   const lines = csv.split(/\r?\n/), head = lines[0].split(',').map(h => h.trim().replace(/"/g, '').toLowerCase()), ix = k => head.indexOf(k);

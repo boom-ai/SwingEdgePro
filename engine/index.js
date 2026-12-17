@@ -4,7 +4,7 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
 export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
@@ -121,7 +121,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   function close(p, st, exit, R, t, learn = true) {
     p.status = st; p.exit = exit; p.exitedAt = t;
     if (R != null) { p.R = R; if (learn) brains[p.brainKey || p.kind]?.observe(p.x, R); }
-    history.push({ id: p.id, symbol: p.symbol, name: p.name, lot: p.lot, side: p.side, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t });
+    history.push({ id: p.id, symbol: p.symbol, name: p.name, lot: p.lot, side: p.side, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t, openedAt: p.openedAt, token: p.token, underlying: p.underlying });
     if (st === 'WON' || st === 'LOST') for (const cb of evSubs) { try { cb({ type: st === 'WON' ? 'TARGET' : 'STOP', symbol: p.name || p.symbol, kind: p.kind, price: exit, buy: p.buy }); } catch { /* listener errors never break the engine */ } }
   }
   // Swing picks are multi-day: replay them against the nightly daily bars so hits that happened while the app was closed are still recorded (stop wins a same-day tie).
@@ -136,30 +136,53 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   // Day trades the app did not watch until 15:15: fetch that day's 15-minute candles and replay them with the same rules
   // (stop first on a same-candle tie, target, else exit at the 15:15 candle's open). Falls back to 'Not tracked' if history is unavailable.
-  let eqTok = null, eqTokDay = null;
+  // Day trades the app did not watch until 15:15 are replayed from mStock's 15-minute candles with the same rules
+  // (stop first on a same-candle tie, then target, else exit at the 15:15 candle's open).
+  // A failed replay (expired token at app start, no internet, slow scrip master) is NOT final: the trade shows
+  // "Not tracked" with the reason and is retried every 30 min for 10 days until the candles come back.
+  let master = null, masterDay = null, lastRetry = 0;
+  async function tokenFor(p, t) {
+    if (p.kind === 'FNO' && p.token) return { ex: 'NFO', tok: p.token };
+    if (!master || masterDay !== IST(t).date) { const csv = await feed.scriptMaster(); master = { NSE: equityTokens(csv), NFO: exchangeTokens(csv, 'NFO') }; masterDay = IST(t).date; }
+    const tok = p.kind === 'FNO' ? master.NFO.get(String(p.symbol).replace(/^NFO:/, '').toUpperCase()) : master.NSE.get(p.symbol);
+    if (!tok) throw new Error('instrument not found in mStock list'); return { ex: p.kind === 'FNO' ? 'NFO' : 'NSE', tok };
+  }
+  async function replayOne(p, t) {
+    const { ex, tok } = await tokenFor(p, t);
+    const d0 = Date.parse(p.day + 'T00:00:00Z') - 19800000, bars = await feed.historical(ex, tok, '15minute', d0 + 555 * 60e3, d0 + 930 * 60e3); // 09:15–15:30 IST
+    const startBar = p.openedAt ? Math.floor((p.openedAt + 19800000) / 900e3) * 900e3 : Date.parse(p.day + 'T09:30:00Z'), // older records without an entry time: picks are issued from 09:30 tgt = p.target ?? Infinity;
+    const day = bars.filter(b => b.t >= startBar && new Date(b.t).toISOString().slice(0, 10) === p.day);
+    if (!day.length) throw new Error('mStock returned no candles for ' + p.day);
+    for (const b of day) {
+      const m = new Date(b.t).getUTCHours() * 60 + new Date(b.t).getUTCMinutes();
+      if (m >= 915) return { st: 'EXPIRED', exit: b.o };
+      if (b.l <= p.stop) return { st: 'LOST', exit: Math.min(p.stop, b.o) };
+      if (b.h >= tgt) return { st: 'WON', exit: Math.max(tgt, b.o) };
+    }
+    const lastM = (() => { const b = day[day.length - 1]; return new Date(b.t).getUTCHours() * 60 + new Date(b.t).getUTCMinutes(); })();
+    if (lastM >= 900) return { st: 'EXPIRED', exit: day[day.length - 1].c }; // 15:15 candle missing but the day is complete: exit at the last close
+    throw new Error('candles incomplete (last ' + Math.floor(lastM / 60) + ':' + String(lastM % 60).padStart(2, '0') + ')');
+  }
+  const why = e => { const m = String(e?.message || e); return /40[13]/.test(m) ? 'mStock login expired' : /network|timeout|fetch/i.test(m) ? 'no connection to mStock' : m.slice(0, 80); };
   async function replayDayTrades(t) {
-    const due = picks.filter(p => p.status === 'OPEN' && p.replayDue); if (!due.length) return false; let changed = false;
+    const due = picks.filter(p => p.status === 'OPEN' && p.replayDue); if (!due.length) return false;
     for (const p of due) {
       p.replayTried = true; p.replayDue = false;
-      try {
-        let ex = 'NSE', tok = p.token;
-        if (p.kind === 'FNO') ex = 'NFO'; else { if (!eqTok || eqTokDay !== IST(t).date) { eqTok = equityTokens(await feed.scriptMaster()); eqTokDay = IST(t).date; } tok = eqTok.get(p.symbol); }
-        if (!tok) throw new Error('no instrument token');
-        const d0 = Date.parse(p.day + 'T00:00:00Z') - 19800000, bars = await feed.historical(ex, tok, '15minute', d0 + 555 * 60e3, d0 + 930 * 60e3); // 09:15–15:30 IST
-        const entryWall = (p.openedAt ?? 0) + 19800000, startBar = Math.floor(entryWall / 900e3) * 900e3, risk = p.buy - p.stop, tgt = p.target ?? Infinity;
-        let exit = null, st = null;
-        for (const b of bars.filter(b => b.t >= startBar && new Date(b.t).toISOString().slice(0, 10) === p.day)) {
-          const m = new Date(b.t).getUTCHours() * 60 + new Date(b.t).getUTCMinutes();
-          if (m >= 915) { exit = b.o; st = 'EXPIRED'; break; }
-          if (b.l <= p.stop) { exit = Math.min(p.stop, b.o); st = 'LOST'; break; }
-          if (b.h >= tgt) { exit = Math.max(tgt, b.o > tgt ? b.o : tgt); st = 'WON'; break; }
-        }
-        if (st == null) throw new Error('no candles for that day');
-        close(p, st, +exit.toFixed(2), netR(p.kind, p.buy, risk, (exit - p.buy) / risk), t); p.replayed = true; changed = true;
-      } catch { close(p, 'UNTRACKED', null, null, t, false); changed = true; }
+      try { const r = await replayOne(p, t), risk = p.buy - p.stop; close(p, r.st, +r.exit.toFixed(2), netR(p.kind, p.buy, risk, (r.exit - p.buy) / risk), t); p.replayed = true; }
+      catch (e) { close(p, 'UNTRACKED', null, null, t, false); const h = history[history.length - 1]; h.why = why(e); h.tries = 1; }
     }
-    if (changed) { picks = picks.filter(p => p.status === 'OPEN'); persist(); }
-    return changed;
+    picks = picks.filter(p => p.status === 'OPEN'); persist(); return true;
+  }
+  async function retryUntracked(t) {
+    if (!feed?.historical || t - lastRetry < 30 * 60e3) return false; lastRetry = t;
+    const { date, min } = IST(t), cutoff = new Date(t + 19800000 - 10 * 864e5).toISOString().slice(0, 10);
+    const todo = history.filter(h => h.status === 'UNTRACKED' && h.kind !== 'SWING' && h.day >= cutoff && (h.day < date || min >= 916) && (h.tries ?? 0) < 40);
+    let changed = false;
+    for (const h of todo) {
+      try { const r = await replayOne(h, t), risk = h.buy - h.stop; Object.assign(h, { status: r.st, exit: +r.exit.toFixed(2), R: netR(h.kind, h.buy, risk, (r.exit - h.buy) / risk), recovered: true, why: undefined }); changed = true; }
+      catch (e) { h.tries = (h.tries ?? 0) + 1; h.why = why(e); changed = true; if (/login expired/.test(h.why)) break; } // login problem: stop and try again in 30 min
+    }
+    if (changed) persist(); return changed;
   }
   function resolve(t) {
     const { min, date } = IST(t), live = demo || sessionOf(t) === 'OPEN'; let changed = false;
@@ -203,7 +226,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
       const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
       if (feed && pollDue && syms.length) { if (!liveHours) lastSlow = t; try { await feed.poll(syms, book, t); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } catch (e) { if (++pollFails >= 3) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } } }
-      resolve(t); if (await replayDayTrades(t)) emit(t, true); emit(t);
+      resolve(t); if (await replayDayTrades(t)) emit(t, true); if (pollOk !== false && await retryUntracked(t)) emit(t, true); emit(t);
     } finally { busy = false; }
   }
   // "Highest confidence": at most one pick, and only with a measured track record behind it.

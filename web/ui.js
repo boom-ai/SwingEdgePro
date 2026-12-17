@@ -122,6 +122,7 @@ export function mountUI(root, engine, opts = {}) {
         left.append(name, el('div', 'hlv', `Buy ${f(x.buy)} · Tgt ${f(x.target)} · SL ${f(x.stop)}${x.lot ? ' · lot ' + x.lot : ''}`));
         const [label, tone] = x.status === 'OPEN' && x.closing ? ['Closing…', 'm'] : RESULT[x.status] ?? [x.status, 'm'];
         right.append(el('span', 'chip ' + tone, label));
+        if (x.status === 'UNTRACKED' && x.why) right.append(el('div', 'hp m', x.why + ' · retrying'));
         const p = tradePnl(x, amt);
         if (p) right.append(el('div', 'hp ' + (p.pnl >= 0 ? 'g' : 'r'), `${x.status === 'OPEN' ? 'LTP ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${p.pnl >= 0 ? '+' : ''}${inr(p.pnl).replace('−', '-')} (${pct(p.pct)})`));
         r.append(left, right); list.append(r);
@@ -164,7 +165,7 @@ export function mountUI(root, engine, opts = {}) {
     connLabel.textContent = st.feed === 'OFFLINE' ? 'Connect' : st.feed === 'DELAYED' ? 'Delayed' : st.feed === 'READY' ? 'Ready' : 'Live';
     if (tab === 'today') return renderToday(st);
     // History/P-L: redraw when the trade set or any live price behind an open position changes
-    const k = tab + '#' + st.history.length + '#' + st.picks.map((p) => p.symbol + p.buy + ':' + p.ltp).join('|');
+    const k = tab + '#' + st.history.length + '#' + st.history.map((h) => h.status[0] + (h.tries ?? '')).join('') + '#' + st.picks.map((p) => p.symbol + p.buy + ':' + p.ltp).join('|');
     if (k === otherSig) return; otherSig = k;
     (tab === 'history' ? renderHistory : renderPnl)(st);
   }

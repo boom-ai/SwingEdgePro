@@ -270,3 +270,13 @@ test('intraday & F&O follow the strategy lab: paused without an edge (unless sho
   const ip = e._picks().filter(p => p.kind === 'INTRADAY'); for (const p of ip) assert.ok((p.buy - p.stop) / p.buy > 0.004, 'wider stop used');
   e = await run({ labResult: { ...none, recommended: { rule: 'app picks', levels: [1.0, null], levelsName: 'time exit' } } }); assert.equal(e.getState().dayTrade.FNO.paused, true);
 });
+
+test('a failed replay is retried later and recovers the real result (e.g. login expired at app start)', async () => {
+  const day = '2026-12-15', d0 = Date.UTC(2026, 11, 15), c = (h, m, o, hi, lo, cl) => ({ t: d0 + (h * 60 + m) * 60e3, o, h: hi, l: lo, c: cl, v: 1 });
+  let fail = true, clock = Date.UTC(2026, 11, 16, 3, 0); const st = new Map([['picks', [{ id: 'q', symbol: 'NFO:BANKINDIA25DEC177.5CE', kind: 'FNO', day, buy: 4.65, target: 7.35, stop: 3.5, lot: 5200, status: 'OPEN', x: {}, openedAt: Date.UTC(2026, 11, 15, 4, 1) }]]]);
+  const feed = { poll: async () => {}, ohlc: async () => new Map(), scriptMaster: async () => 'instrument_token,tradingsymbol,exchange\n55,BANKINDIA25DEC177.5CE,NFO\n',
+    historical: async (ex, tok) => { if (fail) throw new Error('mStock history 401: expired'); assert.equal(ex, 'NFO'); assert.equal(tok, '55'); return [c(9, 30, 4.6, 4.8, 4.4, 4.7), c(13, 0, 5, 7.5, 4.9, 7.2)]; } };
+  const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => makeUniverse(30, 3, 300), feed, now: () => clock, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] });
+  await e._cycle(); let h = e.getState().history.find(x => x.id === 'q'); assert.equal(h.status, 'UNTRACKED'); assert.equal(h.why, 'mStock login expired');
+  fail = false; clock += 31 * 60e3; await e._cycle(); h = e.getState().history.find(x => x.id === 'q'); assert.equal(h.status, 'WON'); assert.equal(h.exit, 7.35); assert.ok(h.recovered);
+});
