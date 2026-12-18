@@ -1,11 +1,11 @@
 {
- "day": "2026-12-17",
+ "day": "2026-12-18",
  "mode": "paused",
  "passStreak": 0,
- "failStreak": 2,
+ "failStreak": 3,
  "streakBase": {
   "pass": 0,
-  "fail": 1
+  "fail": 2
  },
  "prevMode": "paused",
  "label": "experimental · paper only",
@@ -14,16 +14,17 @@
   "levels": "T",
   "gate": "trend"
  },
- "gateOn": false,
- "breadth": 0.499,
+ "gateOn": true,
+ "breadth": 0.512,
  "reasons": [
-  "does not beat the stronger random baseline (t 0.76)"
+  "backtest t 1.29 < 1.3",
+  "does not beat the stronger random baseline (t 1.22)"
  ],
  "checks": {
   "backtest": true,
-  "meanR": 0.11343661261466496,
-  "nwT": 1.3022685603450597,
-  "pairedT2": 0.7620342208444223,
+  "meanR": 0.11267172447856431,
+  "nwT": 1.2927675797452325,
+  "pairedT2": 1.2235463174684091,
   "fwdTrades": 2,
   "fwdMeanR20": -1.0905,
   "fwdDD": 2.18
@@ -32,10 +33,10 @@
  "confidence": {
   "rule": "C1 leader near highs",
   "rank1": {
-   "n": 476,
-   "win": 0.473,
-   "meanR": 0.255,
-   "avgPct": 2.27,
+   "n": 475,
+   "win": 0.478,
+   "meanR": 0.261,
+   "avgPct": 2.31,
    "worstPct": -15.1,
    "p05Pct": -11.4,
    "excludedSuspectedSplits": [
@@ -47,10 +48,10 @@
    ]
   },
   "top5": {
-   "n": 2620,
-   "win": 0.44,
-   "meanR": 0.073,
-   "avgPct": 0.54,
+   "n": 2615,
+   "win": 0.441,
+   "meanR": 0.075,
+   "avgPct": 0.56,
    "worstPct": -49.9,
    "p05Pct": -11.5,
    "excludedSuspectedSplits": [
@@ -121,7 +122,7 @@
     }
    ]
   },
-  "since": "2022-12-13"
+  "since": "2022-12-14"
  },
  "shadowOpen": [
   "GCSL",
@@ -130,5 +131,5 @@
   "WELSPUNLIV",
   "LAURUSLABS"
  ],
- "updatedAt": "2026-12-18T14:53:41.151Z"
+ "updatedAt": "2026-12-18T17:50:14.355Z"
 }
