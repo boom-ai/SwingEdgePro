@@ -280,3 +280,13 @@ test('a failed replay is retried later and recovers the real result (e.g. login 
   await e._cycle(); let h = e.getState().history.find(x => x.id === 'q'); assert.equal(h.status, 'UNTRACKED'); assert.equal(h.why, 'mStock login expired');
   fail = false; clock += 31 * 60e3; await e._cycle(); h = e.getState().history.find(x => x.id === 'q'); assert.equal(h.status, 'WON'); assert.equal(h.exit, 7.35); assert.ok(h.recovered);
 });
+
+test('replay asks mStock for a multi-day window (same-date windows come back empty)', async () => {
+  const day = '2026-12-18', d0 = Date.UTC(2026, 11, 18), c = (h, m, o, hi, lo, cl) => ({ t: d0 + (h * 60 + m) * 60e3, o, h: hi, l: lo, c: cl, v: 1 });
+  const st = new Map([['picks', [{ id: 'h', symbol: 'HONASA', kind: 'INTRADAY', day, buy: 572.05, target: 589.2, stop: 563.95, status: 'OPEN', x: {}, openedAt: Date.UTC(2026, 11, 18, 4, 1) }]]]);
+  const ist = ms => new Date(ms + 19800000).toISOString().slice(0, 10);
+  const feed = { poll: async () => {}, ohlc: async () => new Map(), scriptMaster: async () => 'instrument_token,tradingsymbol,instrument_type,exchange\n9,HONASA,EQ,NSE\n',
+    historical: async (ex, tok, iv, from, to) => (ist(from) === ist(to) ? [] : [c(9, 30, 572, 575, 570, 574), c(15, 15, 580, 581, 579, 580)]) };
+  const e = createEngine({ mode: 'live', swingSource: 'local', provider: async () => makeUniverse(30, 3, 300), feed, now: () => Date.UTC(2026, 11, 18, 14, 50), store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] });
+  await e._cycle(); const h = e.getState().history.find(x => x.id === 'h'); assert.equal(h.status, 'EXPIRED'); assert.equal(h.exit, 580);
+});

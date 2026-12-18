@@ -149,7 +149,10 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   async function replayOne(p, t) {
     const { ex, tok } = await tokenFor(p, t);
-    const d0 = Date.parse(p.day + 'T00:00:00Z') - 19800000, bars = await feed.historical(ex, tok, '15minute', d0 + 555 * 60e3, d0 + 930 * 60e3); // 09:15–15:30 IST
+    const d0 = Date.parse(p.day + 'T00:00:00Z') - 19800000, fetchBars = (from, to) => feed.historical(ex, tok, '15minute', from, to);
+    // mStock returns nothing for a window that starts and ends on the same date, so ask for a span of days (as the strategy lab does) and keep only the trade's day.
+    let bars = await fetchBars(d0 - 864e5, Math.min(d0 + 2 * 864e5, t));
+    if (!bars.some(b => new Date(b.t).toISOString().slice(0, 10) === p.day)) bars = await fetchBars(t - 6 * 864e5, t); // second try: a window ending now
     const startBar = p.openedAt ? Math.floor((p.openedAt + 19800000) / 900e3) * 900e3 : Date.parse(p.day + 'T09:30:00Z') /* older records without an entry time: picks are issued from 09:30 */, tgt = p.target ?? Infinity;
     const day = bars.filter(b => b.t >= startBar && new Date(b.t).toISOString().slice(0, 10) === p.day);
     if (!day.length) throw new Error('mStock returned no candles for ' + p.day);
