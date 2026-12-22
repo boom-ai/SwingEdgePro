@@ -265,8 +265,8 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     return out;
   }
   const planState = () => { const p = store.get('swingPlan'); if (!p?.mode) return null; const { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence } = p; return { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence }; };
-  const rotSyms = () => { const r = store.get('rotation'); return r ? [...new Set([...(r.hold ?? []), ...(r.buy ?? [])].map(x => x.symbol))] : []; };
-  const rotState = () => { const r = store.get('rotation'); if (!r) return null; const live = x => ({ ...x, ltp: book.ltp(x.symbol) ?? null }); return { ...r, hold: (r.hold ?? []).map(live), buy: (r.buy ?? []).map(live) }; };
+  const rotSyms = () => { const r = store.get('rotation'); return r ? [...new Set([...(r.hold ?? []), ...(r.buy ?? []), ...(r.gold ? [r.gold] : [])].map(x => x.symbol))] : []; };
+  const rotState = () => { const r = store.get('rotation'); if (!r) return null; const live = x => ({ ...x, ltp: book.ltp(x.symbol) ?? null }); return { ...r, hold: (r.hold ?? []).map(live), buy: (r.buy ?? []).map(live), gold: r.gold ? live(r.gold) : null }; };
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(),

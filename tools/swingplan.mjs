@@ -5,6 +5,8 @@
 // Trades use the validator's semantics: signal at close, entry at next open, skip if it gaps > 0.5 risk above the signal close or below the stop, stop first on ties.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { storeToStocksFull, loadRef } from './lib.mjs'; import { prepare, buildSignals, roundTripCost, CFG, tradeFromSignal } from '../engine/backtest.js'; import { LEVELS_V2 } from '../engine/strategies.js';
+// oos: did it beat the market on 2011-2021 (tools/longtest.mjs)? Smooth momentum with a 10-day hold made 12.3% a year against 11.8% to 13.2% for the market, i.e. no edge, so swing stays on paper.
+const OOS = '2011 to 2021 check: only matched the market, so it stays on paper';
 export const LANES = [
   // Exit chosen after seeing 2026-12-22 results (the rule itself was fixed before): passes every guardrail except the many-combinations correction, so "experimental" at most.
   { rule: 'D2 smooth momentum', levels: 'T', gate: 'trend', name: 'Smooth momentum, 10-day hold', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
@@ -13,6 +15,7 @@ export const LANES = [
   { rule: 'C1 leader near highs', levels: 'T', gate: 'trend', name: 'Leaders near highs', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
   { rule: 'D1 results drift', levels: 'W', gate: 'breadth', name: 'Results-day breakout', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
 ];
+const OOS_BY = { 'D2 smooth momentum|T|trend': OOS };
 export const FWD = { min: 20, meanR: -0.15, dd: 8 }, TOL = 0.15; // TOL: once on, a strategy is not switched off for a t-value within 0.15 of its bar (1.30 vs 1.299 is noise)
 const iso = t => new Date(t).toISOString().slice(0, 10), J = (p, d) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : d), r2 = x => +x.toFixed(2);
 export const keyOf = s => `${s.rule}|${s.levels}|${s.gate}`;
@@ -57,7 +60,7 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
   const all = [...LANES]; if (sel?.mode === 'active' && sel.active && !all.some(l => keyOf(l) === keyOf(sel.active))) all.unshift({ ...sel.active, name: sel.active.rule.replace(/^[A-Z]\d /, ''), bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5 } });
   const lanes = all.map(s => { const key = keyOf(s), c = V?.combos?.find(x => keyOf(x) === key), p = prevLanes.get(key), was = (sameDay ? p?.prevOn : p?.on) ?? false;
     const fw = L.done.filter(x => x.rule === key && x.R != null), l20 = fw.slice(-20).map(x => x.R), m20 = l20.length ? l20.reduce((a, b) => a + b, 0) / l20.length : null; let eq = 0, pk = 0, dd = 0; for (const x of fw) { eq += x.R; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq); }
-    const fails = laneFails(c, s.bar, was), live = []; if (fw.length >= FWD.min && m20 < FWD.meanR) live.push(`last 20 paper trades average ${m20.toFixed(2)}R`); if (dd >= FWD.dd) live.push(`paper drawdown ${dd.toFixed(1)}R`);
+    const fails = [...laneFails(c, s.bar, was), ...(s.oos === true ? [] : [OOS_BY[key] ?? 'not checked on 2011 to 2021'])], live = []; if (fw.length >= FWD.min && m20 < FWD.meanR) live.push(`last 20 paper trades average ${m20.toFixed(2)}R`); if (dd >= FWD.dd) live.push(`paper drawdown ${dd.toFixed(1)}R`);
     const base = sameDay ? (p?.base ?? { pass: 0, fail: 0 }) : { pass: p?.pass ?? 0, fail: p?.fail ?? 0 }, bad = fails.length + live.length > 0, pass = bad ? 0 : base.pass + 1, fail = bad ? base.fail + 1 : 0;
     const on = live.length ? false : was ? fail < 2 : pass >= 3, reasons = [...fails, ...live]; if (!on && !reasons.length) reasons.push(`it has passed on ${pass} of the 3 trading days in a row it needs`);
     return { ...s, key, on, prevOn: was, base, pass, fail, reasons, validated: sel?.mode === 'active' && keyOf(sel.active) === key, test: c ? { n: c.n, win: c.win, meanR: c.meanR, nwT: c.nwT, pairedT2: c.pairedT2, cagr: c.cagr, maxDD: c.maxDDpct } : null, fwd: { n: fw.length, meanR: m20 == null ? null : +m20.toFixed(3), dd: +dd.toFixed(2) }, gateOn: !!D.gates[s.gate][d] }; });

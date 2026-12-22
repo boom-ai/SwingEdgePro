@@ -29,3 +29,8 @@ export function runRotation(S, { a, b, cfg = ROT, filter = null, pick = rankMome
   return { eq, trades, turn, hold, pend, cash };
 }
 export function stats(eq) { const y = (eq.length - 1) / 248, r = []; let pk = 0, dd = 0; for (let i = 0; i < eq.length; i++) { pk = Math.max(pk, eq[i]); dd = Math.max(dd, 1 - eq[i] / pk); if (i) r.push(eq[i] / eq[i - 1] - 1); } const m = r.reduce((a, b) => a + b, 0) / r.length, s = Math.sqrt(r.reduce((a, b) => a + (b - m) ** 2, 0) / r.length); return { cagr: (eq.at(-1) / eq[0]) ** (1 / y) - 1, dd, sharpe: m / s * Math.sqrt(248), r }; }
+// Two sleeves held at fixed weights, reset every `every` sessions (0.3% cost on what is moved). x, g: daily returns. Returns the mixed daily returns.
+export const GOLD = { symbol: 'GOLDBEES', w: 0.3 };
+export function mixSleeves(x, g, w = GOLD.w, every = ROT.every, cost = 0.003) {
+  let u = 1 - w, v = w; return x.map((r, i) => { const s = u + v; let c = 0; if (i && i % every === 0) { const t = (1 - w) * s; c = cost * Math.abs(t - u); u = t; v = w * s; } u *= 1 + r; v *= 1 + (g[i] || 0); const o = (u + v - c) / s - 1; const k = (u + v - c) / (u + v); u *= k; v *= k; return o; });
+}

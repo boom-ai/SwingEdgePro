@@ -9,3 +9,7 @@ test('rotation: a holding that stops trading takes the -20% haircut; circuit-loc
   const S = indexDates([mk('DEAD', 0.003, 300), ...Array.from({ length: 6 }, (_, i) => mk('S' + i, i * 1e-4))], N), r = runRotation(S, { a: 260, b: N - 1, cfg: { ...cfg, uni: 7 } }), t = r.trades.find(x => S[x.k].symbol === 'DEAD'); assert.ok(t); assert.ok(t.ret < 0.13 * 0.8 + 0.01);
   const L = uni(); for (const s of L) { const b = s.bars[261]; b.o = b.h = b.l = b.c; } assert.equal(runRotation(L, { a: 260, b: 262, cfg }).hold.size, 0);
 });
+test('gold mix: weights reset at each review, cost only on what moves, no gold data = cash', async () => {
+  const { mixSleeves } = await import('../rotation.js'), x = Array(42).fill(0.01), z = Array(42).fill(0), eq = v => v.reduce((p, r) => p * (1 + r), 1);
+  assert.ok(Math.abs(eq(mixSleeves(x, x)) / 1.01 ** 42 - 1) < 1e-9); const one = 0.7 * 1.01 ** 21 + 0.3, m = eq(mixSleeves(x, z)); assert.ok(m < one * one && m > one * one * 0.999); assert.ok(eq(mixSleeves(x, Array(42).fill(NaN))) === m);
+});

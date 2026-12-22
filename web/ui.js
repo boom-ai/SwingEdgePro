@@ -11,6 +11,7 @@ const dayLabel = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.toLocal
 const RESULT = { WON: ['Target hit', 'g'], LOST: ['Stop hit', 'r'], EXPIRED: ['Time exit', 'm'], TRAIL: ['Trailing stop', 'g'], OPEN: ['Open', 'a'], SKIPPED: ['Skipped, gapped', 'm'], UNTRACKED: ['Not tracked', 'm'] };
 const AMT = 'sep.amt';
 const getAmt = () => { try { return +localStorage.getItem(AMT) || 10000; } catch { return 10000; } };
+const PORT = 'sep.port', getPort = () => { try { return +localStorage.getItem(PORT) || 150000; } catch { return 150000; } }; // rupees for the whole momentum + gold portfolio
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 const cell = (k, v, cls) => { const c = el('span', 'nv ' + (cls || '')); c.append(el('small', null, k), document.createTextNode(v)); return c; };
@@ -54,32 +55,36 @@ export function mountUI(root, engine, opts = {}) {
     topList.append(rec);
   };
   // Momentum portfolio: the one strategy that clearly beat the index in testing. Shown first, always next to the index and its worst fall.
-  const rotSec = el('section', 'sec'), rotH = el('h2', null, 'Momentum portfolio'), rotList = el('div', 'list'); rotSec.append(rotH, rotList); views.today.append(rotSec); let holdOpen = true, rotWhy = false;
+  const rotSec = el('section', 'sec'), rotH = el('h2', null, 'Momentum + gold'), rotList = el('div', 'list'); rotSec.append(rotH, rotList); views.today.append(rotSec); let holdOpen = true, rotWhy = false;
   const dm = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
   const renderRot = (r) => {
-    rotList.textContent = ''; rotSec.hidden = !r; if (!r) return; const amt = getAmt(), T = r.test, P = (x) => p1(x * 100), whole = (x) => Math.round(Math.abs(x) * 100) + '%';
-    rotH.textContent = 'Momentum portfolio'; rotH.append(el('span', 'chip ' + (r.on ? 'a' : 'm'), r.on ? 'Paper first' : 'Paused'));
+    rotSec.hidden = !r; if (!r || document.activeElement?.closest?.('.port')) return; rotList.textContent = ''; const W = r.gold?.w ?? 0, amt = getPort() * (1 - W) / r.n, T = r.test, P = (x) => p1(x * 100), whole = (x) => Math.round(Math.abs(x) * 100) + '%';
+    rotH.textContent = 'Momentum + gold'; rotH.append(el('span', 'chip ' + (r.on ? 'a' : 'm'), r.on ? 'Paper first' : 'Paused'));
     rotList.append(el('p', 'say', !r.on ? 'Paused: ' + r.why.join('; ') + '. Do not add new stocks.'
-      : r.waiting ? `Starts ${dm(r.start)}. The app buys the ${r.n} strongest stocks on paper at the next open, then reviews them about once a month.`
-      : r.buy.length || r.sell.length ? 'Review day. Make these changes at the next open.' : `Nothing to do. Next review in ${r.next} trading day${r.next === 1 ? '' : 's'}.`));
-    if (!r.waiting && r.hold.length) { const L = r.hold.map((x) => (x.ltp ?? x.last) / x.last - 1), now = (1 + r.ret) * (1 + L.reduce((a, b) => a + b, 0) / r.hold.length) - 1, g = el('div', 'cmp'), box = (k, v, c) => { const b = el('div'); b.append(el('small', null, k), el('b', c, v)); return b; };
+      : r.waiting ? `Starts tonight on paper: ${Math.round((1 - W) * 100)}% in the ${r.n} strongest stocks and ${Math.round(W * 100)}% in a gold ETF, bought at the next open and reviewed about once a month.`
+      : r.buy.length || r.sell.length ? `Review day. Make these changes at the next open, and bring gold back to ${Math.round(W * 100)}%.` : `Nothing to do. Next review in ${r.next} trading day${r.next === 1 ? '' : 's'}.`));
+    if (!r.waiting && r.review && !r.buy.length && !r.sell.length) rotList.append(el('p', 'say m', `Last review ${dm(r.review.day)}: bought ${r.review.buy.join(', ') || 'nothing'}; sold ${r.review.sell.join(', ') || 'nothing'}.`));
+    if (!r.waiting && r.hold.length) { const L = r.hold.map((x) => (x.ltp ?? x.last) / x.last - 1), gl = r.gold?.ltp ? r.gold.ltp / r.gold.last - 1 : 0, now = (1 + r.ret) * (1 + (1 - W) * L.reduce((a, b) => a + b, 0) / r.hold.length + W * gl) - 1, g = el('div', 'cmp'), box = (k, v, c) => { const b = el('div'); b.append(el('small', null, k), el('b', c, v)); return b; };
       g.append(box('Portfolio', P(now), now >= 0 ? 'g' : 'r'), box(`Nifty 500 to ${dm(r.day)}`, P(r.idxRet), r.idxRet >= 0 ? 'g' : 'r')); rotList.append(g); }
     const stock = (x, sub, val, cls) => { const w = el('div', 'prow'), l = el('div'), q = el('div', 'pr'); l.append(el('b', null, x.symbol), el('small', null, sub)); q.append(el('b', cls, val)); if (x.ltp != null || x.last != null) q.append(el('small', null, f(x.ltp ?? x.last))); w.append(l, q); return w; };
+    { const w = el('label', 'port'), i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '10000'; i.step = '10000'; i.value = String(getPort()); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; i.onchange = () => { try { localStorage.setItem(PORT, String(Math.max(10000, Math.round(+i.value || 150000)))); } catch {} i.blur(); sig = null; render(last); }; w.append(el('span', null, 'Portfolio size, ₹'), i); rotList.append(w); }
     const sh = (p) => { const n = Math.floor(amt / p); return n ? `${n} share${n > 1 ? 's' : ''} for ${inr(n * p)}` : `One share costs more than ${inr(amt)}`; };
+    if (r.gold && r.on) { const gp = r.gold.ltp ?? r.gold.last, n = Math.floor(getPort() * W / gp); rotList.append(stock(r.gold, `Gold ETF, ${Math.round(W * 100)}%: ${n.toLocaleString('en-IN')} units for ${inr(n * gp)}`, r.waiting ? 'Buy' : 'Keep', 'm')); }
     if (r.sell.length) { rotList.append(el('div', 'sub', 'Sell')); for (const k of r.sell) { const x = r.hold.find((h) => h.symbol === k) ?? { symbol: k }; rotList.append(stock(x, 'No longer among the strongest', x.pct == null ? '' : P(x.pct), x.pct >= 0 ? 'g' : 'r')); } }
     if (r.buy.length && r.on) { const d = el('details', 'why'); d.open = buyOpen ?? !r.waiting; d.addEventListener('toggle', () => { buyOpen = d.open; }); d.append(el('summary', null, r.waiting ? `Today's ${r.buy.length} strongest stocks` : `Buy ${r.buy.length}`)); for (const x of r.buy) d.append(stock(x, sh(x.ltp ?? x.last), '#' + x.rank, 'm')); rotList.append(d); }
     const keep = r.hold.filter((h) => !r.sell.includes(h.symbol)); if (keep.length) { const d = el('details', 'why'); d.open = holdOpen; d.addEventListener('toggle', () => { holdOpen = d.open; }); d.append(el('summary', null, `Holding ${keep.length}`)); for (const x of keep) { const v = (1 + x.pct) * ((x.ltp ?? x.last) / x.last) - 1; d.append(stock(x, `Bought ${dm(x.since)} at ${f(x.entry)}`, P(v), v >= 0 ? 'g' : 'r')); } rotList.append(d); }
     const d = el('details', 'why'); d.open = rotWhy; d.addEventListener('toggle', () => { rotWhy = d.open; }); d.append(el('summary', null, 'Test results and rules'));
-    const t = el('table', 'lab in'), tr = (a, tag) => { const w = el('tr'); for (const c of a) w.append(el(tag || 'td', null, c)); return w; }; t.append(tr(['After costs, before tax', 'This', 'Nifty 500'], 'th'), tr(['Return per year', P(T.cagr), P(T.idxCagr)]), tr(['Worst fall', '−' + whole(T.dd), '−' + whole(T.idxDd)])); d.append(t);
-    for (const x of [`Tested from ${new Date(T.from + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })} to now. Only ${whole(T.win)} of trades won; the winners were much bigger than the losers.`, `Expect falls of a third or more, and whole years behind the index. Four years is a short test, and future returns will probably be lower.`, `Picks the ${r.n} strongest of the 300 most-traded stocks by 6 and 12-month return for their risk. Put the same amount in each. At a review, sell only stocks that drop out of the top ${r.n * 2}. There is no target and no stop.`]) d.append(el('p', 'say', x)); rotList.append(d);
+    const t = el('table', 'lab in'), tr = (a, tag) => { const w = el('tr'); for (const c of a) w.append(el(tag || 'td', null, c)); return w; }, yr = (x) => x.slice(0, 4), O = r.old;
+    t.append(tr(['After costs, before tax', 'This', 'Nifty 500'], 'th')); if (O) t.append(tr([`${yr(O.from)} to ${yr(O.to)}, per year`, P(O.cagr), P(O.idxCagr)]), tr(['Worst fall', '−' + whole(O.dd), '−' + whole(O.idxDd)])); t.append(tr([`${yr(T.from)} to now, per year`, P(T.cagr), P(T.idxCagr)]), tr(['Worst fall', '−' + whole(T.dd), '−' + whole(T.idxDd)])); d.append(t);
+    for (const x of [...(O ? [`The rules were fixed before the ${yr(O.from)} to ${yr(O.to)} test, so those years are the fairest check.`] : []), 'Expect falls of about a quarter, and some years that lose money or trail the index. It can do worse than it ever did in testing.', `Stocks: the ${r.n} strongest of the 300 most-traded by 6 and 12-month return for their risk, the same amount in each. At a review, sell only those that drop out of the top ${r.n * 2}. There is no target and no stop.`]) d.append(el('p', 'say', x)); rotList.append(d);
   };
   let buyOpen = null;
-  const offNote = el('p', 'note'); 
+  const offBox = el('details', 'fold'), offIn = el('div', 'offin'); offBox.append(el('summary', null, ''), offIn);
   for (const [kind, label] of SECTIONS) {
     const s = el('section', 'sec'), h = el('h2', null, label); s.append(h);
     const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list; heads[kind] = h;
   }
-  views.today.append(offNote);
+  views.today.append(offBox);
   const rows = new Map(); let sig = null;
   // Live ₹ P/L for an open pick: shares (or whole lots) sized from the "amount per trade" setting, bought at the Buy price.
   const paintPnl = (node, p) => {
@@ -104,7 +109,9 @@ export function mountUI(root, engine, opts = {}) {
   const gateMsg = (sp) => ((sp.breadth ?? 0) < 0.5 ? `The market is too weak for new buys: ${Math.round((sp.breadth || 0) * 100)}% of stocks are in uptrends and the strategy waits for 50%.` : 'The market index is below its 200-day average, so the strategy is waiting before buying.');
   const build = (st) => {
     renderRot(st.rotation);
-    { const off = ['INTRADAY', 'FNO'].filter((k) => st.dayTrade?.[k]?.paused && !st.picks.some((p) => p.kind === k)); for (const k of ['INTRADAY', 'FNO']) heads[k].parentNode.hidden = off.includes(k); offNote.hidden = !off.length; offNote.textContent = off.length === 2 ? 'Intraday and options are switched off. They lost money after costs in every test.' : off.length ? `${off[0] === 'FNO' ? 'Options' : 'Intraday'} picks are switched off. They lost money after costs in testing.` : ''; }
+    { const off = ['SWING', 'INTRADAY', 'FNO'].filter((k) => (k === 'SWING' ? st.rotation && st.swingPlan?.mode === 'paused' : st.dayTrade?.[k]?.paused) && !st.picks.some((p) => p.kind === k)); for (const k of ['SWING', 'INTRADAY', 'FNO']) heads[k].parentNode.hidden = off.includes(k); offBox.hidden = !off.length; const names = { SWING: 'Swing', INTRADAY: 'intraday', FNO: 'options' }; offBox.firstChild.textContent = 'Switched off: ' + off.map((k) => names[k]).join(', ').replace(/^./, (c) => c.toUpperCase()); offIn.textContent = '';
+      if (off.includes('INTRADAY') || off.includes('FNO')) offIn.append(el('p', 'say', 'Intraday picks lost money after costs in every setting tested on a year of real prices. Options copied the same signals with bigger swings.'));
+      if (off.includes('SWING')) { offIn.append(el('p', 'say', 'Swing trades held up to 10 days only matched the market from 2011 to 2021, so they are not worth the extra trading and tax. They keep running on paper.')); swingExtra(offIn, st.swingPlan); } }
     rows.clear(); for (const [k, label] of SECTIONS) { const h = heads[k], dt = st.dayTrade?.[k]; h.textContent = label; const b = k === 'SWING' ? (st.swingPlan?.mode === 'experimental' ? [st.swingPlan.label === 'passed strict tests' ? 'Tested' : 'Experimental', 'a'] : st.swingPlan ? ['Paused', 'm'] : null) : dt?.unproven ? ['Unproven, paper only', 'r'] : dt?.rec ? ['Lab-tested', 'a'] : dt?.paused ? ['Paused', 'm'] : null; if (b) h.append(el('span', 'chip ' + b[1], b[0])); }
     for (const [kind] of SECTIONS) {
       const list = secs[kind]; list.textContent = '';
@@ -182,7 +189,7 @@ export function mountUI(root, engine, opts = {}) {
     inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
     inp.onchange = () => { inp.blur(); const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; sig = null; render(last); };
     set.append(inp); v.append(set);
-    if (rot) { const c = el('div', 'card hero'); c.append(el('span', null, 'Momentum portfolio, on paper')); if (rot.waiting) c.append(el('small', null, `Starts ${dayLabel(rot.start)}. Its result will show here next to the Nifty 500.`)); else c.append(el('b', rot.ret >= 0 ? 'g' : 'r', pct(rot.ret)), el('small', null, `Nifty 500 over the same ${rot.days} trading days: ${pct(rot.idxRet)}`)); v.append(c); }
+    if (rot) { const c = el('div', 'card hero'); c.append(el('span', null, 'Momentum + gold, on paper')); if (rot.waiting) c.append(el('small', null, 'Starts tonight. Its result will show here next to the Nifty 500.')); else c.append(el('b', rot.ret >= 0 ? 'g' : 'r', pct(rot.ret)), el('small', null, `Nifty 500 over the same ${rot.days} trading days: ${pct(rot.idxRet)}`)); v.append(c); }
     const big = el('div', 'card hero'); big.append(el('span', null, 'Swing trades, on paper'), el('b', s.realised >= 0 ? 'g' : 'r', sgn(s.realised)));
     big.append(el('small', null, `${s.n} closed trade${s.n === 1 ? '' : 's'} · after estimated charges`)); v.append(big);
     const grid = el('div', 'grid');
