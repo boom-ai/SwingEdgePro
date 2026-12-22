@@ -1,0 +1,25 @@
+name: NSE reference data
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/refdata.mjs, .github/workflows/refdata.yml] }
+
+permissions: { contents: write }
+
+jobs:
+  ref:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Price history from the nightly job
+        uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache@v4
+        with: { path: data/ref.json.gz, key: "ref-${{ github.run_id }}", restore-keys: ref- }
+      - run: node tools/refdata.mjs
+      - name: Publish to the data release
+        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: gh release upload data data/ref.json.gz data/ref_report.json data/history.json.gz --clobber
