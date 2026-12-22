@@ -1,15 +1,19 @@
 import { summarize, tradePnl, qtyFor } from './pnl.js';
-const SECTIONS = [['INTRADAY', 'Intraday'], ['SWING', 'Swing'], ['FNO', 'F&O · options']];
+const SECTIONS = [['SWING', 'Swing'], ['INTRADAY', 'Intraday'], ['FNO', 'Options (F&O)']];
 const KIND = { INTRADAY: 'Intraday', SWING: 'Swing', FNO: 'F&O' };
 const expLabel = (e) => (e ? new Date(e + 19800000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
-const f = (n) => (n == null ? '—' : n.toFixed(2));
+const f = (n) => (n == null ? '—' : n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const sgn = (n) => (n > 0 ? '+' : '') + inr(n);
+const p1 = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toFixed(1) + '%';
 const inr = (n) => (n < 0 ? '−₹' : '₹') + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 0 });
 const pct = (x) => (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1) + '%';
 const dayLabel = (d) => { const x = new Date(d + 'T00:00:00Z'); return x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'short', timeZone: 'UTC' }); };
-const RESULT = { WON: ['Target hit', 'g'], LOST: ['Stop hit', 'r'], EXPIRED: ['Time exit', 'm'], OPEN: ['Open', 'a'], SKIPPED: ['Skipped · gapped', 'm'], UNTRACKED: ['Not tracked', 'm'] };
+const RESULT = { WON: ['Target hit', 'g'], LOST: ['Stop hit', 'r'], EXPIRED: ['Time exit', 'm'], TRAIL: ['Trailing stop', 'g'], OPEN: ['Open', 'a'], SKIPPED: ['Skipped, gapped', 'm'], UNTRACKED: ['Not tracked', 'm'] };
 const AMT = 'sep.amt';
 const getAmt = () => { try { return +localStorage.getItem(AMT) || 10000; } catch { return 10000; } };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+const cell = (k, v, cls) => { const c = el('span', 'nv ' + (cls || '')); c.append(el('small', null, k), document.createTextNode(v)); return c; };
 
 export function mountUI(root, engine, opts = {}) {
   root.textContent = '';
@@ -43,11 +47,10 @@ export function mountUI(root, engine, opts = {}) {
   const top = el('section', 'sec'); top.append(el('h2', null, 'Highest confidence')); const topList = el('div', 'list'); top.append(topList); views.today.append(top);
   const renderTop = (st) => {
     topList.textContent = ''; const c = st.confidence, p = c?.pick && st.picks.find(x => x.symbol === c.pick.symbol && x.kind === c.pick.kind);
-    if (!p) { const box = el('div', 'empty'); box.append(el('div', null, 'Nothing qualifies today. A pick only appears here with a proven track record behind it.'));
-      for (const w of c?.why ?? []) box.append(el('small', 'meta', w)); topList.append(box); return; }
-    const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.symbol), el('small', 'qty', `${p.kind === 'SWING' ? 'Swing' : 'Intraday'} · buy ${qtyFor(p.buy, getAmt(), p.lot)} shares`));
-    r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', p.target == null ? `Day ${p.hold}` : f(p.target)), el('span', 'stp', f(p.stop))); topList.append(r);
-    const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} past trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}%${c.pick.p05Pct != null ? `, 1 in 20 lost more than ${-c.pick.p05Pct}%` : ''} · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
+    top.hidden = !p; if (!p) return; // no empty box on the main screen: it appears only when a pick has earned it
+    const r = el('div', 'row'), sym = el('span', 'sym'); const tl = el('span', 'sl'); tl.append(el('b', null, p.symbol), el('small', 'qty', `${p.kind === 'SWING' ? 'Swing' : 'Intraday'} · ${qtyFor(p.buy, getAmt(), p.lot)} shares`)); sym.append(tl);
+    r.append(sym, cell('Buy', f(p.buy)), p.target == null ? cell('Exit', p.trail ? 'Trailing' : `Day ${p.hold}`, 'tgt') : cell('Target', f(p.target), 'tgt'), cell('Stop', f(p.stop), 'stp')); topList.append(r);
+    const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} test trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}%${c.pick.p05Pct != null ? `, 1 in 20 lost more than ${-c.pick.p05Pct}%` : ''} · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
     topList.append(rec);
   };
   for (const [kind, label] of SECTIONS) {
@@ -61,42 +64,56 @@ export function mountUI(root, engine, opts = {}) {
     node.textContent = r ? `${r.pnl >= 0 ? '+' : ''}${inr(r.pnl).replace('−', '-')}  ${pct(r.pct)}` : '';
     node.className = 'rpnl ' + (r ? (r.pnl >= 0 ? 'g' : 'r') : '');
   };
+  // Under the swing picks: the lead strategy's paper trades and an honest scoreboard for every strategy being tested.
+  const swingExtra = (list, sp) => {
+    if (!sp?.lanes) return; const paper = sp.mode === 'paused' ? (sp.paper ?? []).filter((x) => x.open) : [];
+    if (paper.length) { const h = el('div', 'sub'); h.append(el('b', null, 'Paper trades'), el('span', null, 'Tracked to test the strategies. Not picks to buy.')); list.append(h);
+      for (const x of paper) { const r = el('div', 'prow'), l = el('div'); l.append(el('b', null, x.symbol), el('small', null, x.lane ?? ''), el('small', null, x.waiting ? `Enters at next open, near ${f(x.buy)}` : `In ${f(x.entry)} · stop ${f(x.stop)} · day ${x.dayNo} of ${x.hold}`));
+        const q = el('div', 'pr'); q.append(el('b', x.waiting ? 'm' : x.pct >= 0 ? 'g' : 'r', x.waiting ? 'New' : p1(x.pct)), el('small', null, x.waiting ? '' : f(x.last))); r.append(l, q); list.append(r); } }
+    const d = el('details', 'why'), sm = el('summary', null, 'How each strategy is doing'); d.open = whyOpen; d.addEventListener('toggle', () => { whyOpen = d.open; }); d.append(sm);
+    for (const ln of sp.lanes) { const b = el('div', 'lane'), t = el('div', 'lh'); t.append(el('b', null, ln.name), el('span', 'chip ' + (ln.on ? 'g' : 'm'), ln.on ? 'On' : 'Off')); b.append(t);
+      if (ln.test) b.append(el('p', null, `4-year test: ${ln.test.n} trades, ${Math.round(ln.test.win * 100)}% won, ${p1(ln.test.cagr * 100)} a year, worst fall ${Math.round(ln.test.maxDD * 100)}%.`));
+      b.append(el('p', null, ln.fwd?.n ? `Paper so far: ${ln.fwd.n} finished, average ${ln.fwd.meanR >= 0 ? '+' : '−'}${Math.abs(ln.fwd.meanR).toFixed(2)} times the amount risked.` : 'Paper so far: no finished trades yet.'));
+      if (!ln.on && ln.reasons?.length) b.append(el('p', 'm', 'Off because: ' + ln.reasons.join('; ') + '.')); d.append(b); }
+    list.append(d);
+  };
+  let whyOpen = false;
+  const gateMsg = (sp) => ((sp.breadth ?? 0) < 0.5 ? `The market is too weak for new buys: ${Math.round((sp.breadth || 0) * 100)}% of stocks are in uptrends and the strategy waits for 50%.` : 'The market index is below its 200-day average, so the strategy is waiting before buying.');
   const build = (st) => {
-    rows.clear(); for (const k of ['INTRADAY', 'FNO']) if (heads[k]) heads[k].textContent = (k === 'FNO' ? 'F&O · options' : 'Intraday') + (st.dayTrade?.[k]?.unproven ? ' · unproven, paper only' : st.dayTrade?.[k]?.rec ? ' · lab-tested, paper first' : ''); if (heads.SWING) heads.SWING.textContent = st.swingPlan?.mode === 'experimental' ? 'Swing · experimental, paper only' : 'Swing';
+    rows.clear(); for (const [k, label] of SECTIONS) { const h = heads[k], dt = st.dayTrade?.[k]; h.textContent = label; const b = k === 'SWING' ? (st.swingPlan?.mode === 'experimental' ? [st.swingPlan.label === 'passed strict tests' ? 'Tested' : 'Experimental', 'a'] : st.swingPlan ? ['Paused', 'm'] : null) : dt?.unproven ? ['Unproven, paper only', 'r'] : dt?.rec ? ['Lab-tested', 'a'] : dt?.paused ? ['Paused', 'm'] : null; if (b) h.append(el('span', 'chip ' + b[1], b[0])); }
     for (const [kind] of SECTIONS) {
       const list = secs[kind]; list.textContent = '';
       const picks = st.picks.filter((p) => p.kind === kind);
       if (!picks.length) {
-        const dt = st.dayTrade?.[kind], app = st.dayTrade?.lab?.app;
-        const msg = st.reason === 'NO_DATA' ? 'No market data loaded. Connect to the internet and reopen.'
-          : kind !== 'SWING' && dt?.paused ? `Paused: the strategy lab found no edge on ${st.dayTrade.lab?.days ?? 'a year of'} trading days${app ? ` (current picks averaged ${app.meanR}R over ${app.trades} trades)` : ''}.${dt.reason === 'fno-no-target' ? ' The winning intraday setting has no fixed target, which options picks need.' : ''} To see unproven picks anyway: Connect → Strategy lab.`
-          : kind !== 'SWING' && st.feed === 'OFFLINE' ? 'Intraday needs a live feed. Tap Connect to add your API key.'
-          : kind !== 'SWING' && (st.session === 'PRE' || st.window === 'BEFORE') ? (kind === 'FNO' ? 'Option picks lock at 09:30 IST' : 'Intraday picks lock at 09:30 IST')
-          : kind !== 'SWING' && st.window === 'PASSED' ? (kind === 'FNO' ? 'Option picks are issued 09:30–10:30 IST' : 'Intraday picks are issued 09:30–10:30 IST')
-          : kind !== 'SWING' && st.session === 'CLOSED' ? 'Market closed'
-          : kind === 'SWING' && st.reason !== 'NO_DATA' && !st.swingPlan ? 'Waiting for tonight\'s swing plan (updates after market close).'
-          : kind === 'SWING' && st.swingPlan?.mode === 'paused' ? `Swing paused: no strategy passes the strict tests right now (${(st.swingPlan.reasons || []).join('; ') || 'checks failed'}).`
-          : kind === 'SWING' && st.swingPlan && !st.swingPlan.gateOn ? `Market filter off: only ${Math.round((st.swingPlan.breadth || 0) * 100)}% of stocks are in uptrends. No new swing buys until it turns on.`
-          : kind === 'SWING' && st.swingBreadth != null && st.swingBreadth < 0.5 ? `Weak market: only ${Math.round(st.swingBreadth * 100)}% of stocks are in uptrends (need 50%). Swing buys are paused; in the 5-year test, buying in markets like this lost money.`
-          : 'No qualifying setups today';
-        list.append(el('p', 'empty', msg)); continue;
+        const dt = st.dayTrade?.[kind], app = st.dayTrade?.lab?.app, sp = st.swingPlan, opt = kind === 'FNO', warm = sp?.lanes?.find((l) => !l.on && l.pass > 0);
+        const msg = st.reason === 'NO_DATA' && !dt?.paused ? 'Market data did not load. Check your internet, then reopen the app.'
+          : kind === 'SWING' ? (!sp ? 'Tonight\'s swing plan has not loaded yet. It updates after the market closes.'
+            : sp.mode === 'paused' ? (warm ? `${warm.name} passes its tests. It switches on after passing 3 trading days in a row (${warm.pass} so far).${sp.gateOn ? '' : ' ' + gateMsg(sp)}` : 'No swing strategy passes its tests right now, so there is nothing to buy with real money. Paper trades keep running below.')
+            : !sp.gateOn ? gateMsg(sp) : 'No new swing setup tonight.')
+          : dt?.paused ? (dt.reason === 'fno-no-target' ? 'Paused. The setting that passed has no fixed target, which option picks need.' : opt ? 'Paused, because option picks copy the intraday signals and those lost money in testing.' : `Paused. Over ${st.dayTrade.lab?.days ?? 250} real trading days these picks lost money after costs${app ? ` (${app.trades} trades, ${Math.round(app.win * 100)}% won)` : ''}.`)
+          : st.holiday ? 'Market holiday today.'
+          : st.feed === 'OFFLINE' ? 'Needs live prices. Tap Connect to sign in to mStock.'
+          : st.session === 'PRE' || st.window === 'BEFORE' ? 'Picks lock at 9:30 am.'
+          : st.window === 'PASSED' ? 'No picks today. They are only issued from 9:30 to 10:30 am.'
+          : st.session === 'CLOSED' ? 'Market closed.' : 'No stock qualifies today.';
+        list.append(el('p', 'empty', msg)); if (kind === 'SWING') swingExtra(list, st.swingPlan); continue;
       }
-      const hdr = el('div', 'row hdr'); for (const t of ['Stock', 'Buy', 'Target', 'Stop']) hdr.append(el('span', null, t)); list.append(hdr);
       for (const p of picks) {
         const r = el('div', 'row'), sym = el('span', 'sym'); sym.append(el('b', null, p.kind === 'FNO' ? p.name : p.symbol));
-        const ltp = el('small', 'ltp', f(p.ltp));
+        const ltp = el('small', 'ltp', p.ltp == null ? '' : f(p.ltp));
         const q = qtyFor(p.buy, getAmt(), p.lot);
-        if (p.kind === 'SWING' && p.hold) sym.append(el('small', 'meta', p.entered === false ? `Enter at next open · exit by day ${p.hold}` : `Exit by day ${p.hold}${p.target == null ? ' (no fixed target)' : ''}`));
-        sym.append(el('small', 'qty', p.kind === 'FNO' ? `Buy ${q / p.lot} lot${q / p.lot > 1 ? 's' : ''} (${q})` : `Buy ${q} share${q > 1 ? 's' : ''}`));
-        if (p.kind === 'FNO') sym.append(el('small', 'meta', 'Expiry ' + expLabel(p.expiry)));
-        const line = el('small', 'pline'), pnl = el('span', 'rpnl'); line.append(ltp, pnl); sym.append(line); paintPnl(pnl, p);
-        r.append(sym, el('span', null, f(p.buy)), el('span', 'tgt', p.target == null && p.kind === 'SWING' ? `Day ${p.hold}` : f(p.target)), el('span', 'stp', f(p.stop)));
+        const left = el('span', 'sl'), line = el('span', 'pline'), pnl = el('span', 'rpnl'); left.append(sym.firstChild);
+        const bits = [p.kind === 'FNO' ? `${q / p.lot} lot${q / p.lot > 1 ? 's' : ''} (${q})` : `${q} share${q > 1 ? 's' : ''}`];
+        if (p.kind === 'FNO') bits.push('expires ' + expLabel(p.expiry)); if (p.kind === 'SWING' && p.hold) bits.push(p.splitWait ? 'split or bonus, levels update tonight' : p.entered === false ? 'buy at next open' : p.trail ? 'stop rises with price' : `sell by day ${p.hold}`);
+        left.append(el('small', 'qty', bits.join(' · '))); line.append(ltp, pnl); sym.append(left, line); paintPnl(pnl, p);
+        r.append(sym, cell('Buy', f(p.buy)), p.target == null ? cell('Exit', p.trail ? 'Trailing' : `Day ${p.hold}`, 'tgt') : cell('Target', f(p.target), 'tgt'), cell('Stop', f(p.stop), 'stp'));
         list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, pnl, last: p.ltp });
       }
+      if (kind === 'SWING') swingExtra(list, st.swingPlan);
     }
   };
   const renderToday = (st) => {
-    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.dayTrade), st.picks.map(p => p.entered).join('')].join(',');
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.dayTrade), st.holiday, st.picks.map(p => [p.entered, p.splitWait]).join('')].join(',');
     if (key !== sig) { sig = key; build(st); } renderTop(st);
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
@@ -114,18 +131,16 @@ export function mountUI(root, engine, opts = {}) {
     const amt = getAmt(), days = new Map();
     for (const x of all) { if (!days.has(x.day)) days.set(x.day, []); days.get(x.day).push(x); }
     for (const day of [...days.keys()].sort().reverse()) {
-      const s = el('section', 'sec'); s.append(el('h2', null, dayLabel(day)));
+      const s = el('section', 'sec'), h = el('h2', null, dayLabel(day)), sum = days.get(day).map((x) => tradePnl(x, amt)).filter((p) => p && !p.open); s.append(h);
+      if (sum.length) { const t = sum.reduce((q, p) => q + p.pnl, 0); h.append(el('span', 'hsum ' + (t >= 0 ? 'g' : 'r'), sgn(t))); }
       const list = el('div', 'list');
       for (const x of days.get(day).sort((a, b) => a.kind.localeCompare(b.kind) || a.symbol.localeCompare(b.symbol))) {
-        const r = el('div', 'hrow'), left = el('div', 'hl'), right = el('div', 'hr');
-        const name = el('div', 'hname'); name.append(el('b', null, x.name || x.symbol), el('span', 'tag', KIND[x.kind] || x.kind));
-        left.append(name, el('div', 'hlv', `Buy ${f(x.buy)} · Tgt ${f(x.target)} · SL ${f(x.stop)}${x.lot ? ' · lot ' + x.lot : ''}`));
-        const [label, tone] = x.status === 'OPEN' && x.closing ? ['Closing…', 'm'] : RESULT[x.status] ?? [x.status, 'm'];
-        right.append(el('span', 'chip ' + tone, label));
-        if (x.status === 'UNTRACKED' && x.why) right.append(el('div', 'hp m', x.why + ' · retrying'));
-        const p = tradePnl(x, amt);
-        if (p) right.append(el('div', 'hp ' + (p.pnl >= 0 ? 'g' : 'r'), `${x.status === 'OPEN' ? 'LTP ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${p.pnl >= 0 ? '+' : ''}${inr(p.pnl).replace('−', '-')} (${pct(p.pct)})`));
-        r.append(left, right); list.append(r);
+        const r = el('div', 'hrow'), head = el('div', 'hh'), [label, tone] = x.status === 'OPEN' && x.closing ? ['Closing…', 'm'] : RESULT[x.status] ?? [x.status, 'm'], p = tradePnl(x, amt);
+        head.append(el('b', null, x.name || x.symbol), el('span', 'chip ' + (x.status === 'EXPIRED' && p ? (p.pnl >= 0 ? 'g' : 'r') : tone), label)); r.append(head);
+        r.append(el('div', 'hlv', `${KIND[x.kind] || x.kind} · buy ${f(x.buy)} · ${x.target == null ? 'no target' : 'target ' + f(x.target)} · stop ${f(x.stop)}`));
+        if (p) { const q = el('div', 'hp'); q.append(el('span', 'm', `${x.status === 'OPEN' ? 'Now ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${p.q} ${x.kind === 'FNO' ? 'qty' : p.q === 1 ? 'share' : 'shares'}`), el('b', p.pnl >= 0 ? 'g' : 'r', `${sgn(p.pnl)} (${pct(p.pct)})`)); r.append(q); }
+        else if (x.status === 'UNTRACKED') r.append(el('div', 'hp m', x.why ? `${x.why[0].toUpperCase() + x.why.slice(1)}. The app keeps retrying.` : 'The app was closed at the exit and prices for that day are gone.'));
+        list.append(r);
       }
       s.append(list); v.append(s);
     }
@@ -133,36 +148,38 @@ export function mountUI(root, engine, opts = {}) {
 
   // ---------- P/L ----------
   const renderPnl = (st) => {
+    if (document.activeElement?.closest?.('.amt')) return; // do not rebuild (and close the keyboard) while the amount is being typed
     const v = views.pnl; v.textContent = '';
     const amt = getAmt(), s = summarize(st.history, st.picks, amt);
     const set = el('div', 'card amt'); set.append(el('span', null, 'Amount per trade'));
-    const inp = el('input'); inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '500'; inp.step = '500'; inp.value = String(amt);
-    inp.onchange = () => { const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; sig = null; render(last); };
+    const inp = el('input'); inp.type = 'number'; inp.setAttribute('aria-label', 'Amount per trade in rupees'); inp.inputMode = 'numeric'; inp.min = '500'; inp.step = '500'; inp.value = String(amt);
+    inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
+    inp.onchange = () => { inp.blur(); const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; sig = null; render(last); };
     set.append(inp); v.append(set);
-    const big = el('div', 'card hero'); big.append(el('span', null, 'Realised P/L'), el('b', s.realised >= 0 ? 'g' : 'r', inr(s.realised)));
-    big.append(el('small', null, `${s.n} closed trade${s.n === 1 ? '' : 's'} · after est. charges`)); v.append(big);
+    const big = el('div', 'card hero'); big.append(el('span', null, 'Paper P/L, closed trades'), el('b', s.realised >= 0 ? 'g' : 'r', sgn(s.realised)));
+    big.append(el('small', null, `${s.n} closed trade${s.n === 1 ? '' : 's'} · after estimated charges`)); v.append(big);
     const grid = el('div', 'grid');
     const tile = (k, val, cls) => { const t = el('div', 'card tile'); t.append(el('span', null, k), el('b', cls || null, val)); grid.append(t); };
-    tile('Open P/L', inr(s.unrealised), s.unrealised >= 0 ? 'g' : 'r');
+    tile('Open P/L', s.openCount ? sgn(s.unrealised) : '—', s.openCount ? (s.unrealised >= 0 ? 'g' : 'r') : 'm');
     tile('Win rate', s.n ? Math.round((s.wins / s.n) * 100) + '%' : '—');
-    tile('Best trade', s.n ? inr(s.best) : '—', 'g'); tile('Worst trade', s.n ? inr(s.worst) : '—', 'r');
-    tile('Intraday', s.intraday.n ? `${inr(s.intraday.pnl)} · ${s.intraday.n}` : '—', s.intraday.pnl >= 0 ? 'g' : 'r');
-    tile('Swing', s.swing.n ? `${inr(s.swing.pnl)} · ${s.swing.n}` : '—', s.swing.pnl >= 0 ? 'g' : 'r');
-    tile('F&O', s.fno.n ? `${inr(s.fno.pnl)} · ${s.fno.n}` : '—', s.fno.pnl >= 0 ? 'g' : 'r');
+    tile('Best trade', s.n ? sgn(s.best) : '—', s.best >= 0 ? 'g' : 'r'); tile('Worst trade', s.n ? sgn(s.worst) : '—', s.worst >= 0 ? 'g' : 'r');
+    tile(`Intraday (${s.intraday.n})`, s.intraday.n ? sgn(s.intraday.pnl) : '—', s.intraday.n ? (s.intraday.pnl >= 0 ? 'g' : 'r') : 'm');
+    tile(`Swing (${s.swing.n})`, s.swing.n ? sgn(s.swing.pnl) : '—', s.swing.n ? (s.swing.pnl >= 0 ? 'g' : 'r') : 'm');
+    tile(`Options (${s.fno.n})`, s.fno.n ? sgn(s.fno.pnl) : '—', s.fno.n ? (s.fno.pnl >= 0 ? 'g' : 'r') : 'm');
     v.append(grid);
     if (s.days.length) {
       const sec = el('section', 'sec'); sec.append(el('h2', null, 'By day')); const list = el('div', 'list');
-      for (const d of s.days) { const r = el('div', 'drow'); r.append(el('span', null, dayLabel(d.day)), el('span', 'm', `${d.n} trade${d.n === 1 ? '' : 's'}`), el('b', d.pnl >= 0 ? 'g' : 'r', inr(d.pnl))); list.append(r); }
+      for (const d of s.days) { const r = el('div', 'drow'); r.append(el('span', null, dayLabel(d.day)), el('span', 'm', `${d.n} trade${d.n === 1 ? '' : 's'}`), el('b', d.pnl >= 0 ? 'g' : 'r', sgn(d.pnl))); list.append(r); }
       sec.append(list); v.append(sec);
     } else v.append(el('p', 'empty card', 'P/L appears here once a pick hits its target, its stop, or its time exit.'));
-    v.append(el('p', 'note', `Assumes ₹${amt.toLocaleString('en-IN')} per pick, bought at the shown Buy price. Options are bought in whole lots (at least 1 lot, even if that is above the amount). Charges estimated at 0.25% (swing), 0.08% (intraday) and 1% (options) round trip.`));
+    v.append(el('p', 'note', `These are the app's picks, not orders in your mStock account. Assumes ₹${amt.toLocaleString('en-IN')} per pick, bought at the shown Buy price. Options are bought in whole lots (at least 1 lot, even if that is above the amount). Charges estimated at 0.25% (swing), 0.08% (intraday) and 1% (options) round trip.`));
   };
 
   let otherSig = null;
   function render(st) {
     st = { ...st, history: st.history ?? [] }; last = st;
     dot.className = 'dot ' + String(st.feed).toLowerCase(); dot.title = st.feed; dot.setAttribute('aria-label', 'Feed ' + st.feed);
-    connLabel.textContent = st.feed === 'OFFLINE' ? 'Connect' : st.feed === 'DELAYED' ? 'Delayed' : st.feed === 'READY' ? 'Ready' : 'Live';
+    connLabel.textContent = st.holiday ? 'Holiday' : st.feed === 'OFFLINE' ? 'Connect' : st.feed === 'DELAYED' ? 'Delayed' : st.feed === 'READY' ? 'Ready' : 'Live';
     if (tab === 'today') return renderToday(st);
     // History/P-L: redraw when the trade set or any live price behind an open position changes
     const k = tab + '#' + st.history.length + '#' + st.history.map((h) => h.status[0] + (h.tries ?? '')).join('') + '#' + st.picks.map((p) => p.symbol + p.buy + ':' + p.ltp).join('|');

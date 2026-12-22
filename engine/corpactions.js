@@ -28,8 +28,10 @@ export function adjustSplits(bars) {
 }
 // ETFs trade in the same EQ series as stocks. Liquid-fund, gold, silver and index ETFs are not swing "stocks" and used to be eligible.
 const ETF_RE = /(BEES|I?ETF|ETFS|IETF|CASE|SILVER\w*|TATSILV|SLVR|LIQ\w*(ADD|ETF|PLUS|1)?)$|^(LIQUID|SILVER|GOLD(1|ADD|CASE|BETA|ETF|IETF|AXIS)|NIFTY|QNIFTY|BANKNIFTY|SENSEX|MIDCAP$|NV20|MOM\d|MON100|MAFANG|MOREALTY$|MODEFENCE$|MOCAPITAL$|MOVALUE$|MOQUALITY$|MOLOWVOL$|MOMENTUM\d|PSUBANK|HNGSNG|MAHKTECH|IVZIN|LICMF|ALPHA$|IVALUE$|CONS$|ENERGY$|TOP\d+ADD|SBISILVER)|(TATAGOLD|HDFCGOLD|DECNGOLD|QGOLDHALF|GROWWGOLD|AXISGOLD|HDFCNIFTY|HDFCSILVER)$|(ADD|AXIS|BETA)$/;
+// Fund names without an obvious pattern (found through their renames: KOTAKIT > IT, SBIETFIT > SBIIT, MANXT50 > NEXT50 ...).
+const FUNDS = new Set('IT MNC QUALITY30 LOWVOL LOWVOL1 NEXT50 ESG BFSI MAKEINDIA HDFCNIFBAN HDFCSENSEX HDFCNEXT50 HDFCNIF100 SDL24BEES GROWWEV GROWWDEFNC SBICONS SBIIT SBIQUALITY SBI10YGILT SBIGOLD SBINIFTY50 SBIBANKNIF SBINEXT50 SBIEQLWT50 SMALLGROWW MOMID100 MONIFTY MOSMALL250 MULTICAP TECH FINIETF GOLDSHARE HEALTHY'.split(' '));
 const NOT_FUND = new Set(['PRAXIS', 'SILVERTUC']); // real companies whose names look like funds
-export const isFund = sym => !NOT_FUND.has(sym) && ETF_RE.test(sym);
+export const isFund = sym => !NOT_FUND.has(sym) && (FUNDS.has(sym) || ETF_RE.test(sym));
 // Symbol changes without a rename list: one symbol's last session is directly followed by a brand-new symbol opening within 4% of its close at a similar
 // turnover, and the match is unique both ways. Used so renamed companies keep their history (and are not scored as delisted with a -20% haircut).
 export function stitchRenames(stocks, dates) {

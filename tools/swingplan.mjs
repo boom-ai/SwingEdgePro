@@ -1,15 +1,17 @@
 // Nightly swing plan on the full repaired history (splits, demergers, renames, no ETFs).
 // Lanes: a short list of strategies, each written down before it was scored. Each has its own forward (paper) ledger and its own bar:
-//   - the original candidate was picked after looking at 147 combinations, so it can never be more than "experimental";
-//   - the two added on 2026-12-22 were fixed (rule, exits, gate) before their first run, and must clear a higher t bar.
+//   average result, evidence score (Newey-West t), edge over random uptrend stocks, and profit in both halves of the test.
 // A strategy that passes the strict selector (tools/validate.mjs, state/v2/strategy.json) outranks all lanes.
 // Trades use the validator's semantics: signal at close, entry at next open, skip if it gaps > 0.5 risk above the signal close or below the stop, stop first on ties.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { storeToStocksFull } from './lib.mjs'; import { prepare, buildSignals, roundTripCost, CFG, tradeFromSignal } from '../engine/backtest.js'; import { LEVELS_V2 } from '../engine/strategies.js';
 export const LANES = [
-  { rule: 'C1 leader near highs', levels: 'T', gate: 'trend', name: 'Leaders near highs', bar: { meanR: 0.08, nwT: 1.3, pairedT2: 1.5 } },
+  // Exit chosen after seeing 2026-12-22 results (the rule itself was fixed before): passes every guardrail except the many-combinations correction, so "experimental" at most.
+  { rule: 'D2 smooth momentum', levels: 'T', gate: 'trend', name: 'Smooth momentum, 10-day hold', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
+  { rule: 'D2 smooth momentum', levels: 'W', gate: 'trend', name: 'Smooth momentum, trailing stop', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
+  // The former live candidate. Its bar was raised to the same level: its earlier score came from prices with unadjusted splits.
+  { rule: 'C1 leader near highs', levels: 'T', gate: 'trend', name: 'Leaders near highs', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
   { rule: 'D1 results drift', levels: 'W', gate: 'breadth', name: 'Results-day breakout', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
-  { rule: 'D2 smooth momentum', levels: 'W', gate: 'trend', name: 'Smooth momentum', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
 ];
 export const FWD = { min: 20, meanR: -0.15, dd: 8 }, TOL = 0.15; // TOL: once on, a strategy is not switched off for a t-value within 0.15 of its bar (1.30 vs 1.299 is noise)
 const iso = t => new Date(t).toISOString().slice(0, 10), J = (p, d) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : d), r2 = x => +x.toFixed(2);
@@ -57,7 +59,7 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
     const fw = L.done.filter(x => x.rule === key && x.R != null), l20 = fw.slice(-20).map(x => x.R), m20 = l20.length ? l20.reduce((a, b) => a + b, 0) / l20.length : null; let eq = 0, pk = 0, dd = 0; for (const x of fw) { eq += x.R; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq); }
     const fails = laneFails(c, s.bar, was), live = []; if (fw.length >= FWD.min && m20 < FWD.meanR) live.push(`last 20 paper trades average ${m20.toFixed(2)}R`); if (dd >= FWD.dd) live.push(`paper drawdown ${dd.toFixed(1)}R`);
     const base = sameDay ? (p?.base ?? { pass: 0, fail: 0 }) : { pass: p?.pass ?? 0, fail: p?.fail ?? 0 }, bad = fails.length + live.length > 0, pass = bad ? 0 : base.pass + 1, fail = bad ? base.fail + 1 : 0;
-    const on = live.length ? false : was ? fail < 2 : pass >= 3, reasons = [...fails, ...live]; if (!on && !reasons.length) reasons.push(`passing: day ${pass} of 3 needed before it switches on`);
+    const on = live.length ? false : was ? fail < 2 : pass >= 3, reasons = [...fails, ...live]; if (!on && !reasons.length) reasons.push(`it has passed on ${pass} of the 3 trading days in a row it needs`);
     return { ...s, key, on, prevOn: was, base, pass, fail, reasons, validated: sel?.mode === 'active' && keyOf(sel.active) === key, test: c ? { n: c.n, win: c.win, meanR: c.meanR, nwT: c.nwT, pairedT2: c.pairedT2, cagr: c.cagr, maxDD: c.maxDDpct } : null, fwd: { n: fw.length, meanR: m20 == null ? null : +m20.toFixed(3), dd: +dd.toFixed(2) }, gateOn: !!D.gates[s.gate][d] }; });
   // New entries: every lane keeps logging paper trades each night its market filter is on, whether or not it is shown as active.
   for (const l of lanes) { if (!l.gateOn) continue; const [sA, tA, H, trail] = LEVELS_V2[l.levels], mine = L.open.filter(e => e.rule === l.key), held = new Set(mine.map(e => e.symbol)), sec = {}; for (const e of mine) if (e.sector) sec[e.sector] = (sec[e.sector] ?? 0) + 1; let rank = 0, n = mine.length;
@@ -66,7 +68,7 @@ if (process.argv[1]?.endsWith('swingplan.mjs')) {
       L.open.push(e); prog.set(e.id + e.rule, { open: true, waiting: true }); held.add(S.symbol); n++; if (S.sector) sec[S.sector] = (sec[S.sector] ?? 0) + 1; } }
   const act = lanes.filter(l => l.on).sort((a, b) => b.validated - a.validated || (b.test?.nwT ?? 0) - (a.test?.nwT ?? 0))[0] ?? null, lead = act ?? [...lanes].sort((a, b) => (b.test?.nwT ?? -9) - (a.test?.nwT ?? -9))[0], breadth = D.mkt.breadth50[d];
   const pub = e => ({ id: e.id, symbol: e.symbol, day: e.day, buy: e.buy, stop: e.stop, target: e.target, hold: e.hold, risk: e.risk, tDist: e.tDist, rank: e.rank, trail: e.trail ?? null, atr: e.atr ?? null, ...(prog.get(e.id + e.rule)?.stop ? { curStop: prog.get(e.id + e.rule).stop } : {}) });
-  const paper = L.open.filter(e => e.rule === lead.key).map(e => ({ ...pub(e), ...prog.get(e.id + e.rule) })), closed = L.done.filter(e => e.rule === lead.key && e.R != null).slice(-10).reverse().map(({ symbol, day, entry, exit, pct, R, status, exitedAt }) => ({ symbol, day, entry, exit, pct, R, status, exitedAt }));
+  const nameOf = new Map(lanes.map(l => [l.key, l.name])), paper = [...L.open].sort((a, b) => (b.rule === lead.key) - (a.rule === lead.key)).slice(0, 10).map(e => ({ ...pub(e), ...prog.get(e.id + e.rule), lane: nameOf.get(e.rule) ?? '' })), closed = L.done.filter(e => e.rule === lead.key && e.R != null).slice(-10).reverse().map(({ symbol, day, entry, exit, pct, R, status, exitedAt }) => ({ symbol, day, entry, exit, pct, R, status, exitedAt }));
   const plan = { v: 2, day, mode: act ? 'experimental' : 'paused', label: act?.validated ? 'passed strict tests' : 'experimental', strategy: { rule: lead.rule, levels: lead.levels, gate: lead.gate, name: lead.name }, gateOn: lead.gateOn, breadth: +breadth.toFixed(3), reasons: lead.reasons, test: lead.test, fwd: lead.fwd,
     open: act ? L.open.filter(e => e.rule === act.key && !e.shadow).map(pub) : [], paper, closed, confidence: { rule: lead.rule, rank1: recOf(lead, 1), top5: recOf(lead, 5), since: iso(D.dates[CFG.warm]) },
     lanes: lanes.map(({ key, name, on, prevOn, base, pass, fail, reasons, test, fwd, gateOn, validated }) => ({ key, name, on, prevOn, base, pass, fail, reasons, test, fwd, gateOn, validated })), renames: (stocks.renames ?? []).length, updatedAt: new Date().toISOString() };

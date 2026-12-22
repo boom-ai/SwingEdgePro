@@ -25,7 +25,7 @@ test('renamed symbols keep their history; funds are not stocks', () => {
   const T = i => i * 864e5, mk = (symbol, a, b, p, v = 1000) => ({ symbol, daily: Array.from({ length: b - a }, (_, i) => ({ t: T(a + i), ...bar(p, p, p, p, v) })) });
   const { stocks, pairs } = stitchRenames([mk('OLDCO', 0, 50, 100), mk('NEWCO', 50, 100, 101), mk('IPO', 50, 100, 250), mk('GONE', 0, 70, 40), mk('SAME', 0, 100, 10)], Array.from({ length: 100 }, (_, i) => T(i)));
   assert.deepEqual(pairs.map(p => p.slice(0, 2)), [['OLDCO', 'NEWCO']]); assert.equal(stocks.find(s => s.symbol === 'NEWCO').daily.length, 100); assert.equal(stocks.length, 4);
-  for (const s of ['GOLDBEES', 'SILVERIETF', 'LIQUIDCASE', 'GROWWSLVR', 'MON100', 'MODEFENCE', 'PVTBANKADD', 'TATAGOLD']) assert.ok(isFund(s), s);
+  for (const s of ['GOLDBEES', 'SILVERIETF', 'LIQUIDCASE', 'GROWWSLVR', 'MON100', 'MODEFENCE', 'PVTBANKADD', 'TATAGOLD', 'IT', 'SBIGOLD']) assert.ok(isFund(s), s);
   for (const s of ['GOLDIAM', 'SKYGOLD', 'SHANTIGOLD', 'MOIL', 'MOTISONS', 'MOBIKWIK', 'PRAXIS', 'SILVERTUC', 'RELIANCE', 'MOTILALOFS', 'TIMETECHNO', 'ADANIENT', 'MOSCHIP', 'MOL', 'JAYNECOIND']) assert.ok(!isFund(s), s);
 });
 test('delisting haircut, notional cap and daily mark-to-market', () => {

@@ -62,6 +62,6 @@ if (!/app\.css/.test(html)) {
 writeFileSync(join(distDir, 'index.html'), html);
 console.log('[build] dist/ written: index.html, app.js, app.css');
 
-// Bundle the offline market data (snapshot, pretrained brain, 5y history) into the app.
+// Bundle the offline market data (260-day snapshot, pretrained brain) into the app. The 5-year history is used only by the nightly job, so it stays out of the APK.
 // Download-only files (snapshot.json.gz, meta.json) are not bundled: a .gz next to its .json collides in Android's asset packager.
-if (existsSync(join(root, 'data'))) { cpSync(join(root, 'data'), join(distDir, 'data'), { recursive: true, filter: (src) => !/snapshot\.json\.gz$|meta\.json$/.test(src) }); console.log('[build] bundled data/'); }
+if (existsSync(join(root, 'data'))) { cpSync(join(root, 'data'), join(distDir, 'data'), { recursive: true, filter: (src) => !/snapshot\.json\.gz$|meta\.json$|history\.json\.gz$/.test(src) }); console.log('[build] bundled data/'); }

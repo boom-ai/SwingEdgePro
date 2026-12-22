@@ -26,6 +26,7 @@ export async function notify(title, body) {
 export function alertFor(e) {
   const pct = e.buy ? ((e.price - e.buy) / e.buy) * 100 : 0, kind = e.kind === 'INTRADAY' ? 'Intraday' : e.kind === 'FNO' ? 'Option' : 'Swing';
   const sign = pct >= 0 ? '+' : '';
+  if (e.type === 'STOP' && pct > 0) return [`${e.symbol} hit trailing stop`, `${kind} · ₹${e.price.toFixed(2)} (bought ₹${e.buy.toFixed(2)}, ${sign}${pct.toFixed(1)}%). Profit locked, exit now.`];
   return e.type === 'TARGET'
     ? [`${e.symbol} hit target`, `${kind} · ₹${e.price.toFixed(2)} (bought ₹${e.buy.toFixed(2)}, ${sign}${pct.toFixed(1)}%). Book profit.`]
     : [`${e.symbol} hit stop loss`, `${kind} · ₹${e.price.toFixed(2)} (bought ₹${e.buy.toFixed(2)}, ${sign}${pct.toFixed(1)}%). Exit now.`];

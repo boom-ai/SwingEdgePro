@@ -15,21 +15,20 @@ export function openSettings() {
   const saved = getCreds(), wrap = el('div', 'sheet-wrap'), sheet = el('div', 'sheet');
   const close = () => wrap.remove();
   wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
-  sheet.append(el('h3', null, 'Connect mStock'));
-  const info = el('p', 'hint', saved ? `Connected${saved.savedAt ? ' · token saved ' + new Date(saved.savedAt).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : ''}. Tokens expire daily; with auto-login on, a new one is fetched automatically.`
-    : 'Paste your API key and today\'s access token. They are stored only on this phone.');
-  const field = (label, ph, val, area) => { const w = el('label', 'fld'); w.append(el('span', null, label)); const i = el(area ? 'textarea' : 'input'); if (!area) i.type = 'text'; else i.rows = 3; i.placeholder = ph; i.value = val || ''; i.autocomplete = 'off'; i.autocapitalize = 'none'; i.spellcheck = false; w.append(i); sheet.append(w); return i; };
+  const hd = el('div', 'lh'), x = el('button', 'conn', 'Close'); x.type = 'button'; x.onclick = close; hd.append(el('h3', null, 'Connect and settings'), x); sheet.append(hd);
+  const info = el('p', 'hint', saved ? `Connected${saved.savedAt ? ' · token saved ' + new Date(saved.savedAt).toLocaleString('en-IN', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }) : ''}. mStock sign-ins last one day; auto-login renews them for you.`
+    : 'Sign in to mStock for live prices. Everything you enter stays on this phone.');
+  let into = sheet; const fold = (title, open) => { const d = el('details', 'fold'), i = el('div', 'in'); d.open = !!open; d.append(el('summary', null, title), i); return [d, i]; };
+  const field = (label, ph, val, area) => { const w = el('label', 'fld'); w.append(el('span', null, label)); const i = el(area ? 'textarea' : 'input'); if (!area) i.type = 'text'; else i.rows = 3; i.placeholder = ph; i.value = val || ''; i.autocomplete = 'off'; i.autocapitalize = 'none'; i.spellcheck = false; w.append(i); into.append(w); return i; };
   sheet.append(info);
-  // This phone's public IP right now: mStock may refuse requests from IPs not whitelisted on the API key.
-  const ipLine = el('p', 'hint', 'Your current IP: checking…'); sheet.append(ipLine);
-  fetch('https://api.ipify.org?format=json', { cache: 'no-store' }).then((r) => r.json()).then((j) => { ipLine.textContent = `Your current IP: ${j.ip}. It must match an IP whitelisted on your mStock API key.`; }).catch(() => { ipLine.textContent = 'Your current IP: could not check (no internet?).'; });
   // Last price-fetch failure, word for word from mStock, so problems can be diagnosed.
-  try { const fe = JSON.parse(localStorage.getItem('sep.feedError')); if (fe?.msg && Date.now() - fe.t < 6 * 3600e3) sheet.append(el('p', 'err', `Last price fetch failed at ${new Date(fe.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}: ${/failed to fetch|network/i.test(fe.msg) ? 'could not reach mStock (internet dropped or slow). It retries automatically.' : fe.msg}`)); } catch {}
-  const key = field('API key', 'Paste API key', saved?.apiKey);
+  try { const fe = JSON.parse(localStorage.getItem('sep.feedError')); if (fe?.msg && Date.now() - fe.t < 6 * 3600e3) into.append(el('p', 'err', `Last price fetch failed at ${new Date(fe.t).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}: ${/failed to fetch|network/i.test(fe.msg) ? 'could not reach mStock (internet dropped or slow). It retries automatically.' : fe.msg}`)); } catch {}
+  const autoBox = el('div', 'auto'); sheet.append(autoBox);
+  const [manual, manIn] = fold('API key and manual sign-in', !saved); sheet.append(manual); into = manIn;
+  const key = field('API key', 'Paste API key', saved?.apiKey); key.type = 'password';
   const status = el('p', 'err');
   const store = (apiKey, accessToken) => { try { localStorage.setItem(KEY, JSON.stringify({ apiKey, accessToken, savedAt: Date.now() })); } catch { status.textContent = 'Could not save on this device.'; return false; } return true; };
   // Auto-login (recommended): stored encrypted, fetches a fresh token every morning without any input.
-  const autoBox = el('div', 'auto'); sheet.append(autoBox);
   if (autoSupported()) getAuto().then((a) => {
     autoBox.append(el('h4', null, 'Auto-login (no daily sign-in)'));
     if (a) {
@@ -48,9 +47,9 @@ export function openSettings() {
       const off = el('button', 'btn danger', 'Turn off auto-login'); off.style.width = '100%'; off.style.flex = 'none';
       off.onclick = async () => { await clearAuto(); location.reload(); }; autoBox.append(off); return;
     }
-    autoBox.append(el('p', 'hint', 'Needs TOTP enabled on mStock. Enter the TOTP setup key (the text under the QR code, or the otpauth:// link). Saved encrypted on this phone only.'));
-    const ac = field('Client ID', 'mStock login ID', ''), ap = field('Password', 'mStock password', ''), as = field('TOTP setup key', 'e.g. JBSWY3DPEHPK3PXP', '');
-    ap.type = 'password'; autoBox.append(ac.parentElement, ap.parentElement, as.parentElement);
+    autoBox.append(el('p', 'hint', 'Needs TOTP enabled on mStock. Also needs your API key, entered under "API key and manual sign-in" below. Enter the TOTP setup key (the text under the QR code, or the otpauth:// link). Saved encrypted on this phone only.'));
+    const ac = field('Client ID', 'mStock login ID', ''), ap = field('Password', 'mStock password', ''), as = field('TOTP setup key', 'Text under the QR code', '');
+    ap.type = as.type = 'password'; autoBox.append(ac.parentElement, ap.parentElement, as.parentElement);
     const msg = el('p', 'err'), on = el('button', 'btn primary', 'Turn on auto-login'); on.style.width = '100%'; on.style.flex = 'none';
     on.onclick = async () => {
       msg.className = 'err'; msg.textContent = ''; on.disabled = true; on.textContent = 'Checking with mStock…';
@@ -63,7 +62,7 @@ export function openSettings() {
     autoBox.append(msg, on);
   });
   // Option 1: sign in. TOTP accounts: client ID + password + TOTP. SMS-OTP accounts: "Send OTP", then enter the SMS code. Password is used once, never stored.
-  sheet.append(el('h4', null, autoSupported() ? 'Or sign in just for today' : 'Sign in to get today\'s token'));
+  into.append(el('h4', null, autoSupported() ? 'Or sign in just for today' : 'Sign in to get today\'s token'));
   const cid = field('Client ID', 'mStock login ID', ''), pw = field('Password', 'mStock password', ''), tp = field('Code', 'TOTP from authenticator, or SMS OTP', '');
   pw.type = 'password'; pw.autocomplete = 'off'; tp.inputMode = 'numeric';
   let otpSent = false;
@@ -85,38 +84,40 @@ export function openSettings() {
     try { await startLogin({ clientId: cid.value, password: pw.value }); otpSent = true; tp.value = ''; tp.placeholder = 'OTP from SMS'; go.textContent = 'Verify OTP & connect'; status.className = 'ok'; status.textContent = 'Password accepted. Enter the OTP sent to your registered mobile, then tap Verify.'; }
     catch (e) { status.textContent = e.message; } finally { busy(sms, false, 'Send SMS OTP again'); }
   };
-  sheet.append(status, go, sms);
+  into.append(status, go, sms);
   // Option 2: paste a token obtained elsewhere.
-  sheet.append(el('h4', null, 'Or paste a token you already have'));
-  const tok = field('Access token', 'Paste access token', saved?.accessToken, true);
+  into.append(el('h4', null, 'Or paste a token you already have'));
+  const tok = field('Access token', saved?.accessToken ? 'One is saved. Paste to replace it' : 'Paste access token', ''); tok.type = 'password';
   const err = status;
-  const row = el('div', 'btns'), save = el('button', 'btn', 'Save pasted token'), cancel = el('button', 'btn', 'Cancel');
+  const row = el('div', 'btns'), save = el('button', 'btn', 'Save pasted token');
   save.onclick = () => {
     const apiKey = clean(key.value), accessToken = clean(tok.value);
     if (apiKey.length < 6 || accessToken.length < 10) { err.textContent = 'Enter both the API key and the access token.'; return; }
     if (store(apiKey, accessToken)) location.reload();
   };
-  cancel.onclick = close; row.append(save, cancel);
+  row.append(save);
   if (saved) { const del = el('button', 'btn danger', 'Disconnect'); del.onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }; row.append(del); }
-  sheet.append(row);
+  into.append(row); into = sheet;
   // Strategy lab: test the intraday strategy on ~1 year of real 15-minute history, using the saved mStock login.
-  sheet.append(el('h4', null, 'Strategy lab'));
-  sheet.append(el('p', 'hint', 'Tests the intraday strategy on about 1 year of real 15-minute prices for the 100 most liquid stocks. Takes ~20–30 minutes; keep the app open and the screen on. It resumes if interrupted.'));
-  const labOut = el('div'), labMsg = el('p', 'hint'), labBtn = el('button', 'btn primary', localStorage.getItem('sep.labResult') ? 'Re-run intraday test (uses saved data, ~1 min)' : 'Run intraday test'); labBtn.style.width = '100%'; labBtn.style.flex = 'none';
+  sheet.append(el('h4', null, 'Intraday strategy lab'));
+  sheet.append(el('p', 'hint', 'Replays the intraday picks on a year of real 15-minute prices for 100 liquid stocks. The first run downloads data for 20 to 30 minutes with the app open; it resumes if interrupted.'));
+  const labOut = el('div'), labMsg = el('p', 'hint'), labBtn = el('button', 'btn', localStorage.getItem('sep.labResult') ? 'Run again (about 1 minute)' : 'Run the test'); labBtn.style.width = '100%'; labBtn.style.flex = 'none';
   const showLab = (r) => { labOut.textContent = ''; if (!r) return;
-    labOut.append(el('p', 'hint', `Tested ${r.days} trading days (${r.from} → ${r.to}), ${r.symbols} stocks.`));
-    for (const [k, v] of Object.entries(r.results).sort((a, b) => b[1].tStat - a[1].tStat)) labOut.append(el('p', 'hint', `${k}: ${v.trades} trades · ${v.meanR >= 0 ? '+' : ''}${v.meanR}R avg · win ${Math.round(v.win * 100)}% · t ${v.tStat} · halves ${v.firstHalf} / ${v.secondHalf}`));
-    labOut.append(el('p', r.verdict.startsWith('No ') ? 'err' : 'err ok', r.verdict)); };
+    const d = (t) => new Date(t + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    labOut.append(el('p', r.recommended ? 'err ok' : 'err', r.recommended ? `${r.recommended.rule}, ${r.recommended.levelsName}: passed. The app now uses it, on paper first.` : 'Nothing passed. Every setting lost money after costs, or was too close to luck, so intraday and options stay paused.'));
+    const t = el('table', 'lab'), h = el('tr'); for (const c of ['Setting', 'Won', 'Avg R']) h.append(el('th', null, c)); t.append(h);
+    for (const [k, v] of Object.entries(r.results).sort((a, b) => b[1].meanR - a[1].meanR)) { const [rule, lv] = k.split(' | '), tr = el('tr'), n = el('td', null, rule === 'random' ? 'Random stocks' : rule === 'app picks' ? 'App picks' : 'Opening range'); n.append(el('small', null, `${lv ?? ''} · ${v.trades} trades`)); tr.append(n, el('td', null, Math.round(v.win * 100) + '%'), el('td', v.meanR >= 0 ? 'g' : 'r', (v.meanR >= 0 ? '+' : '−') + Math.abs(v.meanR).toFixed(3))); t.append(tr); }
+    labOut.append(t, el('p', 'hint', `${r.days} trading days, ${d(r.from)} to ${d(r.to)}. Avg R is the average result per trade as a share of the amount risked, after costs.`)); };
   try { showLab(JSON.parse(localStorage.getItem('sep.labResult'))); } catch {}
   labBtn.onclick = async () => { labBtn.disabled = true; labMsg.textContent = 'Starting…';
     try { const r = await runIntradayLab({ creds: getCreds(), onProgress: (m) => { labMsg.textContent = m; } }); labMsg.textContent = 'Done.'; showLab(r); }
     catch (e) { labMsg.textContent = 'Stopped: ' + (e?.message || e) + ' (tap again to resume)'; } finally { labBtn.disabled = false; } };
-  const unp = el('label', 'fld'), cb = el('input'); cb.type = 'checkbox'; try { cb.checked = JSON.parse(localStorage.getItem('sep.showUnproven')) === true; } catch {}
-  cb.onchange = () => { try { localStorage.setItem('sep.showUnproven', JSON.stringify(cb.checked)); } catch {} };
-  unp.style.display = 'flex'; unp.style.gap = '10px'; unp.style.alignItems = 'center'; unp.append(cb, el('span', null, 'Show unproven intraday & F&O picks anyway (paper only). Reopen the app tomorrow for it to apply.'));
+  const unp = el('label', 'chk'), cb = el('input'); cb.type = 'checkbox'; try { cb.checked = JSON.parse(localStorage.getItem('sep.showUnproven')) === true; } catch {}
+  cb.onchange = () => { try { localStorage.setItem('sep.showUnproven', JSON.stringify(cb.checked)); const L = JSON.parse(localStorage.getItem('sep.locks') || '{}'); delete L.INTRADAY; delete L.FNO; localStorage.setItem('sep.locks', JSON.stringify(L)); } catch {} location.reload(); }; // applies at once
+  unp.append(cb, el('span', null, 'Show the unproven intraday and option picks anyway. They lost money in the test, so follow them on paper only.'));
   sheet.append(labBtn, labMsg, labOut, unp);
   // Cloud sync: learning + history are kept in the GitHub repo and restored automatically on any new install.
-  sheet.append(el('h4', null, 'Cloud sync (automatic)'));
+  sheet.append(el('h4', null, 'Cloud backup'));
   const cbox = el('div'); sheet.append(cbox);
   const fmt = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   getToken().then((tok) => {
@@ -137,5 +138,6 @@ export function openSettings() {
       try { await upload({ force: true, token: t }); await setToken(t); location.reload(); } catch (e) { m.textContent = e.message; } finally { on.disabled = false; on.textContent = 'Turn on cloud sync'; } };
     cbox.append(m, on);
   });
+  document.documentElement.style.overflow = 'hidden'; new MutationObserver((_, o) => { if (!wrap.isConnected) { document.documentElement.style.overflow = ''; o.disconnect(); } }).observe(document.body, { childList: true });
   wrap.append(sheet); document.body.append(wrap);
 }
