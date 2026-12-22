@@ -15,13 +15,13 @@
   "it has passed on 1 of the 3 trading days in a row it needs"
  ],
  "test": {
-  "n": 375,
-  "win": 0.49333333333333335,
-  "meanR": 0.17839338796204016,
-  "nwT": 2.270676753934697,
-  "pairedT2": 3.7133009264304833,
-  "cagr": 0.15294459272389394,
-  "maxDD": 0.13893007056390472
+  "n": 374,
+  "win": 0.48663101604278075,
+  "meanR": 0.15313395357523757,
+  "nwT": 2.051879607498511,
+  "pairedT2": 1.9841196272574229,
+  "cagr": 0.13103137487757222,
+  "maxDD": 0.13893007056390438
  },
  "fwd": {
   "n": 0,
@@ -137,9 +137,9 @@
   "rule": "D2 smooth momentum",
   "rank1": {
    "n": 137,
-   "win": 0.511,
-   "meanR": 0.168,
-   "avgPct": 1.21,
+   "win": 0.504,
+   "meanR": 0.162,
+   "avgPct": 1.17,
    "worstPct": -14.4,
    "p05Pct": -11.2,
    "bigLosses": []
@@ -147,8 +147,8 @@
   "top5": {
    "n": 605,
    "win": 0.478,
-   "meanR": 0.166,
-   "avgPct": 1.29,
+   "meanR": 0.169,
+   "avgPct": 1.28,
    "worstPct": -15.1,
    "p05Pct": -11.2,
    "bigLosses": []
@@ -171,13 +171,13 @@
     "it has passed on 1 of the 3 trading days in a row it needs"
    ],
    "test": {
-    "n": 375,
-    "win": 0.49333333333333335,
-    "meanR": 0.17839338796204016,
-    "nwT": 2.270676753934697,
-    "pairedT2": 3.7133009264304833,
-    "cagr": 0.15294459272389394,
-    "maxDD": 0.13893007056390472
+    "n": 374,
+    "win": 0.48663101604278075,
+    "meanR": 0.15313395357523757,
+    "nwT": 2.051879607498511,
+    "pairedT2": 1.9841196272574229,
+    "cagr": 0.13103137487757222,
+    "maxDD": 0.13893007056390438
    },
    "fwd": {
     "n": 0,
@@ -199,16 +199,17 @@
    "pass": 0,
    "fail": 1,
    "reasons": [
-    "evidence score 1.82, needs 2"
+    "evidence score 1.68, needs 2",
+    "edge over random uptrend stocks 0.96, needs 1.5"
    ],
    "test": {
-    "n": 185,
-    "win": 0.4648648648648649,
-    "meanR": 0.21681742918160915,
-    "nwT": 1.8218964967485476,
-    "pairedT2": 2.211879507208663,
-    "cagr": 0.08666118765912034,
-    "maxDD": 0.16251733105071164
+    "n": 188,
+    "win": 0.4521276595744681,
+    "meanR": 0.2074733897041764,
+    "nwT": 1.684944154815604,
+    "pairedT2": 0.9568169673526262,
+    "cagr": 0.08103244007523536,
+    "maxDD": 0.16854266849642863
    },
    "fwd": {
     "n": 0,
@@ -230,17 +231,17 @@
    "pass": 0,
    "fail": 1,
    "reasons": [
-    "average 0.07R per trade, needs 0.08R",
-    "evidence score 0.71, needs 2"
+    "evidence score 0.87, needs 2",
+    "edge over random uptrend stocks 0.92, needs 1.5"
    ],
    "test": {
-    "n": 399,
-    "win": 0.45614035087719296,
-    "meanR": 0.06818442507078713,
-    "nwT": 0.714698321918108,
-    "pairedT2": 1.9533290152796845,
-    "cagr": 0.04905167981480041,
-    "maxDD": 0.22517119527939589
+    "n": 398,
+    "win": 0.45979899497487436,
+    "meanR": 0.08083623180777945,
+    "nwT": 0.8714303226290406,
+    "pairedT2": 0.9179040104669577,
+    "cagr": 0.06062343919050717,
+    "maxDD": 0.23311395130170975
    },
    "fwd": {
     "n": 2,
@@ -262,19 +263,19 @@
    "pass": 0,
    "fail": 1,
    "reasons": [
-    "average 0.03R per trade, needs 0.08R",
-    "evidence score 0.27, needs 2",
-    "edge over random uptrend stocks 0.98, needs 1.5",
+    "average 0.04R per trade, needs 0.08R",
+    "evidence score 0.44, needs 2",
+    "edge over random uptrend stocks 0.69, needs 1.5",
     "not profitable in both halves of the test"
    ],
    "test": {
-    "n": 166,
-    "win": 0.42771084337349397,
-    "meanR": 0.028617471077383893,
-    "nwT": 0.2661859517815249,
-    "pairedT2": 0.9780972439537174,
-    "cagr": 0.006921670839157512,
-    "maxDD": 0.16261690981167243
+    "n": 165,
+    "win": 0.4303030303030303,
+    "meanR": 0.04240029792820553,
+    "nwT": 0.4375843296977063,
+    "pairedT2": 0.6876473637507591,
+    "cagr": 0.013416185913848189,
+    "maxDD": 0.14080424241934364
    },
    "fwd": {
     "n": 0,
@@ -285,6 +286,6 @@
    "validated": false
   }
  ],
- "renames": 197,
- "updatedAt": "2026-12-22T03:43:54.019Z"
+ "renames": 261,
+ "updatedAt": "2026-12-22T03:53:28.598Z"
 }
