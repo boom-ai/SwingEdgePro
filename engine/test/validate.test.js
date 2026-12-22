@@ -1,6 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { adjustSplits, slipPerSide, roundTripCost, tradeFromSignal, runPortfolio, chooseStrategy, applyHysteresis, guardrails, CFG } from '../backtest.js';
-import { stitchRenames, isFund } from '../corpactions.js';
+import { stitchRenames, isFund, parseAction, actionMap, joinRenames } from '../corpactions.js';
 import { seriesFeatures } from '../features2.js';
 import { neweyWestSE, spaPValue, stationaryBootstrap, mulberry32, std } from '../stats.js';
 
@@ -109,4 +109,13 @@ test('buildSignals can include the newest date for live use (backtests stop one 
   const stocks = makeUniverse(80, 4, 700, { bias: 1 }).map(s => ({ ...s, daily: s.daily.map((b, i) => ({ ...b, t: Date.UTC(2023, 0, 1) + i * 864e5, d: null })) }));
   const D = prepare(stocks), a = buildSignals(D), b = buildSignals(D, { includeLast: true }), last = D.N - 1;
   assert.equal(a['momentum 6-1'][last], undefined); assert.ok(Array.isArray(b['momentum 6-1'][last]));
+});
+
+test('official NSE actions: text parsed, small bonuses applied, genuine crashes kept, renames joined', () => {
+  assert.equal(parseAction(' Bonus 1:4'), 1.25); assert.equal(parseAction('Face Value Split (Sub-Division) - From Rs 10/- Per Share To Re 1/- Per Share'), 10); assert.equal(parseAction('Bonus 1:1 / Face Value Split (Sub-Division) - From Rs 10 Per Share To Rs 5 Per Share'), 4);
+  assert.equal(parseAction('Demerger'), null); assert.equal(parseAction('Scheme Of Arrangement - Bonus Ncrps 4:1'), undefined);
+  const mk = o => Array.from({ length: 30 }, (_, i) => ({ t: Date.UTC(2025, 6, 1) + i * 864e5, ...bar(...(i < 15 ? [100, 101, 99, 100] : [o, o + 1, o - 1, o]), i === 15 ? 9000 : 1000) }));
+  const ca = actionMap([['CONCOR', '16-Jul-2025', ' Bonus 1:4']]).get('CONCOR'); let a = mk(82); assert.equal(adjustSplits(a, ca).length, 1); assert.equal(a[0].c, 80);
+  a = mk(80.5); assert.equal(adjustSplits(a, []).length, 0, 'Adani Green 21 Nov 2024: a real crash, not a 1:4 bonus');
+  const T = i => Date.UTC(2025, 9, 1) + i * 864e5, r = joinRenames([{ symbol: 'TATAMOTORS', daily: [{ t: T(0) }, { t: T(22) }] }, { symbol: 'TMPV', daily: [{ t: T(23) }] }], [['TATAMOTORS', 'TMPV', '24-OCT-2025']]); assert.equal(r.stocks.length, 1); assert.equal(r.stocks[0].daily.length, 3);
 });

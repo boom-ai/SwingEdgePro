@@ -4,7 +4,7 @@
 // A strategy that passes the strict selector (tools/validate.mjs, state/v2/strategy.json) outranks all lanes.
 // Trades use the validator's semantics: signal at close, entry at next open, skip if it gaps > 0.5 risk above the signal close or below the stop, stop first on ties.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
-import { storeToStocksFull } from './lib.mjs'; import { prepare, buildSignals, roundTripCost, CFG, tradeFromSignal } from '../engine/backtest.js'; import { LEVELS_V2 } from '../engine/strategies.js';
+import { storeToStocksFull, loadRef } from './lib.mjs'; import { prepare, buildSignals, roundTripCost, CFG, tradeFromSignal } from '../engine/backtest.js'; import { LEVELS_V2 } from '../engine/strategies.js';
 export const LANES = [
   // Exit chosen after seeing 2026-12-22 results (the rule itself was fixed before): passes every guardrail except the many-combinations correction, so "experimental" at most.
   { rule: 'D2 smooth momentum', levels: 'T', gate: 'trend', name: 'Smooth momentum, 10-day hold', bar: { meanR: 0.08, nwT: 2.0, pairedT2: 1.5, halves: true } },
@@ -42,7 +42,7 @@ export function laneFails(c, bar, on) {
 }
 
 if (process.argv[1]?.endsWith('swingplan.mjs')) {
-  const store = JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))), stocks = storeToStocksFull(store), by = new Map(stocks.map(s => [s.symbol, s])); for (const [a, b] of stocks.renames ?? []) if (!by.has(a)) by.set(a, by.get(b));
+  const store = JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))), stocks = storeToStocksFull(store, loadRef()), by = new Map(stocks.map(s => [s.symbol, s])); for (const [a, b] of stocks.renames ?? []) if (!by.has(a)) by.set(a, by.get(b));
   const D = prepare(stocks), cands = buildSignals(D, { includeLast: true }), d = D.N - 1, day = iso(D.dates[d]), V = J('state/v2/validation.json', null), sel = J('state/v2/strategy.json', null);
   // Track record over the history for the #1 pick of the day and for the top 5, same simulator as the validator. A stock counts once per trade: it is not
   // re-counted on the following days while that trade would still be open (the old record did, which inflated the sample).

@@ -29,6 +29,14 @@ jobs:
       - name: Ingest NSE history (incremental)
         continue-on-error: true
         run: node tools/ingest.mjs
+      - name: Restore NSE reference data
+        uses: actions/cache@v4
+        with: { path: data/ref.json.gz, key: "ref-${{ github.run_id }}", restore-keys: ref- }
+      - name: Update NSE reference data (corporate actions, renames, ETFs) and rebuild the snapshot
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node tools/refdata.mjs && node tools/snapshot.mjs
       - name: mStock history probe (uses repo secrets; writes findings only)
         continue-on-error: true
         timeout-minutes: 10

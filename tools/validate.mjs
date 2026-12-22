@@ -4,13 +4,13 @@
 // Env: STATE_DIR (default ./state), SPA_REPS (default 1000), NEST_REPS (default 500).
 // Writes state/validation.json (full report) and state/strategy.json (decision incl. nightly hysteresis).
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { fileURLToPath } from 'node:url'; import { dirname, join, resolve } from 'node:path';
-import { storeToStocksFull } from './lib.mjs';
+import { storeToStocksFull, loadRef } from './lib.mjs';
 import { prepare, buildSignals, runAll, summarizeAll, nestedSelector, windowBlocks, guardrails, chooseStrategy, applyHysteresis, keyOf, CFG } from '../engine/backtest.js';
 import { normGate } from '../engine/strategies.js';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..'), stateDir = process.env.STATE_DIR ? resolve(process.env.STATE_DIR) : join(root, 'state'), t0 = Date.now();
 const log = m => console.log(`[${((Date.now() - t0) / 1000).toFixed(0).padStart(4)}s] ${m}`);
 const gz = join(root, 'data/history.json.gz');
-const stocks = process.env.SNAP ? JSON.parse(readFileSync(process.env.SNAP, 'utf8')).stocks : existsSync(gz) ? storeToStocksFull(JSON.parse(gunzipSync(readFileSync(gz)))) : null;
+const stocks = process.env.SNAP ? JSON.parse(readFileSync(process.env.SNAP, 'utf8')).stocks : existsSync(gz) ? storeToStocksFull(JSON.parse(gunzipSync(readFileSync(gz))), loadRef(join(root, 'data/ref.json.gz'))) : null;
 if (!stocks) { console.error('no data: need data/history.json.gz or SNAP=path'); process.exit(1); }
 log(`loaded ${stocks.length} symbols`);
 const D = prepare(stocks, { log });

@@ -1,6 +1,6 @@
 // Incremental NSE history: fetches only missing sessions into data/history.json.gz, then writes data/snapshot.json (last 260 bars).
 // Written from the documented sec_bhavdata_full format; NOT yet run against live NSE (blocked from the authoring sandbox).
-import { parseBhav } from '../engine/bhav.js'; import { storeToStocks, rowOf } from './lib.mjs';
+import { parseBhav } from '../engine/bhav.js'; import { rowOf } from './lib.mjs'; import { writeSnapshot } from './snapshot.mjs';
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { gzipSync, gunzipSync } from 'node:zlib';
 const DAYS = +process.env.DAYS || 1250, H = 'data/history.json.gz', iso = d => d.toISOString().slice(0, 10), fmt = d => iso(d).split('-').reverse().join('');
 mkdirSync('data', { recursive: true });
@@ -27,8 +27,6 @@ try {
     for (const line of rows.slice(1)) { const c = line.split(','); if (c[si] && c[ii]) m[c[si].trim()] = c[ii].trim(); } if (Object.keys(m).length > 300) store.sectors = m; }
 } catch { /* keep previous map */ }
 writeFileSync(H, gzipSync(JSON.stringify(store)));
-const snap = storeToStocks(store, { tail: 260 }), latest = keep.at(-1), body = JSON.stringify({ asOf: Date.now(), latest, stocks: snap });
-writeFileSync('data/snapshot.json', body); writeFileSync('data/snapshot.json.gz', gzipSync(body, { level: 9 }));
-writeFileSync('data/meta.json', JSON.stringify({ asOf: Date.now(), latest, symbols: snap.length })); // tiny file the app checks before downloading the big one
-mkdirSync('state', { recursive: true }); writeFileSync('state/ingest.json', JSON.stringify({ at: new Date().toISOString(), sessions: keep.length, latest, fetched: ok, failed: fail, pendingRecent: pending, symbols: snap.length, sectors: Object.keys(store.sectors ?? {}).length }));
-console.log(`history: ${keep.length} sessions (latest ${latest}) | snapshot: ${snap.length} symbols | fetched ${ok}, failed ${fail}, not yet published ${pending}`);
+const latest = keep.at(-1), snap = writeSnapshot(store, latest);
+mkdirSync('state', { recursive: true }); writeFileSync('state/ingest.json', JSON.stringify({ at: new Date().toISOString(), sessions: keep.length, latest, fetched: ok, failed: fail, pendingRecent: pending, symbols: snap, sectors: Object.keys(store.sectors ?? {}).length }));
+console.log(`history: ${keep.length} sessions (latest ${latest}) | snapshot: ${snap} symbols | fetched ${ok}, failed ${fail}, not yet published ${pending}`);

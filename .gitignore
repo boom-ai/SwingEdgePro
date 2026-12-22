@@ -12,3 +12,5 @@ android/app/*.keystore
 data/phone.json
 data/snapshot.json.gz
 data/meta.json
+data/ref.json.gz
+data/ref_report.json

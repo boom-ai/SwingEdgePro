@@ -2,9 +2,9 @@
 // Needs only the history store (no live feed, no credentials). State is small JSON committed under state/.
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { Brain, PRIORS } from '../engine/learner.js'; import { FACTOR_NAMES } from '../engine/factors.js'; import { bootstrapSwing } from '../engine/bootstrap.js';
-import { buildCandidates, marketBreadth } from '../engine/candidates.js'; import { select, regime } from '../engine/selector.js'; import { resolveEntry } from '../engine/ledger.js'; import { storeToStocks } from './lib.mjs'; import { DEFAULT_STRATEGY } from '../engine/strategies.js';
+import { buildCandidates, marketBreadth } from '../engine/candidates.js'; import { select, regime } from '../engine/selector.js'; import { resolveEntry } from '../engine/ledger.js'; import { storeToStocks, loadRef } from './lib.mjs'; import { DEFAULT_STRATEGY } from '../engine/strategies.js';
 const J = p => JSON.parse(readFileSync(p, 'utf8')), strategy = existsSync('state/strategy.json') ? JSON.parse(readFileSync('state/strategy.json', 'utf8')).active : DEFAULT_STRATEGY, iso = t => new Date(t).toISOString().slice(0, 10);
-const stocks = storeToStocks(JSON.parse(gunzipSync(readFileSync('data/history.json.gz')))); const by = new Map(stocks.map(s => [s.symbol, s]));
+const stocks = storeToStocks(JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))), { ref: loadRef() }); const by = new Map(stocks.map(s => [s.symbol, s]));
 mkdirSync('state', { recursive: true }); mkdirSync('data', { recursive: true });
 let saved = existsSync('state/brain.json') ? J('state/brain.json') : null, trained = saved?.trainedOn ?? null;
 const brain = new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: saved?.SWING });
