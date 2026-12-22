@@ -1,6 +1,6 @@
 // P/L maths shared by the History and P/L tabs. Quantity = floor(amount per trade / buy); closed trades are net of estimated charges.
 import { COST } from '../engine/risk.js';
-export const CLOSED = new Set(['WON', 'LOST', 'EXPIRED']);
+export const CLOSED = new Set(['WON', 'LOST', 'EXPIRED', 'TRAIL']);
 export const qtyFor = (buy, amt, lot) => (lot ? Math.max(1, Math.floor(amt / (buy * lot))) * lot : Math.max(1, Math.floor(amt / buy))); // options trade in whole lots
 export function tradePnl(t, amt) {
   const q = qtyFor(t.buy, amt, t.lot);

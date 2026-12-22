@@ -7,8 +7,11 @@ import { makeUniverse, rng } from './sim.js';
 import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
-export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
-export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6) return 'CLOSED'; return min < 555 ? 'PRE' : min < 930 ? 'OPEN' : 'CLOSED'; }; // 09:15–15:30 IST (exchange holidays not modelled)
+export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930 || isHoliday(t)) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
+// Fixed-date NSE holidays. Moveable ones are caught on the day itself: every quote still shows the previous session's open/high/low (see looksClosed).
+export const isHoliday = t => ['01-26', '04-14', '05-01', '08-15', '10-02', '12-25'].includes(IST(t).date.slice(5));
+export function looksClosed(uni, quotes) { let n = 0, same = 0; for (const s of uni) { const q = quotes.get(s.symbol), b = s.daily.at(-1); if (!q || !b) continue; n++; if (Math.abs(q.o / b.o - 1) < 5e-4 && Math.abs(q.h / b.h - 1) < 5e-4 && Math.abs(q.l / b.l - 1) < 5e-4) same++; } return n >= 20 && same / n > 0.6; }
+export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || isHoliday(t)) return 'CLOSED'; return min < 555 ? 'PRE' : min < 930 ? 'OPEN' : 'CLOSED'; }; // 09:15–15:30 IST
 const memStore = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
 const lsStore = () => ({ get: k => { try { return JSON.parse(localStorage.getItem('sep.' + k)); } catch { return undefined; } }, set: (k, v) => { try { localStorage.setItem('sep.' + k, JSON.stringify(v)); } catch {} } });
 
@@ -40,9 +43,13 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   // Swing in live mode follows ONLY the nightly plan (tools/swingplan.mjs). No plan yet, or paused -> no new swing picks.
   async function lockSwingPlan(t) {
     await syncBrain(); const day = IST(t).date, plan = store.get('swingPlan');
+    for (const e of plan?.open ?? []) { // a trailing strategy raises its stop every night; never lowered
+      const h = picks.find(q => q.id === e.id && q.status === 'OPEN' && q.plan); if (h && e.curStop > h.stop && h.rebased) h.stop = tick(e.curStop, 'floor');
+    }
     if (plan?.mode === 'experimental') for (const e of plan.open ?? []) {
+      if (Date.parse(day) - Date.parse(e.day) > 5 * 864e5) continue; // issued days ago while the app was closed: too late to enter at a fair price
       if (picks.some(q => q.symbol === e.symbol && q.status === 'OPEN') || history.some(h => h.id === e.id)) continue;
-      picks.push({ symbol: e.symbol, name: e.symbol, kind: 'SWING', buy: e.buy, stop: e.stop, target: e.target, hold: e.hold, risk: e.risk, tDist: e.tDist, rank: e.rank, plan: true, x: {}, id: e.id, status: 'OPEN', openedAt: t, day: e.day });
+      picks.push({ symbol: e.symbol, name: e.symbol, kind: 'SWING', buy: e.buy, stop: e.stop, target: e.target, hold: e.hold, risk: e.risk, tDist: e.tDist, rank: e.rank, trail: e.trail, atr: e.atr, refClose: e.buy, plan: true, x: {}, id: e.id, status: 'OPEN', openedAt: t, day: e.day });
     }
     locks.SWING = day; persist();
   }
@@ -55,6 +62,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       if (!feed?.ohlc) return;
       const short = uni.filter(s => (s.turnover ?? 0) >= LIMITS.INTRADAY.minTurnover && s.daily.at(-1).c >= 20).sort((a, b) => b.turnover - a.turnover).slice(0, 200).map(s => s.symbol);
       try { quotes = await feed.ohlc(short); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return;
+      if (looksClosed(uni, quotes)) { store.set('holiday', day); locks.INTRADAY = locks.FNO = day; persist(); return; } // exchange holiday: quotes are yesterday's
       for (const [sym, q] of quotes) book.set(sym, q.c, t);
     }
     const cands = buildCandidates(uni, kind, { mkt, synth: demo ? rand : null, quotes }), dts = kind === 'INTRADAY' && !demo ? dayTradeStatus('INTRADAY') : null;
@@ -89,7 +97,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (!demo && !feed?.ohlc) return;
     let ch; try { ch = await getChains(t); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!ch?.size) return;
     const fnoUni = uni.filter(s => ch.has(s.symbol)); let quotes = null;
-    if (!demo) { try { quotes = await feed.ohlc(fnoUni.map(s => s.symbol)); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return; for (const [s, q] of quotes) book.set(s, q.c, t); }
+    if (!demo) { try { quotes = await feed.ohlc(fnoUni.map(s => s.symbol)); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } if (!quotes.size) return; if (looksClosed(fnoUni, quotes)) { store.set('holiday', day); locks.INTRADAY = locks.FNO = day; persist(); return; } for (const [s, q] of quotes) book.set(s, q.c, t); }
     const cands = buildCandidates(fnoUni, 'INTRADAY', { mkt, synth: demo ? rand : null, quotes }).filter(c => c.coverage >= 0.35 && c.price >= 50 && c.atrPct >= 0.008 && c.atrPct <= 0.06);
     const scored = [];
     for (const c of cands) {
@@ -122,20 +130,26 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     p.status = st; p.exit = exit; p.exitedAt = t;
     if (R != null) { p.R = R; if (learn) brains[p.brainKey || p.kind]?.observe(p.x, R); }
     history.push({ id: p.id, symbol: p.symbol, name: p.name, lot: p.lot, side: p.side, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t, openedAt: p.openedAt, token: p.token, underlying: p.underlying });
-    if (st === 'WON' || st === 'LOST') for (const cb of evSubs) { try { cb({ type: st === 'WON' ? 'TARGET' : 'STOP', symbol: p.name || p.symbol, kind: p.kind, price: exit, buy: p.buy }); } catch { /* listener errors never break the engine */ } }
+    if (st === 'WON' || st === 'LOST' || st === 'TRAIL') for (const cb of evSubs) { try { cb({ type: st === 'WON' ? 'TARGET' : 'STOP', symbol: p.name || p.symbol, kind: p.kind, price: exit, buy: p.buy }); } catch { /* listener errors never break the engine */ } }
   }
   // Swing picks are multi-day: replay them against the nightly daily bars so hits that happened while the app was closed are still recorded (stop wins a same-day tie).
   function catchUp() {
     if (demo || !uni) return; const t = now(); let changed = false; const by = new Map(uni.map(s => [s.symbol, s]));
     for (const p of picks) {
       if (p.status !== 'OPEN' || p.kind !== 'SWING') continue; const bars = by.get(p.symbol)?.daily; if (!bars) continue;
+      // The daily history is split-adjusted. If the stock split after the pick was issued, move the pick onto the new price scale (else a 1:2 split reads as a stop hit).
+      const t0 = Date.parse(p.day + 'T00:00:00Z'), sb = bars.find(b => b.t === t0), f = sb && p.refClose > 0 ? sb.c / p.refClose : 1;
+      if (Math.abs(f - 1) > 0.15) { for (const k of ['buy', 'stop', 'stop0', 'target', 'risk', 'atr', 'refClose']) if (p[k] != null) p[k] = +(p[k] * f).toFixed(2); changed = true; }
+      p.splitWait = false;
+      // Never seen live since it was issued: it was still enterable at the next open, so use that bar's open as the entry, with the same skip rules as the backtest.
+      if (p.plan && !p.rebased) { const b0 = bars.find(b => b.t > t0); if (!b0) continue; const rk = p.buy - p.stop, rw = p.target == null ? null : p.target - p.buy;
+        if (b0.o > p.buy + 0.5 * rk || b0.o < p.stop) { close(p, 'SKIPPED', null, null, t, false); changed = true; continue; }
+        p.buy = tick(b0.o); p.stop = p.stop0 = tick(b0.o - rk, 'floor'); p.target = rw == null ? null : tick(b0.o + rw, 'floor'); p.rebased = true; changed = true; }
       const r = resolveEntry(bars, p, p.hold ?? swingDays, { filled: true }); if (r.status === 'OPEN') continue;
       close(p, r.status, r.exit, r.R, r.exitedAt ?? t); changed = true;
     }
     if (changed) { picks = picks.filter(p => p.status === 'OPEN'); persist(); emit(t, true); }
   }
-  // Day trades the app did not watch until 15:15: fetch that day's 15-minute candles and replay them with the same rules
-  // (stop first on a same-candle tie, target, else exit at the 15:15 candle's open). Falls back to 'Not tracked' if history is unavailable.
   // Day trades the app did not watch until 15:15 are replayed from mStock's 15-minute candles with the same rules
   // (stop first on a same-candle tie, then target, else exit at the 15:15 candle's open).
   // A failed replay (expired token at app start, no internet, slow scrip master) is NOT final: the trade shows
@@ -205,13 +219,14 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       if (p.kind === 'SWING' && !demo && !p.rebased && (p.plan ? date > p.day : p.day === date)) {
         const rk = p.buy - p.stop, rw = p.target == null ? null : p.target - p.buy;
         if (p.plan ? (px > p.buy + 0.5 * rk || px < p.stop) : Math.abs(px / p.buy - 1) > 0.05) { close(p, 'SKIPPED', null, null, t, false); changed = true; continue; }
-        p.buy = tick(px); p.stop = tick(px - rk, 'floor'); p.target = rw == null ? null : tick(px + rw, 'floor'); p.rebased = true; p.enteredDay = date; changed = true;
+        p.buy = tick(px); p.stop = p.stop0 = tick(px - rk, 'floor'); p.target = rw == null ? null : tick(px + rw, 'floor'); p.rebased = true; p.enteredDay = date; changed = true;
       }
+      if (p.kind === 'SWING' && !demo && (p.splitWait || (p.lastPx > 0 && IST(p.lastT).date !== date && px < p.lastPx * 0.78))) { p.splitWait = true; continue; } // overnight drop beyond the 20% band = split/bonus: wait for tonight's adjusted data
       p.lastPx = px; p.lastT = t;
-      const risk = p.buy - p.stop;
+      const risk = p.buy - (p.stop0 ?? p.stop);
       if (p.kind === 'SWING' && p.plan && !p.rebased) continue; // not entered yet: entry is the first live price of the next session
       if (px >= (p.target ?? Infinity)) { close(p, 'WON', p.target, netR(p.kind, p.buy, risk, (p.target - p.buy) / risk), t); changed = true; }
-      else if (px <= p.stop) { close(p, 'LOST', px, netR(p.kind, p.buy, risk, (px - p.buy) / risk), t); changed = true; }
+      else if (px <= p.stop) { close(p, px > p.buy ? 'TRAIL' : 'LOST', px, netR(p.kind, p.buy, risk, (px - p.buy) / risk), t); changed = true; }
     }
     if (changed) { for (const k of Object.keys(brains)) { brains[k].tryPromote(t); brains[k].maybeRollback(t); } picks = picks.filter(p => p.status === 'OPEN'); persist(); }
   }
@@ -222,6 +237,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
       if (!demo && now() - lastSync > 15 * 60e3) { lastSync = now(); try { await syncBrain(); } catch { /* offline: try again later */ }
         const plan = store.get('swingPlan'); if (plan?.day && plan.day !== store.get('swingPlanApplied') && swingSource === 'plan') { await lockSwingPlan(now()); store.set('swingPlanApplied', plan.day); } }
       const t = now(), sess = sessionOf(t), { min, date } = IST(t);
+      if (!demo && picks.some(p => p.kind === 'SWING' && p.status === 'OPEN') && (uniDay !== date || !uni) && t - (tryAt.UNI ?? 0) > 5 * 60e3) { tryAt.UNI = t; try { await loadUniverse(); } catch { /* offline: retried in 5 min */ } } // time exits and missed stops need the daily bars even while intraday is paused
       const due = (k, ok) => ok && locks[k] !== date && t - (tryAt[k] ?? 0) > 30000;   // throttle retries when data/feed is unavailable
       for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630], ['FNO', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
         if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await (k === 'FNO' ? lockFno(t) : lock(k, t)); } catch { /* surfaces as no picks; retried after 30s */ } }
@@ -240,18 +256,19 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const rec = plan?.confidence?.rank1;
     if (plan?.mode === 'experimental' && rec?.n >= 100) { const p = open.filter(p => p.kind === 'SWING' && p.plan).sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99))[0];
       if (p) { out.pick = { symbol: p.symbol, kind: 'SWING', source: '5-year backtest of the #1 pick each day', n: rec.n, win: rec.win, avgPct: rec.avgPct, worstPct: rec.worstPct, p05Pct: rec.p05Pct }; return out; } }
-    out.why.push(plan?.mode === 'experimental' ? 'Swing: no #1 pick today' : `Swing: paused${plan?.reasons?.length ? ' (' + plan.reasons[0] + ')' : ''}`);
+    out.why.push(plan?.mode === 'experimental' ? 'Swing: no #1 pick today' : `Swing is paused, so it has no pick`);
     const live = history.filter(h => h.kind === 'INTRADAY' && h.R != null), n = live.length, win = n ? live.filter(h => h.R > 0).length / n : 0, mean = n ? live.reduce((a, h) => a + h.R, 0) / n : 0;
     if (n >= 30 && mean > 0) { const p = open.filter(p => p.kind === 'INTRADAY').sort((a, b) => (b.p ?? 0) - (a.p ?? 0))[0];
       if (p) { const pct = live.map(h => (h.exit - h.buy) / h.buy * 100); out.pick = { symbol: p.symbol, kind: 'INTRADAY', source: 'your live intraday results', n, win: +win.toFixed(3), avgPct: +(pct.reduce((a, b) => a + b, 0) / n).toFixed(2), worstPct: +Math.min(...pct).toFixed(1) }; return out; } }
-    out.why.push(n >= 30 ? `Intraday: ${n} live trades, average ${mean.toFixed(2)}R (not positive)` : `Intraday: ${n} of 30 live trades needed before it can qualify`);
+    out.why.push(n >= 30 ? `Intraday: your ${n} finished trades lose money on average (${mean.toFixed(2)}R)` : `Intraday: ${n} of 30 finished trades needed first`);
     return out;
   }
+  const planState = () => { const p = store.get('swingPlan'); if (!p?.mode) return null; const { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence } = p; return { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence }; };
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: (({ mode, reasons, gateOn, breadth, label, confidence } = {}) => (mode ? { mode, reasons, gateOn, breadth, label, confidence } : null))(store.get('swingPlan') ?? undefined),
-      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, session: sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
-      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= 915), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
+    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(),
+      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
+      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= 915), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {

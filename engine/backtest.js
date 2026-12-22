@@ -2,31 +2,11 @@
 // Timing: signals use features at the close of day d; entry at the OPEN of day d+1; exits from bar d+1 onward. Nothing about the future gates a sample.
 import { seriesFeatures, marketSeries, percentRanks, topIndustries } from './features2.js';
 import { RULES2, RULE_NAMES, LEVELS_V2, GATES, gateOn, normGate } from './strategies.js';
+import { adjustSplits, isFund } from './corpactions.js';
 import { neweyWestSE, spaPValue, mulberry32, mean } from './stats.js';
 
 export const CFG = { maxPos: 5, maxNotional: 0.20, sectorCap: 2, riskPerTrade: 0.01, baseCost: 0.0025, warm: 252, topK: 40, gapChase: 0.5, nwLag: 10, purge: 10, blocks: 8, testDays: 1008 };
-const SPLITS = [1.25, 4 / 3, 1.5, 2, 2.5, 3, 4, 5, 10, 20];
-
-// ---------- corporate actions ----------
-// A bar whose prevClose/open AND prevClose/close both sit within 3% of a common split ratio, with |log(c/prevClose)|>0.18, is a split/bonus: earlier o,h,l,c are divided by the ratio, earlier v multiplied.
-// Needs volume confirmation (>=1.8x avg20) and is not fooled by a 20% lower circuit. Genuine gaps (incl. future ones) are left alone. Mutates bars; returns [{i, ratio}].
-export function adjustSplits(bars) {
-  const found = []; for (let i = 1; i < bars.length; i++) {
-    const p = bars[i - 1].c, o = bars[i].o, c = bars[i].c; if (!(p > 0 && o > 0 && c > 0) || Math.abs(Math.log(c / p)) <= 0.18) continue;
-    const r1 = p / o, r2 = p / c; const R = SPLITS.find(r => Math.abs(r1 / r - 1) <= 0.03 && Math.abs(r2 / r - 1) <= 0.03); if (!R) continue;
-    // Volume confirmation: a real split/bonus day trades >= 1.8x its prior-20-bar average volume (a lower-circuit lock does not).
-    let sv = 0, m = 0; for (let j = Math.max(0, i - 20); j < i; j++) { sv += bars[j].v; m++; } if (!(m && bars[i].v >= 1.8 * sv / m)) continue;
-    // 4:5 bonus (1.25) vs a 20% lower-circuit lock (c/prevC ~ 0.80 with o ~ c): never adjust a circuit.
-    if (R === 1.25 && Math.abs(c / p - 0.8) < 0.01 && Math.abs(o / c - 1) < 0.01) continue;
-    found.push({ i, ratio: R });
-  }
-  if (!found.length) return found;
-  let k = found.length - 1, f = 1; for (let i = bars.length - 1; i >= 0; i--) {
-    if (k >= 0 && found[k].i === i + 1) { f *= found[k].ratio; k--; }
-    if (f !== 1) { const b = bars[i]; b.o /= f; b.h /= f; b.l /= f; b.c /= f; b.v *= f; }
-  }
-  return found;
-}
+export { adjustSplits };
 
 // ---------- costs ----------
 export const slipPerSide = turn => turn < 20e7 ? 0.0015 : turn < 100e7 ? 0.0007 : 0.0003;
@@ -35,14 +15,14 @@ export const roundTripCost = (turn, mult = 1) => mult * (CFG.baseCost + 2 * slip
 // ---------- one trade ----------
 // pos = signal bar index in S.bars. Returns {trade} or {skip:'noNext'|'gapChase'|'gapDown'|'badRisk'}.
 export const DELIST_HAIRCUT = 0.8;
-export function tradeFromSignal(S, pos, [s, t, H], N) {
+export function tradeFromSignal(S, pos, [s, t, H, trail], N) { // trail: optional ATR multiple; the stop then follows the highest close (known at that close, active from the next bar)
   const bars = S.bars, nb = bars[pos + 1], atr = S.f.atr14[pos], cl = bars[pos].c;
   if (!nb || S.di[pos + 1] !== S.di[pos] + 1) return { skip: 'noNext' };
   const risk = s * atr; if (!(risk > 0)) return { skip: 'badRisk' };
   const entry = nb.o, stop0 = cl - risk;
   if (entry > cl + CFG.gapChase * risk) return { skip: 'gapChase' };
   if (entry < stop0) return { skip: 'gapDown' };
-  const stop = entry - risk, target = t == null ? Infinity : entry + Math.max(t * atr, 1.8 * risk);
+  let stop = entry - risk, hiC = entry; const target = t == null ? Infinity : entry + Math.max(t * atr, 1.8 * risk);
   let xp = NaN, xj = -1;
   for (let j = pos + 1; j <= pos + H; j++) {
     const b = bars[j]; if (!b) { xj = j - 1; xp = bars[xj].c; if (N != null && S.di[xj] < N - 5) xp *= DELIST_HAIRCUT; break; } // bars ran out before a stock-level exit: delisted/suspended -> -20% haircut (not applied when the data simply ends)
@@ -50,6 +30,7 @@ export function tradeFromSignal(S, pos, [s, t, H], N) {
     if (b.l <= stop) { xp = stop; xj = j; break; }
     if (b.h >= target) { xp = target; xj = j; break; }
     if (j === pos + H) { xp = b.c; xj = j; }
+    if (trail && b.c > hiC) { hiC = b.c; stop = Math.max(stop, hiC - trail * atr); }
   }
   const gross = (xp - entry) / risk, costR = roundTripCost(S.f.turnover20[pos]) * entry / risk;
   const costF = roundTripCost(S.f.turnover20[pos]), w = Math.min(CFG.riskPerTrade * entry / risk, CFG.maxNotional); // notional cap: <=20% of equity per position
@@ -57,14 +38,15 @@ export function tradeFromSignal(S, pos, [s, t, H], N) {
 }
 
 // ---------- data prep ----------
-const FKEYS = ['atr14', 'atrRatio', 'ema20', 'ema50', 'ema200', 'sma50', 'sma200', 'nh', 'mom61', 'mom31', 'r5', 'r20', 'vol60', 'hi20prev', 'volRatio', 'dz', 'turnover20'];
+const FKEYS = ['atr14', 'atrRatio', 'ema20', 'ema50', 'ema200', 'sma50', 'sma200', 'nh', 'mom61', 'mom31', 'r5', 'r20', 'vol60', 'hi20prev', 'volRatio', 'dz', 'turnover20', 'dayRet', 'gapUp', 'clv', 'smooth'];
 export function prepare(stocks, { log = () => {}, warm = CFG.warm, seed = 11 } = {}) {
   const dates = [...new Set(stocks.flatMap(s => s.daily.map(b => b.t)))].sort((a, b) => a - b), N = dates.length, ix = new Map(dates.map((t, i) => [t, i]));
   let nSplit = 0; const S = [], splitCounts = {};
   for (const st of stocks) {
+    if (isFund(st.symbol)) continue; // ETFs are not swing stocks
     const bars = st.daily.map(b => ({ o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, d: b.d ?? null })).filter(b => b.c > 0 && b.o > 0 && b.h > 0 && b.l > 0);
     const keep = st.daily.filter(b => b.c > 0 && b.o > 0 && b.h > 0 && b.l > 0); if (bars.length < 60) continue;
-    for (const x of adjustSplits(bars)) { nSplit++; splitCounts[x.ratio.toFixed(2)] = (splitCounts[x.ratio.toFixed(2)] ?? 0) + 1; }
+    for (const x of [...(st.splits ?? []), ...adjustSplits(bars)]) { nSplit++; splitCounts[x.ratio.toFixed(2)] = (splitCounts[x.ratio.toFixed(2)] ?? 0) + 1; }
     const di = new Int32Array(bars.length); for (let i = 0; i < bars.length; i++) di[i] = ix.get(keep[i].t);
     const sec = st.sector && st.sector !== 'NA' ? st.sector : null;
     S.push({ symbol: st.symbol, sector: sec, bars, di, f: seriesFeatures(bars) });
@@ -105,7 +87,7 @@ export function buildSignals(D, { warm = CFG.warm, K = CFG.topK, log = () => {},
 // cands: per-date list [[k,pos,score]] (sorted by preference). opts: {levels:[s,t,H], gate, a, b}. Signals on days a..b-1 (b exclusive).
 // Constraints: <=5 concurrent, no symbol twice, cooldown H days after exit, sector cap 2 (unknown sector uncapped).
 export function runPortfolio(D, cands, { levels, gate = 'none', a, b }) {
-  const { N, S } = D, H = levels[2], held = [], lastExit = new Map(), trades = [], skips = { gapChase: 0, gapDown: 0, noNext: 0, blocked: 0 }, g = D.gates[gate];
+  const { N, S } = D, H = levels[2], cool = Math.min(H, 10), held = [], lastExit = new Map(), trades = [], skips = { gapChase: 0, gapDown: 0, noNext: 0, blocked: 0 }, g = D.gates[gate];
   b = Math.min(b ?? N - 1, N - 1);
   for (let d = a; d < b; d++) {
     const list = cands[d]; if (!list || !list.length || !g[d]) continue; const e = d + 1;
@@ -114,7 +96,7 @@ export function runPortfolio(D, cands, { levels, gate = 'none', a, b }) {
     for (const [k, pos] of list) {
       if (held.length >= CFG.maxPos) break;
       const sec = S[k].sector, le = lastExit.get(k);
-      if (le !== undefined && e <= le + H) { skips.blocked++; continue; }
+      if (le !== undefined && e <= le + cool) { skips.blocked++; continue; }
       if (held.some(h => h.k === k)) { skips.blocked++; continue; }
       if (sec && held.filter(h => h.sector === sec).length >= CFG.sectorCap) { skips.blocked++; continue; }
       const r = tradeFromSignal(S[k], pos, levels, N); if (!r.trade) { skips[r.skip] = (skips[r.skip] ?? 0) + 1; continue; }

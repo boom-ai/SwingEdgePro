@@ -24,11 +24,17 @@ export const RULES2 = {
   'industry momentum': f => f.indTop && f.pct61 >= 0.7 ? f.mom61 : null,
   'pullback in leaders': (f, ctx) => f.c > f.sma200 && f.pct61 >= 0.7 && f.r5 <= ctx.leaderR5q20 && f.volRatio < 1 ? -f.r5 : null,
   'C1 leader near highs': f => f.nh >= 0.95 && f.pct61 >= 0.8 && (!ok(f.dz) || f.dz > 0) ? f.nh + f.pct61 : null,
+  // --- added 2026-12-22, written down BEFORE being run on repaired data ---
+  // D1 results drift: big gap-and-hold on heavy volume in an uptrend (post-earnings drift; the best-documented multi-day anomaly). Price/volume proxy, as filing dates are not in the data.
+  'D1 results drift': f => f.gapUp >= 0.03 && f.dayRet >= 0.05 && f.dayRet < 0.18 && f.clv >= 0.6 && f.volRatio >= 3 && f.c > f.sma200 ? f.dayRet / (f.atr14 / f.c) : null,
+  // D2 smooth momentum: strong 6-1 momentum earned through many small up days, near highs, ranked by return per unit of risk.
+  'D2 smooth momentum': f => f.pct61 >= 0.8 && f.nh >= 0.9 && f.smooth >= 0.05 && f.vol60 > 0 && f.c > f.sma50 ? f.mom61 / f.vol60 * (1 + f.smooth) : null,
   'C3 squeeze breakout': f => f.nh >= 0.90 && f.atrRatio < 0.7 && f.c > f.hi20prev && f.volRatio > 1.5 ? f.volRatio : null,
 };
 export const RULE_NAMES = Object.keys(RULES2);
 // Levels incl. 'T': time exit only (after 10 sessions) with a 2 ATR protective stop. Target ATR null = no target.
-export const LEVELS_V2 = { ...LEVELS, T: [2, null, 10] };
+// 'T6': same with a 6-session exit. 'W': wide 3 ATR stop trailed from the highest close, up to 30 sessions (let winners run, fewer round trips).
+export const LEVELS_V2 = { ...LEVELS, T: [2, null, 10], T6: [2, null, 6], W: [3, null, 30, 3] };
 // Market gates evaluated at the signal close. m = {idx, sma200, breadth50, ew24m, ew21d}.
 export const GATES = ['none', 'breadth', 'trend'];
 export function gateOn(gate, m) {

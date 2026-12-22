@@ -1,5 +1,6 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { adjustSplits, slipPerSide, roundTripCost, tradeFromSignal, runPortfolio, chooseStrategy, applyHysteresis, guardrails, CFG } from '../backtest.js';
+import { stitchRenames, isFund } from '../corpactions.js';
 import { seriesFeatures } from '../features2.js';
 import { neweyWestSE, spaPValue, stationaryBootstrap, mulberry32, std } from '../stats.js';
 
@@ -7,21 +8,25 @@ const gauss = rnd => Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math
 const bar = (o, h, l, c, v = 1000) => ({ o, h, l, c, v });
 const flat = (n, p = 100, v = 1000) => Array.from({ length: n }, () => bar(p, p, p, p, v));
 
-test('split adjustment: 1:2 split adjusted, genuine -30% crash is not', () => {
-  const a = flat(20); for (let i = 10; i < 20; i++) a[i] = bar(50, 50, 50, 50, 2000);
-  assert.equal(adjustSplits(a).length, 1); assert.equal(a[0].c, 50); assert.equal(a[9].o, 50); assert.equal(a[0].v, 2000); assert.equal(a[15].c, 50);
-  const b = flat(20); for (let i = 10; i < 20; i++) b[i] = bar(70, 70, 70, 70, i === 10 ? 3000 : 1000);
-  assert.equal(adjustSplits(b).length, 0); assert.equal(b[0].c, 100); assert.equal(b[0].v, 1000);
-  const c = flat(20); c[19] = bar(60, 60, 60, 60, 5000); assert.equal(adjustSplits(c).length, 0); assert.equal(c[18].c, 100); // a future real gap is never dropped or adjusted
-  const d = flat(30); for (let i = 10; i < 20; i++) d[i] = bar(50, 50, 50, 50, i === 10 ? 3000 : 1000); for (let i = 20; i < 30; i++) d[i] = bar(10, 10, 10, 10, i === 20 ? 9000 : 1000); // 1:2 then 1:5
-  assert.equal(adjustSplits(d).length, 2); assert.ok(Math.abs(d[0].c - 10) < 1e-9 && Math.abs(d[15].c - 10) < 1e-9);
+test('corporate actions: splits, demergers and consolidations are repaired; circuit moves and suspensions are not', () => {
+  const step = (o, c = o, v = 1000, n = 20, i0 = 10) => { const a = flat(n); for (let i = i0; i < n; i++) a[i] = bar(i === i0 ? o : c, Math.max(o, c), Math.min(o, c), c, v); return a; };
+  let a = step(50.2, 52.4); assert.equal(adjustSplits(a)[0].ratio, 2); assert.equal(a[0].c, 50); assert.equal(a[0].v, 2000); // real case TECHM 2026-11-30: normal volume, +5% on the day
+  a = step(37.4, 35.1); assert.equal(adjustSplits(a)[0].ratio, 2.5);
+  a = step(13.4, 13.6); assert.equal(adjustSplits(a)[0].ratio, 8, '7.5x is within 8% of 8');
+  a = step(55.5); const r = adjustSplits(a)[0]; assert.equal(r.kind, 'demerger'); assert.ok(Math.abs(a[9].c - 55.5) < 1e-9, 'gap neutralised');
+  a = step(81, 80); assert.equal(adjustSplits(a).length, 0, '-20% circuit kept as a real loss');
+  a = step(80, 80, 5000); assert.equal(adjustSplits(a).length, 0, 'lower-circuit lock kept');
+  a = step(1000); assert.equal(adjustSplits(a)[0].kind, 'consolidation'); assert.equal(a[0].c, 1000);
+  a = step(60); a.forEach((b, i) => { b.t = (i < 10 ? i : i + 60) * 864e5; }); assert.equal(adjustSplits(a).length, 1); // 1.667 = clean ratio
+  a = step(55); a.forEach((b, i) => { b.t = (i < 10 ? i : i + 60) * 864e5; }); assert.equal(adjustSplits(a).length, 0, 'long suspension, no clean ratio: real loss');
+  a = flat(30); for (let i = 10; i < 20; i++) a[i] = bar(50, 50, 50, 50); for (let i = 20; i < 30; i++) a[i] = bar(10, 10, 10, 10); adjustSplits(a); assert.ok(Math.abs(a[0].c - 10) < 1e-9 && Math.abs(a[15].c - 10) < 1e-9);
 });
-
-test('20% lower-circuit day is not a 4:5 bonus; split without volume confirmation is not adjusted', () => {
-  const a = flat(30); for (let i = 15; i < 30; i++) a[i] = bar(80, 80, 80, 80, 5000); // locked at -20%, heavy volume
-  assert.equal(adjustSplits(a).length, 0); assert.equal(a[0].c, 100);
-  const b = flat(30); for (let i = 15; i < 30; i++) b[i] = bar(50, 50, 50, 50, 1000); // halves on normal volume
-  assert.equal(adjustSplits(b).length, 0);
+test('renamed symbols keep their history; funds are not stocks', () => {
+  const T = i => i * 864e5, mk = (symbol, a, b, p, v = 1000) => ({ symbol, daily: Array.from({ length: b - a }, (_, i) => ({ t: T(a + i), ...bar(p, p, p, p, v) })) });
+  const { stocks, pairs } = stitchRenames([mk('OLDCO', 0, 50, 100), mk('NEWCO', 50, 100, 101), mk('IPO', 50, 100, 250), mk('GONE', 0, 70, 40), mk('SAME', 0, 100, 10)], Array.from({ length: 100 }, (_, i) => T(i)));
+  assert.deepEqual(pairs.map(p => p.slice(0, 2)), [['OLDCO', 'NEWCO']]); assert.equal(stocks.find(s => s.symbol === 'NEWCO').daily.length, 100); assert.equal(stocks.length, 4);
+  for (const s of ['GOLDBEES', 'SILVERIETF', 'LIQUIDCASE', 'GROWWSLVR', 'MON100', 'MODEFENCE', 'PVTBANKADD', 'TATAGOLD']) assert.ok(isFund(s), s);
+  for (const s of ['GOLDIAM', 'SKYGOLD', 'SHANTIGOLD', 'MOIL', 'MOTISONS', 'MOBIKWIK', 'PRAXIS', 'SILVERTUC', 'RELIANCE', 'MOTILALOFS', 'TIMETECHNO', 'ADANIENT', 'MOSCHIP', 'MOL', 'JAYNECOIND']) assert.ok(!isFund(s), s);
 });
 test('delisting haircut, notional cap and daily mark-to-market', () => {
   const sig = bar(100, 101, 99, 100), S = mkS([sig, bar(100, 100.5, 99.5, 100), bar(100, 100.5, 99.5, 100)], 2);

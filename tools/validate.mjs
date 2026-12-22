@@ -26,16 +26,17 @@ const nested = nestedSelector(D, cands, runs, A, blocks, { log, spaReps: +proces
 // Decision (+ nightly hysteresis) from the full window.
 const sPath = join(stateDir, 'strategy.json'), prev = existsSync(sPath) ? JSON.parse(readFileSync(sPath, 'utf8')) : null;
 const incumbent = prev?.active ? { ...prev.active, gate: normGate(prev.active.gate) } : null;
+const dataDay = iso(D.N - 1); if (prev?.dataDay === dataDay && prev.pendingKey) prev.streak = Math.max(0, (prev.streak ?? 1) - 1); // code pushes re-run the same data day: not an extra night
 const decision = chooseStrategy(results, prev?.mode === 'paused' ? null : incumbent), now = new Date().toISOString(), hyst = applyHysteresis(decision, prev?.mode === 'paused' ? { ...prev, active: null } : prev, now);
 const clean = r => Object.fromEntries(Object.entries(r).filter(([k]) => !k.startsWith('_')));
 const rows = results.map(r => ({ ...clean(r), guard: guardrails(r) })).sort((a, b) => b.score - a.score);
 const top10 = rows.slice(0, 10).map(r => ({ rule: r.rule, levels: r.levels, gate: r.gate, score: +r.score.toFixed(4), eligible: r.guard.eligible, values: r.guard.values, pass: r.guard.pass }));
 mkdirSync(stateDir, { recursive: true });
-const report = { generatedAt: now, seconds: Math.round((Date.now() - t0) / 1000), symbols: D.S.length, splitAdjustmentsByRatio: D.splitCounts, sessions: D.N, from: iso(0), to: iso(D.N - 1), window: { from: iso(A), blocks: blocks.map(([a, b]) => [iso(a), iso(b - 1)]) }, spaP, decision, hysteresis: hyst,
+const report = { generatedAt: now, seconds: Math.round((Date.now() - t0) / 1000), symbols: D.S.length, renamesStitched: stocks.renames?.length ?? 0, splitAdjustmentsByRatio: D.splitCounts, sessions: D.N, from: iso(0), to: iso(D.N - 1), window: { from: iso(A), blocks: blocks.map(([a, b]) => [iso(a), iso(b - 1)]) }, spaP, decision, hysteresis: hyst,
   eligibleCount: rows.filter(r => r.guard.eligible).length, combos: rows, nested: { ...clean(nested), picks: nested.picks, window: nested.window.map(iso) },
   baselines: [...runs].filter(([k]) => k.startsWith('baseline')).map(([k, r]) => { const [, levels, gate] = k.split('|'); const n = r.trades.filter(t => t.x >= A); return { levels, gate, n: n.length, meanR: n.length ? n.reduce((s, t) => s + t.R, 0) / n.length : 0 }; }) };
 writeFileSync(join(stateDir, 'validation.json'), JSON.stringify(report, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? null : v));
-const strategy = { updatedAt: now, mode: hyst.mode, active: hyst.active, reason: hyst.reason, pendingKey: hyst.pendingKey, pendingSince: hyst.pendingSince, streak: hyst.streak, lastChangeAt: hyst.lastChangeAt, spaP, guardrails: top10, changes: hyst.changes };
+const strategy = { updatedAt: now, dataDay, mode: hyst.mode, active: hyst.active, reason: hyst.reason, pendingKey: hyst.pendingKey, pendingSince: hyst.pendingSince, streak: hyst.streak, lastChangeAt: hyst.lastChangeAt, spaP, guardrails: top10, changes: hyst.changes };
 writeFileSync(sPath, JSON.stringify(strategy, (k, v) => typeof v === 'number' && !Number.isFinite(v) ? null : v, 1));
 const f = (x, d = 2) => Number.isFinite(x) ? x.toFixed(d) : 'na';
 console.log(`strategy: ${hyst.mode} ${hyst.active ? keyOf(hyst.active) : ''} (${hyst.reason}); ${report.eligibleCount}/${results.length} combos eligible; SPA p=${f(spaP, 3)}`);

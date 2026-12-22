@@ -6,7 +6,7 @@ function rollMax(a, w) { const n = a.length, o = F32(n), dq = new Int32Array(n);
 export function seriesFeatures(bars) {
   const n = bars.length, c = new Float64Array(n), h = new Float64Array(n), v = new Float64Array(n), d = new Float64Array(n), tr = new Float64Array(n);
   for (let i = 0; i < n; i++) { const b = bars[i]; c[i] = b.c; h[i] = b.h; v[i] = b.v; d[i] = b.d == null || !Number.isFinite(b.d) ? NaN : b.d; tr[i] = i === 0 ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - bars[i - 1].c), Math.abs(b.l - bars[i - 1].c)); }
-  const f = { atr14: new Float64Array(n).fill(NaN), atrRatio: F32(n), ema20: F32(n), ema50: F32(n), ema200: F32(n), sma50: F32(n), sma200: F32(n), nh: F32(n), mom61: F32(n), mom31: F32(n), r5: F32(n), r20: F32(n), vol60: F32(n), hi20prev: F32(n), volRatio: F32(n), dz: F32(n), turnover20: new Float64Array(n).fill(NaN), liq: new Uint8Array(n) };
+  const f = { atr14: new Float64Array(n).fill(NaN), atrRatio: F32(n), ema20: F32(n), ema50: F32(n), ema200: F32(n), sma50: F32(n), sma200: F32(n), nh: F32(n), mom61: F32(n), mom31: F32(n), r5: F32(n), r20: F32(n), vol60: F32(n), hi20prev: F32(n), volRatio: F32(n), dz: F32(n), turnover20: new Float64Array(n).fill(NaN), dayRet: F32(n), gapUp: F32(n), clv: F32(n), mom121: F32(n), smooth: F32(n), liq: new Uint8Array(n) };
   // Wilder ATR14 (seeded with the mean of the first 14 true ranges) and SMA-of-TR 5/20 for the squeeze ratio.
   let a = 0, s5 = 0, s20 = 0; for (let i = 0; i < n; i++) {
     if (i < 14) { a += tr[i]; if (i === 13) { a /= 14; f.atr14[i] = a; } } else { a = (a * 13 + tr[i]) / 14; f.atr14[i] = a; }
@@ -26,6 +26,9 @@ export function seriesFeatures(bars) {
     if (i >= 5 && d[i - 5] === d[i - 5]) { n5--; s5d -= d[i - 5]; }
     if (i >= 60 && d[i - 60] === d[i - 60]) { n60--; s60 -= d[i - 60]; q60 -= d[i - 60] * d[i - 60]; }
     if (i >= 59 && n5 === 5 && n60 >= 45) { const m60 = s60 / n60, sd = Math.sqrt(Math.max(0, (q60 - n60 * m60 * m60) / (n60 - 1))); if (sd > 1e-9) f.dz[i] = (s5d / 5 - m60) / sd; } } }
+  // Event-day shape (gap, day return, close location) and 12-1 momentum quality (share of up days minus down days, "frog in the pan").
+  for (let i = 0; i < n; i++) { f.clv[i] = h[i] > bars[i].l ? (c[i] - bars[i].l) / (h[i] - bars[i].l) : 0.5; if (i) { f.dayRet[i] = c[i] / c[i - 1] - 1; f.gapUp[i] = bars[i].o / c[i - 1] - 1; } if (i >= 252) f.mom121[i] = c[i - 21] / c[i - 252] - 1; }
+  { let s = 0; for (let i = 1; i < n; i++) { s += Math.sign(c[i] - c[i - 1]); if (i > 126) s -= Math.sign(c[i - 126] - c[i - 127]); if (i >= 126) f.smooth[i] = s / 126; } }
   for (let i = 0; i < n; i++) { const ap = f.atr14[i] / c[i]; f.liq[i] = c[i] >= LIQ.minPrice && f.turnover20[i] >= LIQ.minTurnover && ap >= LIQ.atrPct[0] && ap <= LIQ.atrPct[1] ? 1 : 0; }
   return f;
 }
