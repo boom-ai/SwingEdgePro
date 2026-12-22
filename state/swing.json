@@ -1,6 +1,6 @@
 {
  "v": 2,
- "day": "2026-12-21",
+ "day": "2026-12-22",
  "mode": "paused",
  "label": "experimental",
  "strategy": {
@@ -10,18 +10,18 @@
   "name": "Smooth momentum, 10-day hold"
  },
  "gateOn": false,
- "breadth": 0.47,
+ "breadth": 0.432,
  "reasons": [
-  "it has passed on 1 of the 3 trading days in a row it needs"
+  "evidence score 1.96, needs 2"
  ],
  "test": {
   "n": 374,
   "win": 0.48663101604278075,
-  "meanR": 0.15313395357523757,
-  "nwT": 2.051879607498511,
-  "pairedT2": 1.9841196272574229,
-  "cagr": 0.13103137487757222,
-  "maxDD": 0.13893007056390438
+  "meanR": 0.14732097655570667,
+  "nwT": 1.9613385114981763,
+  "pairedT2": 2.605068904601314,
+  "cagr": 0.12498094349764144,
+  "maxDD": 0.13893007056390427
  },
  "fwd": {
   "n": 0,
@@ -30,26 +30,6 @@
  },
  "open": [],
  "paper": [
-  {
-   "id": "2026-12-10:GCSL",
-   "symbol": "GCSL",
-   "day": "2026-12-10",
-   "buy": 884.2,
-   "stop": 852.57,
-   "target": null,
-   "hold": 10,
-   "risk": 31.4308,
-   "tDist": null,
-   "trail": null,
-   "atr": null,
-   "curStop": 852.57,
-   "open": true,
-   "entry": 884,
-   "last": 915.4,
-   "pct": 3.6,
-   "dayNo": 7,
-   "lane": "Leaders near highs"
-  },
   {
    "id": "2026-12-10:DIACABS",
    "symbol": "DIACABS",
@@ -65,9 +45,9 @@
    "curStop": 368.77,
    "open": true,
    "entry": 404.75,
-   "last": 418.1,
-   "pct": 3.3,
-   "dayNo": 7,
+   "last": 392.55,
+   "pct": -3,
+   "dayNo": 8,
    "lane": "Leaders near highs"
   },
   {
@@ -85,29 +65,9 @@
    "curStop": 70.48,
    "open": true,
    "entry": 74.2,
-   "last": 82.79,
-   "pct": 11.6,
-   "dayNo": 7,
-   "lane": "Leaders near highs"
-  },
-  {
-   "id": "2026-12-10:WELSPUNLIV",
-   "symbol": "WELSPUNLIV",
-   "day": "2026-12-10",
-   "buy": 290.95,
-   "stop": 267.63,
-   "target": null,
-   "hold": 10,
-   "risk": 22.3189,
-   "tDist": null,
-   "trail": null,
-   "atr": null,
-   "curStop": 267.63,
-   "open": true,
-   "entry": 289.95,
-   "last": 275.35,
-   "pct": -5,
-   "dayNo": 7,
+   "last": 78.02,
+   "pct": 5.1,
+   "dayNo": 8,
    "lane": "Leaders near highs"
   },
   {
@@ -126,9 +86,9 @@
    "curStop": 2629.38,
    "open": true,
    "entry": 2785.4,
-   "last": 2690.6,
-   "pct": -3.4,
-   "dayNo": 5,
+   "last": 2860,
+   "pct": 2.7,
+   "dayNo": 6,
    "lane": "Leaders near highs"
   }
  ],
@@ -138,22 +98,22 @@
   "rank1": {
    "n": 137,
    "win": 0.504,
-   "meanR": 0.162,
-   "avgPct": 1.17,
+   "meanR": 0.155,
+   "avgPct": 1.14,
    "worstPct": -14.4,
    "p05Pct": -11.2,
    "bigLosses": []
   },
   "top5": {
    "n": 605,
-   "win": 0.478,
-   "meanR": 0.169,
-   "avgPct": 1.28,
+   "win": 0.473,
+   "meanR": 0.163,
+   "avgPct": 1.24,
    "worstPct": -15.1,
    "p05Pct": -11.2,
    "bigLosses": []
   },
-  "since": "2022-12-15"
+  "since": "2022-12-16"
  },
  "lanes": [
   {
@@ -162,22 +122,22 @@
    "on": false,
    "prevOn": false,
    "base": {
-    "pass": 0,
+    "pass": 1,
     "fail": 0
    },
-   "pass": 1,
-   "fail": 0,
+   "pass": 0,
+   "fail": 1,
    "reasons": [
-    "it has passed on 1 of the 3 trading days in a row it needs"
+    "evidence score 1.96, needs 2"
    ],
    "test": {
     "n": 374,
     "win": 0.48663101604278075,
-    "meanR": 0.15313395357523757,
-    "nwT": 2.051879607498511,
-    "pairedT2": 1.9841196272574229,
-    "cagr": 0.13103137487757222,
-    "maxDD": 0.13893007056390438
+    "meanR": 0.14732097655570667,
+    "nwT": 1.9613385114981763,
+    "pairedT2": 2.605068904601314,
+    "cagr": 0.12498094349764144,
+    "maxDD": 0.13893007056390427
    },
    "fwd": {
     "n": 0,
@@ -194,22 +154,22 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 0
+    "fail": 1
    },
    "pass": 0,
-   "fail": 1,
+   "fail": 2,
    "reasons": [
-    "evidence score 1.68, needs 2",
-    "edge over random uptrend stocks 0.96, needs 1.5"
+    "evidence score 1.58, needs 2",
+    "edge over random uptrend stocks 1.02, needs 1.5"
    ],
    "test": {
     "n": 188,
-    "win": 0.4521276595744681,
-    "meanR": 0.2074733897041764,
-    "nwT": 1.684944154815604,
-    "pairedT2": 0.9568169673526262,
-    "cagr": 0.08103244007523536,
-    "maxDD": 0.16854266849642863
+    "win": 0.44680851063829785,
+    "meanR": 0.18520486726586347,
+    "nwT": 1.5782417812114833,
+    "pairedT2": 1.024239314117898,
+    "cagr": 0.07540495457065277,
+    "maxDD": 0.16854266849642674
    },
    "fwd": {
     "n": 0,
@@ -226,27 +186,28 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 0
+    "fail": 1
    },
    "pass": 0,
-   "fail": 1,
+   "fail": 2,
    "reasons": [
-    "evidence score 0.87, needs 2",
-    "edge over random uptrend stocks 0.92, needs 1.5"
+    "average 0.07R per trade, needs 0.08R",
+    "evidence score 0.80, needs 2",
+    "not profitable in both halves of the test"
    ],
    "test": {
     "n": 398,
-    "win": 0.45979899497487436,
-    "meanR": 0.08083623180777945,
-    "nwT": 0.8714303226290406,
-    "pairedT2": 0.9179040104669577,
-    "cagr": 0.06062343919050717,
-    "maxDD": 0.23311395130170975
+    "win": 0.4623115577889447,
+    "meanR": 0.07453309989980135,
+    "nwT": 0.7967957967799876,
+    "pairedT2": 1.510698737690716,
+    "cagr": 0.054727836070272984,
+    "maxDD": 0.23311395130170853
    },
    "fwd": {
-    "n": 2,
-    "meanR": -1.091,
-    "dd": 2.18
+    "n": 4,
+    "meanR": -1.083,
+    "dd": 4.33
    },
    "gateOn": false,
    "validated": false
@@ -258,24 +219,24 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 0
+    "fail": 1
    },
    "pass": 0,
-   "fail": 1,
+   "fail": 2,
    "reasons": [
     "average 0.04R per trade, needs 0.08R",
-    "evidence score 0.44, needs 2",
-    "edge over random uptrend stocks 0.69, needs 1.5",
+    "evidence score 0.41, needs 2",
+    "edge over random uptrend stocks 0.25, needs 1.5",
     "not profitable in both halves of the test"
    ],
    "test": {
     "n": 165,
     "win": 0.4303030303030303,
-    "meanR": 0.04240029792820553,
-    "nwT": 0.4375843296977063,
-    "pairedT2": 0.6876473637507591,
-    "cagr": 0.013416185913848189,
-    "maxDD": 0.14080424241934364
+    "meanR": 0.03944931989026993,
+    "nwT": 0.40711817222450747,
+    "pairedT2": 0.2520928472786528,
+    "cagr": 0.012220420244699381,
+    "maxDD": 0.14080424241934242
    },
    "fwd": {
     "n": 0,
@@ -287,5 +248,5 @@
   }
  ],
  "renames": 261,
- "updatedAt": "2026-12-22T09:56:31.254Z"
+ "updatedAt": "2026-12-22T11:39:39.642Z"
 }

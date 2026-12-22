@@ -1,104 +1,108 @@
 {
  "v": 1,
- "day": "2026-12-21",
+ "day": "2026-12-22",
  "on": true,
  "why": [],
  "start": "2026-12-22",
  "n": 15,
  "every": 21,
  "test": {
-  "from": "2023-01-16",
-  "cagr": 0.3656,
+  "from": "2023-01-17",
+  "cagr": 0.3547,
   "dd": 0.357,
-  "low": 0.3198,
-  "high": 0.4175,
-  "idxCagr": 0.1274,
+  "low": 0.3053,
+  "high": 0.4095,
+  "idxCagr": 0.1257,
   "idxDd": 0.1884,
-  "t": 2.18,
+  "t": 2.11,
   "beats": 1,
-  "win": 0.4873,
+  "win": 0.4882,
   "perYear": 46,
   "why": []
  },
- "waiting": true,
+ "waiting": false,
  "hold": [],
+ "sell": [],
  "buy": [
   {
    "symbol": "CUPID",
-   "last": 431.7,
+   "last": 402.9,
    "rank": 1
   },
   {
-   "symbol": "SBC",
-   "last": 82.79,
+   "symbol": "TFCILTD",
+   "last": 156.66,
    "rank": 2
   },
   {
-   "symbol": "SHREEJISPG",
-   "last": 958.75,
+   "symbol": "SBC",
+   "last": 78.02,
    "rank": 3
   },
   {
-   "symbol": "RAYMOND",
-   "last": 1089.6,
+   "symbol": "SHREEJISPG",
+   "last": 908.9,
    "rank": 4
   },
   {
-   "symbol": "TFCILTD",
-   "last": 168.06,
+   "symbol": "ATHERENERG",
+   "last": 2160,
    "rank": 5
   },
   {
-   "symbol": "ATHERENERG",
-   "last": 2205,
+   "symbol": "RAYMOND",
+   "last": 1122.6,
    "rank": 6
   },
   {
-   "symbol": "DIVISLAB",
-   "last": 12600,
+   "symbol": "LAURUSLABS",
+   "last": 2860,
    "rank": 7
   },
   {
-   "symbol": "SHILPAMED",
-   "last": 965.85,
+   "symbol": "RATNAVEER",
+   "last": 411.65,
    "rank": 8
   },
   {
-   "symbol": "LAURUSLABS",
-   "last": 2690.6,
+   "symbol": "DIVISLAB",
+   "last": 12924,
    "rank": 9
   },
   {
-   "symbol": "SANSERA",
-   "last": 5270.6,
+   "symbol": "SHILPAMED",
+   "last": 940.7,
    "rank": 10
   },
   {
-   "symbol": "RATNAVEER",
-   "last": 514.55,
+   "symbol": "ANANDRATHI",
+   "last": 2487.9,
    "rank": 11
   },
   {
-   "symbol": "CPPLUS",
-   "last": 4319.9,
+   "symbol": "PVRINOX",
+   "last": 1640.8,
    "rank": 12
   },
   {
-   "symbol": "WELCORP",
-   "last": 2362.4,
+   "symbol": "SANSERA",
+   "last": 5219.6,
    "rank": 13
   },
   {
-   "symbol": "ANANDRATHI",
-   "last": 2510,
+   "symbol": "WELSPUNLIV",
+   "last": 261.2,
    "rank": 14
   },
   {
-   "symbol": "SKYGOLD",
-   "last": 904.5,
+   "symbol": "WELCORP",
+   "last": 2294.2,
    "rank": 15
   }
  ],
- "sell": [],
- "next": 0
+ "next": 21,
+ "ret": 0,
+ "idxRet": 0,
+ "days": 0,
+ "done": []
 }
