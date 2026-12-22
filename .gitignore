@@ -14,3 +14,5 @@ data/snapshot.json.gz
 data/meta.json
 data/ref.json.gz
 data/ref_report.json
+data/long.json.gz
+data/longref.json.gz

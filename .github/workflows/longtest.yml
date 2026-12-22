@@ -1,0 +1,26 @@
+name: Out-of-sample test 2010-2021
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/longtest.mjs, tools/longhist.mjs, .github/workflows/longtest.yml] }
+
+permissions: { contents: write }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache@v4
+        with: { path: "data/long*.json.gz", key: "long-${{ github.run_id }}", restore-keys: long- }
+      - run: node tools/longhist.mjs
+      - run: node --max-old-space-size=12000 tools/longtest.mjs data/long.json.gz data/longref.json.gz state/longtest_2010_2021.json
+      - name: Save the result table
+        run: |
+          git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
+          git add state/longtest_2010_2021.json && git commit -m "state: out-of-sample test 2010-2021 [skip ci]" && git pull --rebase origin main && git push
