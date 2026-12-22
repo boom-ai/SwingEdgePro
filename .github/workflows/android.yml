@@ -60,6 +60,11 @@ jobs:
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true
         run: node tools/swingplan.mjs
+      - name: Momentum portfolio (test and paper portfolio)
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        timeout-minutes: 15
+        run: node tools/rotationplan.mjs
       - name: Commit learned state
         continue-on-error: true
         run: |

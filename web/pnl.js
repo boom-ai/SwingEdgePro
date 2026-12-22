@@ -8,7 +8,8 @@ export function tradePnl(t, amt) {
   if (t.status === 'OPEN' && t.ltp != null) return { q, pnl: q * (t.ltp - t.buy), pct: (t.ltp - t.buy) / t.buy, open: true };
   return null;
 }
-export function summarize(history, open, amt) {
+export function summarize(history, open, amt, kinds = null) { // kinds: only count these trade types
+  if (kinds) { history = history.filter(t => kinds.includes(t.kind)); open = open.filter(t => kinds.includes(t.kind)); }
   const closed = history.filter(t => CLOSED.has(t.status) && t.exit != null).map(t => ({ t, ...tradePnl(t, amt) }));
   const live = open.map(t => ({ t, r: tradePnl({ ...t, status: 'OPEN' }, amt) })).filter(x => x.r);
   const by = k => { const c = closed.filter(x => x.t.kind === k); return { n: c.length, pnl: c.reduce((a, x) => a + x.pnl, 0), wins: c.filter(x => x.pnl > 0).length }; };

@@ -33,6 +33,7 @@ async function boot() {
   startAutoSync();
   if (stale(getCreds())) await relogin('morning');
   const c = getCreds();
+  try { if (!localStorage.getItem('sep.unprovenOff1')) { localStorage.setItem('sep.showUnproven', 'false'); localStorage.setItem('sep.unprovenOff1', '1'); } } catch {} // 2026-12-22: switch the losing intraday/option picks off once for everyone; the user can still turn them back on
   run(createEngine({ mode: q.includes('demo') ? 'demo' : 'live', dataBases: [REMOTE, 'data/'], provider: q.includes('demo') ? undefined : loadSnapshot,
     creds: c ? { ...c, onAuthError: async () => { if (await relogin('rejected')) location.reload(); } } : undefined }));
   // App left open overnight: renew once the new trading day starts (from 08:00 IST).

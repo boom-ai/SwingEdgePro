@@ -1,0 +1,104 @@
+{
+ "v": 1,
+ "day": "2026-12-21",
+ "on": true,
+ "why": [],
+ "start": "2026-12-22",
+ "n": 15,
+ "every": 21,
+ "test": {
+  "from": "2023-01-16",
+  "cagr": 0.3656,
+  "dd": 0.357,
+  "low": 0.3198,
+  "high": 0.4175,
+  "idxCagr": 0.1274,
+  "idxDd": 0.1884,
+  "t": 2.18,
+  "beats": 1,
+  "win": 0.4873,
+  "perYear": 46,
+  "why": []
+ },
+ "waiting": true,
+ "hold": [],
+ "buy": [
+  {
+   "symbol": "CUPID",
+   "last": 431.7,
+   "rank": 1
+  },
+  {
+   "symbol": "SBC",
+   "last": 82.79,
+   "rank": 2
+  },
+  {
+   "symbol": "SHREEJISPG",
+   "last": 958.75,
+   "rank": 3
+  },
+  {
+   "symbol": "RAYMOND",
+   "last": 1089.6,
+   "rank": 4
+  },
+  {
+   "symbol": "TFCILTD",
+   "last": 168.06,
+   "rank": 5
+  },
+  {
+   "symbol": "ATHERENERG",
+   "last": 2205,
+   "rank": 6
+  },
+  {
+   "symbol": "DIVISLAB",
+   "last": 12600,
+   "rank": 7
+  },
+  {
+   "symbol": "SHILPAMED",
+   "last": 965.85,
+   "rank": 8
+  },
+  {
+   "symbol": "LAURUSLABS",
+   "last": 2690.6,
+   "rank": 9
+  },
+  {
+   "symbol": "SANSERA",
+   "last": 5270.6,
+   "rank": 10
+  },
+  {
+   "symbol": "RATNAVEER",
+   "last": 514.55,
+   "rank": 11
+  },
+  {
+   "symbol": "CPPLUS",
+   "last": 4319.9,
+   "rank": 12
+  },
+  {
+   "symbol": "WELCORP",
+   "last": 2362.4,
+   "rank": 13
+  },
+  {
+   "symbol": "ANANDRATHI",
+   "last": 2510,
+   "rank": 14
+  },
+  {
+   "symbol": "SKYGOLD",
+   "last": 904.5,
+   "rank": 15
+  }
+ ],
+ "sell": [],
+ "next": 0
+}

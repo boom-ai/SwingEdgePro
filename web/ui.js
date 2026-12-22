@@ -47,16 +47,39 @@ export function mountUI(root, engine, opts = {}) {
   const top = el('section', 'sec'); top.append(el('h2', null, 'Highest confidence')); const topList = el('div', 'list'); top.append(topList); views.today.append(top);
   const renderTop = (st) => {
     topList.textContent = ''; const c = st.confidence, p = c?.pick && st.picks.find(x => x.symbol === c.pick.symbol && x.kind === c.pick.kind);
-    top.hidden = !p; if (!p) return; // no empty box on the main screen: it appears only when a pick has earned it
+    top.hidden = !p || !!st.rotation?.on; if (top.hidden) return; // no empty box on the main screen: it appears only when a pick has earned it
     const r = el('div', 'row'), sym = el('span', 'sym'); const tl = el('span', 'sl'); tl.append(el('b', null, p.symbol), el('small', 'qty', `${p.kind === 'SWING' ? 'Swing' : 'Intraday'} · ${qtyFor(p.buy, getAmt(), p.lot)} shares`)); sym.append(tl);
     r.append(sym, cell('Buy', f(p.buy)), p.target == null ? cell('Exit', p.trail ? 'Trailing' : `Day ${p.hold}`, 'tgt') : cell('Target', f(p.target), 'tgt'), cell('Stop', f(p.stop), 'stp')); topList.append(r);
     const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} test trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}%${c.pick.p05Pct != null ? `, 1 in 20 lost more than ${-c.pick.p05Pct}%` : ''} · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
     topList.append(rec);
   };
+  // Momentum portfolio: the one strategy that clearly beat the index in testing. Shown first, always next to the index and its worst fall.
+  const rotSec = el('section', 'sec'), rotH = el('h2', null, 'Momentum portfolio'), rotList = el('div', 'list'); rotSec.append(rotH, rotList); views.today.append(rotSec); let holdOpen = true, rotWhy = false;
+  const dm = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const renderRot = (r) => {
+    rotList.textContent = ''; rotSec.hidden = !r; if (!r) return; const amt = getAmt(), T = r.test, P = (x) => p1(x * 100), whole = (x) => Math.round(Math.abs(x) * 100) + '%';
+    rotH.textContent = 'Momentum portfolio'; rotH.append(el('span', 'chip ' + (r.on ? 'a' : 'm'), r.on ? 'Paper first' : 'Paused'));
+    rotList.append(el('p', 'say', !r.on ? 'Paused: ' + r.why.join('; ') + '. Do not add new stocks.'
+      : r.waiting ? `Starts ${dm(r.start)}. The app buys the ${r.n} strongest stocks on paper at the next open, then reviews them about once a month.`
+      : r.buy.length || r.sell.length ? 'Review day. Make these changes at the next open.' : `Nothing to do. Next review in ${r.next} trading day${r.next === 1 ? '' : 's'}.`));
+    if (!r.waiting && r.hold.length) { const L = r.hold.map((x) => (x.ltp ?? x.last) / x.last - 1), now = (1 + r.ret) * (1 + L.reduce((a, b) => a + b, 0) / r.hold.length) - 1, g = el('div', 'cmp'), box = (k, v, c) => { const b = el('div'); b.append(el('small', null, k), el('b', c, v)); return b; };
+      g.append(box('Portfolio', P(now), now >= 0 ? 'g' : 'r'), box(`Nifty 500 to ${dm(r.day)}`, P(r.idxRet), r.idxRet >= 0 ? 'g' : 'r')); rotList.append(g); }
+    const stock = (x, sub, val, cls) => { const w = el('div', 'prow'), l = el('div'), q = el('div', 'pr'); l.append(el('b', null, x.symbol), el('small', null, sub)); q.append(el('b', cls, val)); if (x.ltp != null || x.last != null) q.append(el('small', null, f(x.ltp ?? x.last))); w.append(l, q); return w; };
+    const sh = (p) => { const n = Math.floor(amt / p); return n ? `${n} share${n > 1 ? 's' : ''} for ${inr(n * p)}` : `One share costs more than ${inr(amt)}`; };
+    if (r.sell.length) { rotList.append(el('div', 'sub', 'Sell')); for (const k of r.sell) { const x = r.hold.find((h) => h.symbol === k) ?? { symbol: k }; rotList.append(stock(x, 'No longer among the strongest', x.pct == null ? '' : P(x.pct), x.pct >= 0 ? 'g' : 'r')); } }
+    if (r.buy.length && r.on) { const d = el('details', 'why'); d.open = buyOpen ?? !r.waiting; d.addEventListener('toggle', () => { buyOpen = d.open; }); d.append(el('summary', null, r.waiting ? `Today's ${r.buy.length} strongest stocks` : `Buy ${r.buy.length}`)); for (const x of r.buy) d.append(stock(x, sh(x.ltp ?? x.last), '#' + x.rank, 'm')); rotList.append(d); }
+    const keep = r.hold.filter((h) => !r.sell.includes(h.symbol)); if (keep.length) { const d = el('details', 'why'); d.open = holdOpen; d.addEventListener('toggle', () => { holdOpen = d.open; }); d.append(el('summary', null, `Holding ${keep.length}`)); for (const x of keep) { const v = (1 + x.pct) * ((x.ltp ?? x.last) / x.last) - 1; d.append(stock(x, `Bought ${dm(x.since)} at ${f(x.entry)}`, P(v), v >= 0 ? 'g' : 'r')); } rotList.append(d); }
+    const d = el('details', 'why'); d.open = rotWhy; d.addEventListener('toggle', () => { rotWhy = d.open; }); d.append(el('summary', null, 'Test results and rules'));
+    const t = el('table', 'lab in'), tr = (a, tag) => { const w = el('tr'); for (const c of a) w.append(el(tag || 'td', null, c)); return w; }; t.append(tr(['After costs, before tax', 'This', 'Nifty 500'], 'th'), tr(['Return per year', P(T.cagr), P(T.idxCagr)]), tr(['Worst fall', '−' + whole(T.dd), '−' + whole(T.idxDd)])); d.append(t);
+    for (const x of [`Tested from ${new Date(T.from + 'T00:00:00Z').toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' })} to now. Only ${whole(T.win)} of trades won; the winners were much bigger than the losers.`, `Expect falls of a third or more, and whole years behind the index. Four years is a short test, and future returns will probably be lower.`, `Picks the ${r.n} strongest of the 300 most-traded stocks by 6 and 12-month return for their risk. Put the same amount in each. At a review, sell only stocks that drop out of the top ${r.n * 2}. There is no target and no stop.`]) d.append(el('p', 'say', x)); rotList.append(d);
+  };
+  let buyOpen = null;
+  const offNote = el('p', 'note'); 
   for (const [kind, label] of SECTIONS) {
     const s = el('section', 'sec'), h = el('h2', null, label); s.append(h);
     const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list; heads[kind] = h;
   }
+  views.today.append(offNote);
   const rows = new Map(); let sig = null;
   // Live ₹ P/L for an open pick: shares (or whole lots) sized from the "amount per trade" setting, bought at the Buy price.
   const paintPnl = (node, p) => {
@@ -80,6 +103,8 @@ export function mountUI(root, engine, opts = {}) {
   let whyOpen = false;
   const gateMsg = (sp) => ((sp.breadth ?? 0) < 0.5 ? `The market is too weak for new buys: ${Math.round((sp.breadth || 0) * 100)}% of stocks are in uptrends and the strategy waits for 50%.` : 'The market index is below its 200-day average, so the strategy is waiting before buying.');
   const build = (st) => {
+    renderRot(st.rotation);
+    { const off = ['INTRADAY', 'FNO'].filter((k) => st.dayTrade?.[k]?.paused && !st.picks.some((p) => p.kind === k)); for (const k of ['INTRADAY', 'FNO']) heads[k].parentNode.hidden = off.includes(k); offNote.hidden = !off.length; offNote.textContent = off.length === 2 ? 'Intraday and options are switched off. They lost money after costs in every test.' : off.length ? `${off[0] === 'FNO' ? 'Options' : 'Intraday'} picks are switched off. They lost money after costs in testing.` : ''; }
     rows.clear(); for (const [k, label] of SECTIONS) { const h = heads[k], dt = st.dayTrade?.[k]; h.textContent = label; const b = k === 'SWING' ? (st.swingPlan?.mode === 'experimental' ? [st.swingPlan.label === 'passed strict tests' ? 'Tested' : 'Experimental', 'a'] : st.swingPlan ? ['Paused', 'm'] : null) : dt?.unproven ? ['Unproven, paper only', 'r'] : dt?.rec ? ['Lab-tested', 'a'] : dt?.paused ? ['Paused', 'm'] : null; if (b) h.append(el('span', 'chip ' + b[1], b[0])); }
     for (const [kind] of SECTIONS) {
       const list = secs[kind]; list.textContent = '';
@@ -113,7 +138,7 @@ export function mountUI(root, engine, opts = {}) {
     }
   };
   const renderToday = (st) => {
-    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.dayTrade), st.holiday, st.picks.map(p => [p.entered, p.splitWait]).join('')].join(',');
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.rotation), getAmt(), JSON.stringify(st.dayTrade), st.holiday, st.picks.map(p => [p.entered, p.splitWait]).join('')].join(',');
     if (key !== sig) { sig = key; build(st); } renderTop(st);
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
@@ -147,31 +172,31 @@ export function mountUI(root, engine, opts = {}) {
   };
 
   // ---------- P/L ----------
+  let oldOpen = false;
   const renderPnl = (st) => {
     if (document.activeElement?.closest?.('.amt')) return; // do not rebuild (and close the keyboard) while the amount is being typed
     const v = views.pnl; v.textContent = '';
-    const amt = getAmt(), s = summarize(st.history, st.picks, amt);
+    const amt = getAmt(), s = summarize(st.history, st.picks, amt, ['SWING']), old = summarize(st.history, st.picks, amt, ['INTRADAY', 'FNO']), rot = st.rotation;
     const set = el('div', 'card amt'); set.append(el('span', null, 'Amount per trade'));
     const inp = el('input'); inp.type = 'number'; inp.setAttribute('aria-label', 'Amount per trade in rupees'); inp.inputMode = 'numeric'; inp.min = '500'; inp.step = '500'; inp.value = String(amt);
     inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
     inp.onchange = () => { inp.blur(); const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; sig = null; render(last); };
     set.append(inp); v.append(set);
-    const big = el('div', 'card hero'); big.append(el('span', null, 'Paper P/L, closed trades'), el('b', s.realised >= 0 ? 'g' : 'r', sgn(s.realised)));
+    if (rot) { const c = el('div', 'card hero'); c.append(el('span', null, 'Momentum portfolio, on paper')); if (rot.waiting) c.append(el('small', null, `Starts ${dayLabel(rot.start)}. Its result will show here next to the Nifty 500.`)); else c.append(el('b', rot.ret >= 0 ? 'g' : 'r', pct(rot.ret)), el('small', null, `Nifty 500 over the same ${rot.days} trading days: ${pct(rot.idxRet)}`)); v.append(c); }
+    const big = el('div', 'card hero'); big.append(el('span', null, 'Swing trades, on paper'), el('b', s.realised >= 0 ? 'g' : 'r', sgn(s.realised)));
     big.append(el('small', null, `${s.n} closed trade${s.n === 1 ? '' : 's'} · after estimated charges`)); v.append(big);
     const grid = el('div', 'grid');
     const tile = (k, val, cls) => { const t = el('div', 'card tile'); t.append(el('span', null, k), el('b', cls || null, val)); grid.append(t); };
     tile('Open P/L', s.openCount ? sgn(s.unrealised) : '—', s.openCount ? (s.unrealised >= 0 ? 'g' : 'r') : 'm');
     tile('Win rate', s.n ? Math.round((s.wins / s.n) * 100) + '%' : '—');
     tile('Best trade', s.n ? sgn(s.best) : '—', s.best >= 0 ? 'g' : 'r'); tile('Worst trade', s.n ? sgn(s.worst) : '—', s.worst >= 0 ? 'g' : 'r');
-    tile(`Intraday (${s.intraday.n})`, s.intraday.n ? sgn(s.intraday.pnl) : '—', s.intraday.n ? (s.intraday.pnl >= 0 ? 'g' : 'r') : 'm');
-    tile(`Swing (${s.swing.n})`, s.swing.n ? sgn(s.swing.pnl) : '—', s.swing.n ? (s.swing.pnl >= 0 ? 'g' : 'r') : 'm');
-    tile(`Options (${s.fno.n})`, s.fno.n ? sgn(s.fno.pnl) : '—', s.fno.n ? (s.fno.pnl >= 0 ? 'g' : 'r') : 'm');
-    v.append(grid);
-    if (s.days.length) {
-      const sec = el('section', 'sec'); sec.append(el('h2', null, 'By day')); const list = el('div', 'list');
+    if (s.n || s.openCount) v.append(grid);
+    const byDay = (s, sec) => { const list = el('div', 'list');
       for (const d of s.days) { const r = el('div', 'drow'); r.append(el('span', null, dayLabel(d.day)), el('span', 'm', `${d.n} trade${d.n === 1 ? '' : 's'}`), el('b', d.pnl >= 0 ? 'g' : 'r', sgn(d.pnl))); list.append(r); }
-      sec.append(list); v.append(sec);
-    } else v.append(el('p', 'empty card', 'P/L appears here once a pick hits its target, its stop, or its time exit.'));
+      sec.append(list); };
+    if (s.days.length) { const sec = el('section', 'sec'); sec.append(el('h2', null, 'Swing by day')); byDay(s, sec); v.append(sec); }
+    if (old.n) { const d = el('details', 'fold'), i = el('div', 'in'); d.open = oldOpen; d.addEventListener('toggle', () => { oldOpen = d.open; }); d.append(el('summary', null, 'Stopped: intraday and options'), i);
+      i.append(el('p', 'hint', `${old.n} paper trades, ${Math.round((old.wins / old.n) * 100)}% won. Intraday ${sgn(old.intraday.pnl)}, options ${sgn(old.fno.pnl)}. Kept as a record, not counted above.`)); byDay(old, i); v.append(d); }
     v.append(el('p', 'note', `These are the app's picks, not orders in your mStock account. Assumes ₹${amt.toLocaleString('en-IN')} per pick, bought at the shown Buy price. Options are bought in whole lots (at least 1 lot, even if that is above the amount). Charges estimated at 0.25% (swing), 0.08% (intraday) and 1% (options) round trip.`));
   };
 
@@ -183,7 +208,7 @@ export function mountUI(root, engine, opts = {}) {
     if (tab === 'today') return renderToday(st);
     // History/P-L: redraw when the trade set or any live price behind an open position changes
     const k = tab + '#' + st.history.length + '#' + st.history.map((h) => h.status[0] + (h.tries ?? '')).join('') + '#' + st.picks.map((p) => p.symbol + p.buy + ':' + p.ltp).join('|');
-    if (k === otherSig) return; otherSig = k;
+    const k2 = k + (st.rotation?.day ?? ''); if (k2 === otherSig) return; otherSig = k2;
     (tab === 'history' ? renderHistory : renderPnl)(st);
   }
   show('today');
