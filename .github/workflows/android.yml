@@ -3,7 +3,7 @@ name: Build APK (with offline data)
 on:
   push:
   workflow_dispatch:
-  schedule: [{ cron: '30 12 * * 1-5' }]   # 18:00 IST, after NSE publishes the day's bhavcopy
+  schedule: [{ cron: '30 12 * * 1-5' }, { cron: '47 14 * * 1-5' }]   # 18:00 IST, after NSE publishes the day's bhavcopy, and a 20:17 retry because GitHub sometimes starts scheduled runs hours late
 
 permissions: { contents: write }
 
