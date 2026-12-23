@@ -14,18 +14,24 @@ export class DemoFeed {
 // The docs show two Authorization formats ("token api_key:access_token" in text, "token access_token" in examples): we try the first, flip once on 401/403, and remember what works.
 // Quote APIs are limited to ~20 req/s; max instruments per request is unstated, so we chunk at 50. NOT yet run against a live account.
 export class MStockFeed {
-  constructor({ apiKey, accessToken, fetchImpl = globalThis.fetch, base = 'https://api.mstock.trade', onAuthError }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base, onAuthError }); this.auth = 0; }
+  constructor({ apiKey, accessToken, fetchImpl = (...a) => globalThis.fetch(...a), base = 'https://api.mstock.trade', onAuthError }) { Object.assign(this, { apiKey, accessToken, fetchImpl, base, onAuthError }); this.auth = 0; }
   headers() { return { 'X-Mirae-Version': '1', Authorization: this.auth === 0 ? `token ${this.apiKey}:${this.accessToken}` : `token ${this.accessToken}` }; }
   // Every request gives up after 20 s. Android can freeze a request when the app goes to the background; without a timeout it never settles and the app stops updating.
   async timed(url, ms = this.timeoutMs ?? 20000) {
     const ac = typeof AbortController === 'function' ? new AbortController() : null; let to;
     const killer = new Promise((_, rej) => { to = setTimeout(() => { ac?.abort(); rej(new Error('timeout')); }, ms); });
-    try { return await Promise.race([this.fetchImpl(url, ac ? { headers: this.headers(), signal: ac.signal } : { headers: this.headers() }), killer]); } finally { clearTimeout(to); }
+    try {
+      const r = await Promise.race([this.fetchImpl(url, ac ? { headers: this.headers(), signal: ac.signal } : { headers: this.headers() }), killer]);
+      const body = k => async () => { let q; const late = new Promise((_, rej) => { q = setTimeout(() => { ac?.abort(); rej(new Error('timeout')); }, ms); }); try { return await Promise.race([r[k](), late]); } finally { clearTimeout(q); } }; // the body can freeze too, not only the headers
+      return { status: r.status, ok: r.ok, json: body('json'), text: body('text') };
+    } finally { clearTimeout(to); }
   }
   // Paced (<= ~8 requests/s, under mStock's 10/s quote limit) and one retry on a dropped connection or a 429/5xx.
-  async send(url) {
+  // lane 'hist': candle requests keep their own ~1/s pace, so a long replay never slows live prices down.
+  async send(url, lane = 'live') {
+    const K = lane === 'hist' ? 'nextHist' : 'nextAt', gap = lane === 'hist' ? Math.max(this.gapMs ?? 125, this.gapMs === 0 ? 0 : 1100) : this.gapMs ?? 125;
     for (let attempt = 0; ; attempt++) {
-      const wait = (this.nextAt ?? 0) - Date.now(); if (wait > 0) await new Promise(r => setTimeout(r, wait)); this.nextAt = Date.now() + (this.gapMs ?? 125);
+      const at = Math.max(Date.now(), this[K] ?? 0), wait = at - Date.now(); this[K] = at + gap; if (wait > 0) await new Promise(r => setTimeout(r, wait)); // slot reserved before waiting, so parallel callers cannot share one
       let res; try { res = await this.timed(url); } catch (e) { if (attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; } throw new Error('network: could not reach mStock'); }
       if ((res.status === 429 || res.status >= 500) && attempt === 0) { await new Promise(r => setTimeout(r, this.retryMs ?? 600)); continue; }
       return res;
@@ -46,17 +52,16 @@ export class MStockFeed {
   async historical(exchange, token, interval, from, to) {
     const fmt = d => new Date(d + 19800000).toISOString().slice(0, 19).replace('T', '+');
     const url = `${this.base}/openapi/typea/instruments/historical/${exchange}/${token}/${interval}?from=${fmt(from)}&to=${fmt(to)}`;
-    const gap = this.gapMs; this.gapMs = Math.max(gap ?? 125, 1100);
-    try {
+    {
       for (let attempt = 0; attempt < 2; attempt++) {
-        const res = await this.send(url);
+        const res = await this.send(url, 'hist');
         if ((res.status === 401 || res.status === 403) && attempt === 0) { this.auth = 1 - this.auth; continue; }
         if (res.status === 401 || res.status === 403) { try { this.onAuthError?.(); } catch {} }
         let j = null; try { j = await res.json(); } catch {}
         if (!res.ok || j?.error_type) throw new Error(`mStock history ${res.status}: ${j?.message || 'request failed'}`);
         return (j?.data?.candles ?? []).map(parseCandle).filter(Boolean);
       }
-    } finally { this.gapMs = gap; }
+    }
   }
   static sym(k) { return k.startsWith('NFO:') || k.startsWith('BFO:') ? k : k.replace(/^NSE:/, '').replace(/-EQ$/, ''); }
   // Full instrument list (CSV): strikes, expiries and lot sizes for F&O contracts.

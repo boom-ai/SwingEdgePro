@@ -54,25 +54,29 @@ export function mountUI(root, engine, opts = {}) {
     const rec = el('div', 'rec'); rec.append(el('b', null, `Won ${Math.round(c.pick.win * 100)}% of ${c.pick.n} test trades`), el('span', null, ` · average ${c.pick.avgPct >= 0 ? '+' : ''}${c.pick.avgPct}% per trade after costs · worst ${c.pick.worstPct}%${c.pick.p05Pct != null ? `, 1 in 20 lost more than ${-c.pick.p05Pct}%` : ''} · from ${c.pick.source}. Not a guarantee: ${100 - Math.round(c.pick.win * 100)}% of these lost.`));
     topList.append(rec);
   };
+  const stamp = el('p', 'stamp'); views.today.prepend(stamp);
   // Momentum portfolio: the one strategy that clearly beat the index in testing. Shown first, always next to the index and its worst fall.
   const rotSec = el('section', 'sec'), rotH = el('h2', null, 'Momentum + gold'), rotList = el('div', 'list'); rotSec.append(rotH, rotList); views.today.append(rotSec); let holdOpen = true, rotWhy = false;
   const dm = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const rotLive = []; // small updaters that refresh prices in place, so the screen is not rebuilt on every tick
   const renderRot = (r) => {
-    rotSec.hidden = !r; if (!r || document.activeElement?.closest?.('.port')) return; rotList.textContent = ''; const W = r.gold?.w ?? 0, amt = getPort() * (1 - W) / r.n, T = r.test, P = (x) => p1(x * 100), whole = (x) => Math.round(Math.abs(x) * 100) + '%';
+    rotSec.hidden = !r; if (!r || document.activeElement?.closest?.('.port')) return; rotList.textContent = ''; rotLive.length = 0; const W = r.gold?.w ?? 0, amt = getPort() * (1 - W) / r.n, T = r.test, P = (x) => p1(x * 100), whole = (x) => Math.round(Math.abs(x) * 100) + '%';
     rotH.textContent = 'Momentum + gold'; rotH.append(el('span', 'chip ' + (r.on ? 'a' : 'm'), r.on ? 'Paper first' : 'Paused'));
     rotList.append(el('p', 'say', !r.on ? 'Paused: ' + r.why.join('; ') + '. Do not add new stocks.'
       : r.waiting ? `Starts tonight on paper: ${Math.round((1 - W) * 100)}% in the ${r.n} strongest stocks and ${Math.round(W * 100)}% in a gold ETF, bought at the next open and reviewed about once a month.`
+      : !r.hold.length ? `First purchase on paper at the next open: ${Math.round((1 - W) * 100)}% split equally across these ${r.n} stocks and ${Math.round(W * 100)}% in gold.`
       : r.buy.length || r.sell.length ? `Review day. Make these changes at the next open, and bring gold back to ${Math.round(W * 100)}%.` : `Nothing to do. Next review in ${r.next} trading day${r.next === 1 ? '' : 's'}.`));
     if (!r.waiting && r.review && !r.buy.length && !r.sell.length) rotList.append(el('p', 'say m', `Last review ${dm(r.review.day)}: bought ${r.review.buy.join(', ') || 'nothing'}; sold ${r.review.sell.join(', ') || 'nothing'}.`));
     if (!r.waiting && r.hold.length) { const L = r.hold.map((x) => (x.ltp ?? x.last) / x.last - 1), gl = r.gold?.ltp ? r.gold.ltp / r.gold.last - 1 : 0, now = (1 + r.ret) * (1 + (1 - W) * L.reduce((a, b) => a + b, 0) / r.hold.length + W * gl) - 1, g = el('div', 'cmp'), box = (k, v, c) => { const b = el('div'); b.append(el('small', null, k), el('b', c, v)); return b; };
-      g.append(box('Portfolio', P(now), now >= 0 ? 'g' : 'r'), box(`Nifty 500 to ${dm(r.day)}`, P(r.idxRet), r.idxRet >= 0 ? 'g' : 'r')); rotList.append(g); }
-    const stock = (x, sub, val, cls) => { const w = el('div', 'prow'), l = el('div'), q = el('div', 'pr'); l.append(el('b', null, x.symbol), el('small', null, sub)); q.append(el('b', cls, val)); if (x.ltp != null || x.last != null) q.append(el('small', null, f(x.ltp ?? x.last))); w.append(l, q); return w; };
+      const pb = box('Portfolio', P(now), now >= 0 ? 'g' : 'r'); rotLive.push((q) => { const av = q.hold.reduce((a, h) => a + (h.ltp ?? h.last) / h.last - 1, 0) / q.hold.length, v = (1 + q.ret) * (1 + (1 - W) * av + W * (q.gold?.ltp ? q.gold.ltp / q.gold.last - 1 : 0)) - 1; pb.lastChild.textContent = P(v); pb.lastChild.className = v >= 0 ? 'g' : 'r'; });
+      g.append(pb, box(`Nifty 500 to ${dm(r.day)}`, P(r.idxRet), r.idxRet >= 0 ? 'g' : 'r')); rotList.append(g); }
+    const stock = (x, sub, val, cls, live) => { const w = el('div', 'prow'), l = el('div'), q = el('div', 'pr'); l.append(el('b', null, x.symbol), el('small', null, sub)); q.append(el('b', cls, val)); if (x.ltp != null || x.last != null) { const px = el('small', null, f(x.ltp ?? x.last)), vb = q.firstChild; q.append(px); rotLive.push((_, at) => { const n = at.get(x.symbol); if (n == null) return; px.textContent = f(n); if (live) { const v = live(n); vb.textContent = P(v); vb.className = v >= 0 ? 'g' : 'r'; } }); } w.append(l, q); return w; };
     { const w = el('label', 'port'), i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '10000'; i.step = '10000'; i.value = String(getPort()); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; i.onchange = () => { try { localStorage.setItem(PORT, String(Math.max(10000, Math.round(+i.value || 150000)))); } catch {} i.blur(); sig = null; render(last); }; w.append(el('span', null, 'Portfolio size, ₹'), i); rotList.append(w); }
     const sh = (p) => { const n = Math.floor(amt / p); return n ? `${n} share${n > 1 ? 's' : ''} for ${inr(n * p)}` : `One share costs more than ${inr(amt)}`; };
-    if (r.gold && r.on) { const gp = r.gold.ltp ?? r.gold.last, n = Math.floor(getPort() * W / gp); rotList.append(stock(r.gold, `Gold ETF, ${Math.round(W * 100)}%: ${n.toLocaleString('en-IN')} units for ${inr(n * gp)}`, r.waiting ? 'Buy' : 'Keep', 'm')); }
+    if (r.gold && r.on) { const gp = r.gold.ltp ?? r.gold.last, n = Math.floor(getPort() * W / gp); rotList.append(stock(r.gold, `Gold ETF, ${Math.round(W * 100)}%: ${n.toLocaleString('en-IN')} units for ${inr(n * gp)}`, r.waiting || !r.hold.length ? 'Buy' : 'Keep', 'm')); }
     if (r.sell.length) { rotList.append(el('div', 'sub', 'Sell')); for (const k of r.sell) { const x = r.hold.find((h) => h.symbol === k) ?? { symbol: k }; rotList.append(stock(x, 'No longer among the strongest', x.pct == null ? '' : P(x.pct), x.pct >= 0 ? 'g' : 'r')); } }
     if (r.buy.length && r.on) { const d = el('details', 'why'); d.open = buyOpen ?? !r.waiting; d.addEventListener('toggle', () => { buyOpen = d.open; }); d.append(el('summary', null, r.waiting ? `Today's ${r.buy.length} strongest stocks` : `Buy ${r.buy.length}`)); for (const x of r.buy) d.append(stock(x, sh(x.ltp ?? x.last), '#' + x.rank, 'm')); rotList.append(d); }
-    const keep = r.hold.filter((h) => !r.sell.includes(h.symbol)); if (keep.length) { const d = el('details', 'why'); d.open = holdOpen; d.addEventListener('toggle', () => { holdOpen = d.open; }); d.append(el('summary', null, `Holding ${keep.length}`)); for (const x of keep) { const v = (1 + x.pct) * ((x.ltp ?? x.last) / x.last) - 1; d.append(stock(x, `Bought ${dm(x.since)} at ${f(x.entry)}`, P(v), v >= 0 ? 'g' : 'r')); } rotList.append(d); }
+    const keep = r.hold.filter((h) => !r.sell.includes(h.symbol)); if (keep.length) { const d = el('details', 'why'); d.open = holdOpen; d.addEventListener('toggle', () => { holdOpen = d.open; }); d.append(el('summary', null, `Holding ${keep.length}`)); for (const x of keep) { const v = (1 + x.pct) * ((x.ltp ?? x.last) / x.last) - 1; d.append(stock(x, `Bought ${dm(x.since)} at ${f(x.entry)}`, P(v), v >= 0 ? 'g' : 'r', (n) => (1 + x.pct) * (n / x.last) - 1)); } rotList.append(d); }
     const d = el('details', 'why'); d.open = rotWhy; d.addEventListener('toggle', () => { rotWhy = d.open; }); d.append(el('summary', null, 'Test results and rules'));
     const t = el('table', 'lab in'), tr = (a, tag) => { const w = el('tr'); for (const c of a) w.append(el(tag || 'td', null, c)); return w; }, yr = (x) => x.slice(0, 4), O = r.old;
     t.append(tr(['After costs, before tax', 'This', 'Nifty 500'], 'th')); if (O) t.append(tr([`${yr(O.from)} to ${yr(O.to)}, per year`, P(O.cagr), P(O.idxCagr)]), tr(['Worst fall', '−' + whole(O.dd), '−' + whole(O.idxDd)])); t.append(tr([`${yr(T.from)} to now, per year`, P(T.cagr), P(T.idxCagr)]), tr(['Worst fall', '−' + whole(T.dd), '−' + whole(T.idxDd)])); d.append(t);
@@ -84,7 +88,7 @@ export function mountUI(root, engine, opts = {}) {
     const s = el('section', 'sec'), h = el('h2', null, label); s.append(h);
     const list = el('div', 'list'); s.append(list); views.today.append(s); secs[kind] = list; heads[kind] = h;
   }
-  views.today.append(offBox);
+  const offBtn = el('button', 'btn offbtn', 'Switch off unproven picks'); offBtn.onclick = () => { try { localStorage.setItem('sep.showUnproven', 'false'); } catch {} location.reload(); }; views.today.append(offBtn, offBox);
   const rows = new Map(); let sig = null;
   // Live ₹ P/L for an open pick: shares (or whole lots) sized from the "amount per trade" setting, bought at the Buy price.
   const paintPnl = (node, p) => {
@@ -143,10 +147,13 @@ export function mountUI(root, engine, opts = {}) {
       }
       if (kind === 'SWING') swingExtra(list, st.swingPlan);
     }
+    const un = ['INTRADAY', 'FNO'].filter((k) => st.dayTrade?.[k]?.unproven); offBtn.hidden = !un.length;
   };
   const renderToday = (st) => {
-    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.rotation), getAmt(), JSON.stringify(st.dayTrade), st.holiday, st.picks.map(p => [p.entered, p.splitWait]).join('')].join(',');
+    const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.rotation, (k, v) => (k === 'ltp' ? undefined : v)), getAmt(), JSON.stringify(st.dayTrade), st.holiday, st.picks.map(p => [p.entered, p.splitWait]).join('')].join(',');
     if (key !== sig) { sig = key; build(st); } renderTop(st);
+    if (st.rotation) { const at = new Map([...st.rotation.hold, ...st.rotation.buy, ...(st.rotation.gold ? [st.rotation.gold] : [])].filter((x) => x.ltp != null).map((x) => [x.symbol, x.ltp])); for (const u of rotLive) u(st.rotation, at); }
+    stamp.hidden = !st.priceAt; if (st.priceAt) { const late = st.session === 'OPEN' && Date.now() - st.priceAt > 15000; stamp.textContent = `${late ? 'Prices delayed, last update' : 'Prices updated'} ${new Date(st.priceAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })}`; stamp.className = 'stamp' + (late ? ' r' : ''); }
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
       r.ltp.textContent = f(p.ltp); paintPnl(r.pnl, p);
@@ -219,6 +226,6 @@ export function mountUI(root, engine, opts = {}) {
     (tab === 'history' ? renderHistory : renderPnl)(st);
   }
   show('today');
-  render(engine.getState());
+  render(engine.getState()); setInterval(() => { if (!document.hidden) render(engine.getState()); }, 5000); // keeps the status and time honest even if an update is late
   return engine.onUpdate(render);
 }
