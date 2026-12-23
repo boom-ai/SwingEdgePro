@@ -21,28 +21,20 @@
  "every": 21,
  "test": {
   "from": "2023-01-18",
-  "cagr": 0.3212,
-  "dd": 0.2238,
+  "cagr": 0.3215,
+  "dd": 0.222,
   "low": 0.2889,
   "high": 0.3592,
   "idxCagr": 0.1241,
   "idxDd": 0.1884,
   "t": 2.34,
   "beats": 1,
-  "win": 0.4884,
+  "win": 0.4872,
   "perYear": 46,
   "why": []
  },
  "waiting": false,
  "hold": [
-  {
-   "symbol": "CPPLUS",
-   "entry": 4188.1,
-   "last": 4434,
-   "pct": 0.0566,
-   "since": "2026-12-23",
-   "rank": 16
-  },
   {
    "symbol": "WELSPUNLIV",
    "entry": 261.2,
@@ -140,6 +132,14 @@
    "rank": 6
   },
   {
+   "symbol": "RATNAVEER",
+   "entry": 329.35,
+   "last": 329.35,
+   "pct": -0.0016,
+   "since": "2026-12-23",
+   "rank": 10
+  },
+  {
    "symbol": "ATHERENERG",
    "entry": 2161.3,
    "last": 2159.9,
@@ -159,8 +159,8 @@
  "sell": [],
  "buy": [],
  "next": 20,
- "ret": 0.0092,
- "stocksRet": 0.0135,
+ "ret": 0.0065,
+ "stocksRet": 0.0096,
  "goldRet": -0.0006,
  "idxRet": 0.0037,
  "days": 1,
@@ -174,14 +174,14 @@
    "ATHERENERG",
    "RAYMOND",
    "LAURUSLABS",
+   "RATNAVEER",
    "DIVISLAB",
    "SHILPAMED",
    "ANANDRATHI",
    "PVRINOX",
    "SANSERA",
    "WELSPUNLIV",
-   "WELCORP",
-   "CPPLUS"
+   "WELCORP"
   ],
   "sell": []
  },
