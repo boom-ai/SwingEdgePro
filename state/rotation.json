@@ -11,114 +11,179 @@
  "gold": {
   "symbol": "GOLDBEES",
   "w": 0.3,
-  "last": 101.27
+  "last": 101.66
  },
- "day": "2026-12-22",
+ "day": "2026-12-23",
  "on": true,
  "why": [],
  "start": "2026-12-22",
  "n": 15,
  "every": 21,
  "test": {
-  "from": "2023-01-17",
-  "cagr": 0.3189,
-  "dd": 0.2245,
-  "low": 0.2864,
-  "high": 0.3555,
-  "idxCagr": 0.1243,
+  "from": "2023-01-18",
+  "cagr": 0.3212,
+  "dd": 0.2238,
+  "low": 0.2889,
+  "high": 0.3592,
+  "idxCagr": 0.1241,
   "idxDd": 0.1884,
-  "t": 2.31,
+  "t": 2.34,
   "beats": 1,
-  "win": 0.4882,
+  "win": 0.4884,
   "perYear": 46,
   "why": []
  },
  "waiting": false,
- "hold": [],
- "sell": [],
- "buy": [
+ "hold": [
   {
-   "symbol": "CUPID",
-   "last": 402.9,
-   "rank": 1
+   "symbol": "CPPLUS",
+   "entry": 4188.1,
+   "last": 4434,
+   "pct": 0.0566,
+   "since": "2026-12-23",
+   "rank": 16
+  },
+  {
+   "symbol": "WELSPUNLIV",
+   "entry": 261.2,
+   "last": 272.65,
+   "pct": 0.0418,
+   "since": "2026-12-23",
+   "rank": 15
   },
   {
    "symbol": "TFCILTD",
-   "last": 156.66,
-   "rank": 2
-  },
-  {
-   "symbol": "SBC",
-   "last": 78.02,
+   "entry": 157,
+   "last": 160.44,
+   "pct": 0.0203,
+   "since": "2026-12-23",
    "rank": 3
   },
   {
-   "symbol": "SHREEJISPG",
-   "last": 908.9,
-   "rank": 4
-  },
-  {
-   "symbol": "ATHERENERG",
-   "last": 2160,
-   "rank": 5
-  },
-  {
-   "symbol": "RAYMOND",
-   "last": 1122.6,
-   "rank": 6
-  },
-  {
-   "symbol": "LAURUSLABS",
-   "last": 2860,
-   "rank": 7
-  },
-  {
-   "symbol": "RATNAVEER",
-   "last": 411.65,
-   "rank": 8
-  },
-  {
-   "symbol": "DIVISLAB",
-   "last": 12924,
+   "symbol": "SHILPAMED",
+   "entry": 942.9,
+   "last": 963.65,
+   "pct": 0.02,
+   "since": "2026-12-23",
    "rank": 9
   },
   {
-   "symbol": "SHILPAMED",
-   "last": 940.7,
-   "rank": 10
-  },
-  {
-   "symbol": "ANANDRATHI",
-   "last": 2487.9,
+   "symbol": "SANSERA",
+   "entry": 5249.7,
+   "last": 5347.7,
+   "pct": 0.0167,
+   "since": "2026-12-23",
    "rank": 11
   },
   {
    "symbol": "PVRINOX",
-   "last": 1640.8,
-   "rank": 12
-  },
-  {
-   "symbol": "SANSERA",
-   "last": 5219.6,
-   "rank": 13
-  },
-  {
-   "symbol": "WELSPUNLIV",
-   "last": 261.2,
+   "entry": 1650,
+   "last": 1675.6,
+   "pct": 0.0139,
+   "since": "2026-12-23",
    "rank": 14
   },
   {
+   "symbol": "CUPID",
+   "entry": 404.1,
+   "last": 408.25,
+   "pct": 0.0087,
+   "since": "2026-12-23",
+   "rank": 1
+  },
+  {
    "symbol": "WELCORP",
-   "last": 2294.2,
-   "rank": 15
+   "entry": 2295,
+   "last": 2317.5,
+   "pct": 0.0082,
+   "since": "2026-12-23",
+   "rank": 13
+  },
+  {
+   "symbol": "SBC",
+   "entry": 78.21,
+   "last": 78.9,
+   "pct": 0.0069,
+   "since": "2026-12-23",
+   "rank": 2
+  },
+  {
+   "symbol": "LAURUSLABS",
+   "entry": 2860,
+   "last": 2881.3,
+   "pct": 0.0059,
+   "since": "2026-12-23",
+   "rank": 8
+  },
+  {
+   "symbol": "SHREEJISPG",
+   "entry": 904.8,
+   "last": 911.25,
+   "pct": 0.0052,
+   "since": "2026-12-23",
+   "rank": 5
+  },
+  {
+   "symbol": "ANANDRATHI",
+   "entry": 2490,
+   "last": 2502,
+   "pct": 0.0029,
+   "since": "2026-12-23",
+   "rank": 12
+  },
+  {
+   "symbol": "RAYMOND",
+   "entry": 1106,
+   "last": 1107.6,
+   "pct": -0.0005,
+   "since": "2026-12-23",
+   "rank": 6
+  },
+  {
+   "symbol": "ATHERENERG",
+   "entry": 2161.3,
+   "last": 2159.9,
+   "pct": -0.0022,
+   "since": "2026-12-23",
+   "rank": 4
+  },
+  {
+   "symbol": "DIVISLAB",
+   "entry": 12900,
+   "last": 12887,
+   "pct": -0.0026,
+   "since": "2026-12-23",
+   "rank": 7
   }
  ],
- "next": 21,
- "ret": 0,
- "stocksRet": 0,
- "goldRet": 0,
- "idxRet": 0,
- "days": 0,
- "review": null,
+ "sell": [],
+ "buy": [],
+ "next": 20,
+ "ret": 0.0092,
+ "stocksRet": 0.0135,
+ "goldRet": -0.0006,
+ "idxRet": 0.0037,
+ "days": 1,
+ "review": {
+  "day": "2026-12-22",
+  "buy": [
+   "CUPID",
+   "TFCILTD",
+   "SBC",
+   "SHREEJISPG",
+   "ATHERENERG",
+   "RAYMOND",
+   "LAURUSLABS",
+   "DIVISLAB",
+   "SHILPAMED",
+   "ANANDRATHI",
+   "PVRINOX",
+   "SANSERA",
+   "WELSPUNLIV",
+   "WELCORP",
+   "CPPLUS"
+  ],
+  "sell": []
+ },
  "done": []
 }
