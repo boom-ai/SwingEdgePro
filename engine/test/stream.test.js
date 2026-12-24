@@ -1,4 +1,4 @@
-import test from 'node:test'; import assert from 'node:assert/strict'; import { parseTicks, PriceStream } from '../stream.js'; import { createEngine } from '../index.js'; import { makeUniverse } from '../sim.js';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { parseTicks, PriceStream } from '../stream.js'; import { createEngine } from '../index.js'; import { makeUniverse } from '../sim.js'; import { MStockFeed } from '../feed.js';
 const frame = (ticks, len = 8) => { const b = new ArrayBuffer(2 + ticks.length * (2 + len)), v = new DataView(b); v.setUint16(0, ticks.length); ticks.forEach(([t, p], i) => { const o = 2 + i * (2 + len); v.setUint16(o, len); v.setUint32(o + 2, t); v.setUint32(o + 6, Math.round(p * 100)); }); return b; }, wait = ms => new Promise(r => setTimeout(r, ms));
 class FakeWS { static all = []; constructor(url) { this.url = url; this.out = []; FakeWS.all.push(this); setTimeout(() => this.onopen?.(), 5); } send(m) { this.out.push(m); } close() { this.closed = true; this.onclose?.(); } push(t, len) { this.onmessage?.({ data: frame(t, len) }); } }
 test('stream packets: every layout gives token and price; damaged frames are ignored', () => {
@@ -6,8 +6,8 @@ test('stream packets: every layout gives token and price; damaged frames are ign
 });
 test('stream logs in, subscribes, changes subscription, reconnects when quiet or closed', async () => {
   FakeWS.all = []; const got = [], s = new PriceStream({ apiKey: 'k', accessToken: 't', WS: FakeWS, onTick: (a, b) => got.push([a, b]) }); s.sync(new Map([[7, 'A']])); await wait(15); const w = FakeWS.all[0];
-  assert.deepEqual(w.out, ['LOGIN:t', '{"a":"subscribe","v":[7]}', '{"a":"mode","v":["ltp",[7]]}']); w.push([[7, 10.5], [8, 3]]); assert.deepEqual(got, [['A', 10.5]]); assert.ok(s.live());
-  s.sync(new Map([[9, 'B']])); assert.deepEqual(w.out.slice(3), ['{"a":"unsubscribe","v":[7]}', '{"a":"subscribe","v":[9]}', '{"a":"mode","v":["ltp",[9]]}']);
+  assert.deepEqual(w.out, ['LOGIN:t', '{"a":"subscribe","v":[7]}', '{"a":"mode","v":["full",[7]]}']); w.push([[7, 10.5], [8, 3]]); assert.deepEqual(got, [['A', 10.5]]); assert.ok(s.live());
+  s.sync(new Map([[9, 'B']])); assert.deepEqual(w.out.slice(3), ['{"a":"unsubscribe","v":[7]}', '{"a":"subscribe","v":[9]}', '{"a":"mode","v":["full",[9]]}']);
   s.sync(new Map([[9, 'B']]), Date.now() + 25000); assert.ok(w.closed); assert.equal(s.live(), false); s.sync(new Map([[9, 'B']]), Date.now() + 90000); assert.equal(FakeWS.all.length, 2); s.sync(new Map()); assert.ok(FakeWS.all[1].closed);
 });
 test('engine: pushed prices reach the screen between polls, close trades at the stop, and wild values are refused; without a stream it polls every second', async () => {
@@ -17,4 +17,12 @@ test('engine: pushed prices reach the screen between polls, close trades at the 
   let e = mk(FakeWS); e.start(); await wait(1200); const w = FakeWS.all[0]; assert.ok(w.out.some(m => m.includes('[77]'))); const p0 = polls; w.push([[77, 21.35]]); await wait(400); assert.equal(e.getState().picks[0].ltp, 21.35); assert.equal(e.getState().streaming, true);
   w.push([[77, 900]]); await wait(400); assert.equal(e.getState().picks[0].ltp, 21.35, 'refused'); await wait(1200); assert.ok(polls - p0 <= 1, 'polling eases off while streaming'); w.push([[77, 12.9]]); await wait(400); assert.equal(e.getState().history.find(h => h.id === 'o').status, 'LOST'); e.stop(); assert.ok(w.closed);
   polls = 0; e = mk(class { constructor() { throw new Error('blocked'); } }); e.start(); await wait(3300); e.stop(); assert.ok(polls >= 3, 'fallback polls ' + polls); assert.equal(e.getState().feed, 'LIVE');
+});
+
+test('one streaming stock does not slow checks on an option that is not streaming; a stale quote cannot overwrite a streamed price; codes come from quote replies', async () => {
+  FakeWS.all = []; const at = Date.UTC(2026, 11, 24, 9, 50) - 19800000, T0 = Date.now(), mk = (s, token) => ({ id: s, symbol: 'NFO:' + s, name: s, kind: 'FNO', day: '2026-12-24', buy: 20, target: 41, stop: 5, lot: 1, token, status: 'OPEN', x: {}, openedAt: at }), st = new Map(Object.entries({ picks: [mk('A', '1'), mk('B', '2')], labResult: { days: 1, results: {} } })); let polls = 0;
+  const f = new MStockFeed({ apiKey: 'k', accessToken: 't', fetchImpl: async () => { polls++; return { status: 200, ok: true, json: async () => ({ status: 'success', data: { 'NFO:A': { instrument_token: 501, last_price: 18.4 }, 'NFO:B': { instrument_token: 502, last_price: 30 + polls / 100 } } }) }; } });
+  const e = createEngine({ mode: 'live', creds: { apiKey: 'k', accessToken: 't' }, WS: FakeWS, provider: async () => makeUniverse(30, 3, 300), feed: f, now: () => at + Date.now() - T0, store: { get: k => structuredClone(st.get(k)), set: () => {} }, dataBases: ['/x/'] });
+  e.start(); await wait(2300); const w = FakeWS.all[0]; assert.ok(w.out.some(m => m.includes('501')) && w.out.some(m => m.includes('502')), 'uses the code from the quote reply'); const p0 = polls; for (let i = 0; i < 6; i++) { w.push([[501, 19]], 184); await wait(500); }
+  const g = e.getState(); e.stop(); assert.ok(polls - p0 >= 2, 'B still checked every second: ' + (polls - p0)); assert.equal(g.picks[0].ltp, 19, 'streamed price kept over the older quote'); assert.ok(g.picks[1].ltp > 30.02); assert.deepEqual([g.feedInfo.streamed, g.feedInfo.open], [1, 2]);
 });

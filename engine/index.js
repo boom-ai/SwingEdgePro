@@ -249,23 +249,25 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   function onTick(sym, px, ts) {
     const r = rest.get(sym); if (r && Math.abs(px / r - 1) > (sym.startsWith('NFO:') ? 0.6 : 0.2)) return; // disagrees wildly with the quote API: wrong instrument or bad packet
     if (!r) return; // wait for one confirmed quote first
-    book.set(sym, px, now()); if (!pushAt) pushAt = setTimeout(() => { pushAt = null; const t = now(); resolve(t); emit(t); }, 300); // redraw at most ~3 times a second
+    book.push(sym, px, now()); if (!pushAt) pushAt = setTimeout(() => { pushAt = null; const t = now(); resolve(t); emit(t); }, 150); // redraw at most ~6 times a second
   }
   let tokDay = null, tokMap = store.get('streamTokens') ?? null, tokAt = 0;
   async function streamSync() { // work out instrument tokens, then keep the subscription equal to what is on screen
     if (!stream) return; const t = now(), { date, min } = IST(t), open = picks.filter(p => p.status === 'OPEN'), all = [...new Set([...open.map(p => p.symbol), ...rotSyms()])];
     if (sessionOf(t) === 'CLOSED' || min < 540) return stream.close(); if (tokMap?.day !== date) tokMap = { day: date, m: {} };
+    for (const s of all) { const k = feed?.tokens?.get(s); if (k) tokMap.m[s] = k; } // mStock names the stream code in every quote reply: the most reliable source
     for (const p of open) if (p.token && !tokMap.m[p.symbol]) tokMap.m[p.symbol] = +p.token;
     const miss = all.filter(s => tokMap.m[s] == null); if (miss.length && t - tokAt > 5 * 60e3) { tokAt = t; try { for (const s of miss) { const { tok } = await tokenFor({ symbol: s, kind: s.startsWith('NFO:') ? 'FNO' : 'SWING' }, t).catch(e => { if (/not found/.test(e.message)) return { tok: 0 }; throw e; }); tokMap.m[s] = +tok || 0; } } catch { /* list unavailable: polling carries on, retried in 5 min */ } store.set('streamTokens', tokMap); }
     stream.sync(new Map(all.filter(s => tokMap.m[s] > 0).map(s => [tokMap.m[s], s])));
   }
-  const noteRest = (syms) => { for (const s of syms) { const v = book.ltp(s); if (v) rest.set(s, v); } };
+  const noteRest = (syms) => { for (const s of syms) { const v = feed?.last?.get(s) ?? book.ltp(s); if (v) rest.set(s, v); } };
+  let rtt = null; const streamed = (syms, t, ms = 5000) => syms.filter(s => stream?.open && t - book.pushedAt(s) < ms);
   async function quotes() {
     const t = now(), sess = sessionOf(t), { min } = IST(t), open = [...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))];
     // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
-    const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || (liveHours ? !stream?.live() || t - lastOpen >= 4500 : t - lastSlow > 300000);
+    const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || (liveHours ? streamed(open, t).length < Math.max(1, open.length) || t - lastOpen >= 4500 : t - lastSlow > 300000);
     if (feed && pollDue) { if (!liveHours) lastSlow = t; lastOpen = t; const ask = open.length ? open : ['RELIANCE'];
-      try { await feed.poll(ask, book, t); noteRest(ask); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } // no open picks: one liquid stock keeps the feed status honest
+      try { const q0 = Date.now(); await feed.poll(ask, book, t); rtt = Date.now() - q0; noteRest(ask); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } // no open picks: one liquid stock keeps the feed status honest
       catch (e) { if (++pollFails >= 3) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } } }
     resolve(t); emit(t);
   }
@@ -302,7 +304,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(),
-      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
+      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), feedInfo: (o => ({ open: o.length, streamed: streamed(o, t, 15000).length, connected: !!stream?.open, rtt }))([...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))]), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= 915), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
