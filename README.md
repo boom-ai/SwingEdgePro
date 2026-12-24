@@ -1,9 +1,12 @@
 # SwingEdge Pro
-One screen: INTRADAY and SWING picks with buy / target / stop-loss and a live LTP. Everything else runs hidden in `engine/`.
 
-- `engine/` multi-factor scoring (trend, momentum, relative strength, volume, delivery %, PE/PB vs sector, flows, news, VWAP/ORB), ATR-based levels, and a self-learning loop: online learner trains on every resolved trade; a champion/challenger gate (prequential log-loss + deflated-Sharpe) decides when picks actually change; auto-rollback on decay.
-- Picks lock once (swing pre-open, intraday 09:30 IST) and keep fixed levels until target/stop/expiry. Only LTP ticks.
-- `tools/ingest.mjs` + `data.yml`: nightly NSE bhavcopy snapshot (prices + delivery %). Fundamentals and news feeds are hooks, not wired yet.
-- Live prices: mStock REST adapter (`engine/feed.js`) needs your API key + daily access token; unverified against a live account.
-- Test: `npm test`. Build web: `npm run build`. APK: push to GitHub, Actions builds it.
-- Demo: open `index.html?demo` (synthetic data only).
+Android app for Indian shares (NSE). One screen says what to do and when; the analysis runs every evening on GitHub.
+
+- **Daily plan** (`engine/night.js`, `tools/nightplan.mjs`): 10 strong shares held overnight, sold in the opening auction when they open at or above yesterday's close, bought back at the close. Tests: `tools/nighttest*.mjs`, `tools/nightfinal.mjs`, results in `state/nightfinal.json`.
+- **Monthly plan** (`engine/rotation.js`, `tools/rotationplan.mjs`): the 15 strongest shares plus 30% gold, reviewed about once a month.
+- **Big-drop days** (`engine/dip.js`, `tools/dipplan.mjs`): buys sharp opening drops when the whole market opens 1% or more down.
+- Swing, everyday intraday and option picks are switched off: they did not make money in testing.
+
+Everything is on paper first. Rules, costs and pass marks are written into each test file before its first run; results, including the failures, are in `state/`. Learning models that were tried and not used: `tools/mltrain.py`, `tools/mleval.mjs`, `tools/daytest.mjs`.
+
+`engine/` rules and live prices, `web/` screens, `tools/` nightly jobs and tests, `.github/workflows/android.yml` nightly data and APK. mStock login details stay encrypted on the phone and are never uploaded.
