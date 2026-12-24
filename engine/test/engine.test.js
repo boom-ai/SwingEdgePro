@@ -78,7 +78,7 @@ import { MStockFeed } from '../feed.js'; import { applyQuote } from '../candidat
 const resp = (status, body) => ({ status, ok: status >= 200 && status < 300, json: async () => body });
 test('mStock feed: ohlc parsing, chunking, auth-format fallback', async () => {
   const calls = []; const f = new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: async (url, o) => { calls.push({ url, a: o.headers.Authorization }); if (o.headers.Authorization === 'token K:T') return resp(403, {}); return resp(200, { data: { 'NSE:AAA-EQ': { last_price: 101, ohlc: { open: 100, high: 102, low: 99, close: 98 } }, 'NSE:BAD-EQ': { last_price: 0, ohlc: {} } } }); } });
-  const m = await f.ohlc(['AAA', 'BAD']); assert.deepEqual(m.get('AAA'), { o: 100, h: 102, l: 99, c: 101 }); assert.equal(m.has('BAD'), false); assert.equal(f.auth, 1); assert.equal(calls[1].a, 'token T');
+  const m = await f.ohlc(['AAA', 'BAD']); assert.deepEqual(m.get('AAA'), { o: 100, h: 102, l: 99, c: 101, pc: 98 }); assert.equal(m.has('BAD'), false); assert.equal(f.auth, 1); assert.equal(calls[1].a, 'token T');
   const syms = Array.from({ length: 120 }, (_, i) => 'S' + i); calls.length = 0; await f.ohlc(syms); assert.equal(calls.length, 3);
   const b = new Book(); await f.poll(['AAA'], b, 5); assert.equal(b.ltp('AAA'), 101);
   await assert.rejects(new MStockFeed({ apiKey: 'K', accessToken: 'T', fetchImpl: async () => resp(401, {}) }).ohlc(['A']));

@@ -82,7 +82,7 @@ export class MStockFeed {
   // Day OHLC + last price (no volume in this endpoint). Returns Map sym -> {o,h,l,c} where c is the last traded price.
   async ohlc(symbols) {
     const out = new Map(); if (!this.accessToken) return out;
-    for (let i = 0; i < symbols.length; i += 50) { const d = await this.get('ohlc', symbols.slice(i, i + 50)); for (const [k, v] of Object.entries(d)) { const o = v.ohlc ?? {}, c = Number(v.last_price); if (c > 0 && o.open > 0 && o.high >= o.low) out.set(MStockFeed.sym(k), { o: +o.open, h: +o.high, l: +o.low, c }); } }
+    for (let i = 0; i < symbols.length; i += 50) { const d = await this.get('ohlc', symbols.slice(i, i + 50)); for (const [k, v] of Object.entries(d)) { const o = v.ohlc ?? {}, c = Number(v.last_price); if (c > 0 && o.open > 0 && o.high >= o.low) out.set(MStockFeed.sym(k), { o: +o.open, h: +o.high, l: +o.low, c, pc: +o.close || 0 }); } }
     return out;
   }
 }

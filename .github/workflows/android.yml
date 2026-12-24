@@ -65,6 +65,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node tools/rotationplan.mjs
+      - name: Big-drop days (paper record)
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node tools/dipplan.mjs
       - name: Commit learned state
         continue-on-error: true
         run: |

@@ -20,6 +20,7 @@ export function buildCandidates(uni, kind, { mkt = { ret20: 0 }, synth = null, q
     const f = computeFactors({ daily: win, fund: s.fund, flows: s.flows, news: s.news, delivPct: s.delivPct, mkt, intraday }); if (!Number.isFinite(f.atr)) return null;
     if (quote) applyQuote(f.x, quote, prev);
     const price = quote ? quote.c : intraday ? intraday[intraday.length - 1].c : f.price;
-    return { symbol: s.symbol, name: s.name, sector: s.sector ?? 'NA', daily: win, x: f.x, atr: f.atr, atrPct: f.atr / price, price, coverage: f.coverage, turnover: s.turnover ?? win.slice(-20).reduce((a, b) => a + b.v * b.c, 0) / 20, restricted: s.restricted };
+    const gap = quote ? quote.o / prev - 1 : intraday ? intraday[0].o / prev - 1 : 0;
+    return { gap, symbol: s.symbol, name: s.name, sector: s.sector ?? 'NA', daily: win, x: f.x, atr: f.atr, atrPct: f.atr / price, price, coverage: f.coverage, turnover: s.turnover ?? win.slice(-20).reduce((a, b) => a + b.v * b.c, 0) / 20, restricted: s.restricted };
   }).filter(Boolean);
 }

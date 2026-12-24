@@ -1,7 +1,7 @@
 // Intraday strategy lab: replays the app's intraday logic on real 15-minute history, day by day, with no look-ahead.
 // 09:15–09:30 bar = the opening quote the app sees at 09:30; decision at 09:30 close; entry = that price; exits on later bars,
 // stop first on same-bar ties; anything open is exited at the 15:15 bar's open. Costs: 0.08% + 0.03%/side slippage.
-import { buildCandidates, marketBreadth } from './candidates.js'; import { select, regime } from './selector.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { select, regime, MAX_GAP } from './selector.js';
 import { Brain, PRIORS } from './learner.js'; import { FACTOR_NAMES } from './factors.js'; import { levels } from './risk.js';
 import { mulberry32, neweyWestSE } from './stats.js';
 const COST = 0.0008 + 2 * 0.0003, istDay = t => new Date(t).toISOString().slice(0, 10), hm = t => { const d = new Date(t); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
@@ -20,7 +20,7 @@ export const LAB_RULES = ['app picks', 'opening-range rule'];
 export const T_BAR = 2.4;
 // Same selection used by the lab and the live app.
 export function pickIntraday(rule, cands, brain, { regimeOk = true, lv = null, maxPicks = 5 } = {}) {
-  if (rule === 'opening-range rule') { if (!regimeOk) return []; return cands.filter(c => c.x.orb > 0.5 && c.x.gapQuality > 0 && c.x.trend > 0).sort((a, b) => b.x.orb - a.x.orb).slice(0, maxPicks).map(c => ({ symbol: c.symbol, name: c.name, kind: 'INTRADAY', x: c.x, p: c.x.orb, ...levels('INTRADAY', c.price, c.atr, c.daily, lv) })).filter(p => p.stop < p.buy); }
+  if (rule === 'opening-range rule') { if (!regimeOk) return []; return cands.filter(c => c.x.orb > 0.5 && !(c.gap >= MAX_GAP) && c.x.gapQuality > 0 && c.x.trend > 0).sort((a, b) => b.x.orb - a.x.orb).slice(0, maxPicks).map(c => ({ symbol: c.symbol, name: c.name, kind: 'INTRADAY', x: c.x, p: c.x.orb, ...levels('INTRADAY', c.price, c.atr, c.daily, lv) })).filter(p => p.stop < p.buy); }
   return select('INTRADAY', cands, brain, { regimeOk, levelsOverride: lv });
 }
 export function runLab({ stocks, daily, bars15, seed = 5, maxPicks = 5, log = () => {} }) {

@@ -42,8 +42,9 @@ test('live F&O: real scrip master + real option quotes only; nothing without a f
   const T = (Date.parse(exp) + 10 * 3600e3 - t0) / Y, quoted = new Map(u.map(s => { const p = s.daily.at(-1).c; return [s.symbol, { o: p * 1.003, h: p * 1.012, l: p * 1.001, c: p * 1.011 }]; }));
   const feed = { scriptMaster: async () => csv, ohlc: async syms => new Map(syms.filter(s => quoted.has(s)).map(s => [s, quoted.get(s)])),
     poll: async (keys, book, now) => { for (const k of keys) { if (!k.startsWith('NFO:')) continue; const ts = k.slice(4), und = ts.split('X')[0], K = +ts.slice(und.length + 1, -2), ty = ts.slice(-2); book.set(k, Math.round(bs(ty, quoted.get(und).c, K, T, 0.32) * 20) / 20, now); } } };
-  const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
+  const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t0, store: { get: k => (k === 'showUnproven' ? true : undefined), set() {} }, dataBases: ['/x/'] });
   await e._cycle(); const f = e._picks().filter(p => p.kind === 'FNO'); assert.ok(f.length > 0, 'no live F&O picks');
+  const off = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] }); await off._cycle(); assert.equal(off._picks().filter(p => p.kind !== 'SWING').length, 0, 'a new phone never shows unproven day trades'); assert.equal(off.getState().dayTrade.INTRADAY.paused, true);
   for (const p of f) { assert.ok(p.symbol.startsWith('NFO:')); assert.equal(p.lot, 250); assert.ok(Math.abs(p.buy - e._book.ltp(p.symbol)) < 0.06, 'buy = real premium'); }
   const e2 = createEngine({ mode: 'live', provider: async () => u, feed: null, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
   await e2._cycle(); assert.equal(e2._picks().filter(p => p.kind === 'FNO').length, 0);
