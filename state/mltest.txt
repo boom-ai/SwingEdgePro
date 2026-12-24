@@ -1,0 +1,37 @@
+--- monthly, 70% stocks + 30% gold
+today's strategy                             2014-2021 26.7/27 | 2022-now 25.3/24 | all 26.1/27   
+Nifty 500 + 1.2% dividends                   2014-2021 17.2/38 | 2022-now 10.5/18 | all 14.5/38   
+ENS500                                       2014-2021 32.4/25 +5.7 7/7 | 2022-now 26.2/18 +0.9 5/7 | all 29.9/25 +3.7 7/7 t 0.84  
+GBM500                                       2014-2021 33.6/26 +6.8 7/7 | 2022-now 26.7/20 +1.5 5/7 | all 30.8/26 +4.7 7/7 t 0.99  
+LIN500                                       2014-2021 19.7/24 -7.1 0/7 | 2022-now 18.8/16 -6.5 0/7 | all 19.3/24 -6.8 0/7 t -1.9  
+ENS300                                       2014-2021 27.6/25 +0.9 5/7 | 2022-now 24.6/18 -0.6 2/7 | all 26.4/25 +0.3 5/7 t -0.15  
+GBM300                                       2014-2021 23.6/26 -3.1 0/7 | 2022-now 19.8/18 -5.4 0/7 | all 22.1/26 -4.0 0/7 t -1.26  
+LIN300                                       2014-2021 21.2/24 -5.6 0/7 | 2022-now 16.9/17 -8.4 0/7 | all 19.4/24 -6.7 0/7 t -1.81  
+stocks only: today                           2014-2021 34.3/36 | 2022-now 26.0/36 | all 30.9/37  turn 44.7 
+stocks only: ENS500                          2014-2021 43.3/35 +9.0 7/7 | 2022-now 28.0/27 +2.0 5/7 | all 37.0/35 +6.1 7/7 t 0.84 turn 121.1 
+stocks only: GBM500                          2014-2021 45.2/43 +10.8 7/7 | 2022-now 28.7/32 +2.7 6/7 | all 38.4/43 +7.4 7/7 t 1.02 turn 186.2 
+stocks only: LIN500                          2014-2021 24.8/33 -9.6 0/7 | 2022-now 17.8/23 -8.2 0/7 | all 21.9/33 -9.0 0/7 t -1.88 turn 34.3 
+stocks only: ENS300                          2014-2021 36.3/37 +1.9 5/7 | 2022-now 25.8/26 -0.2 4/7 | all 32.0/37 +1.1 6/7 t -0.13 turn 62.6 
+stocks only: GBM300                          2014-2021 30.4/39 -4.0 1/7 | 2022-now 19.0/25 -7.0 0/7 | all 25.7/39 -5.2 0/7 t -1.22 turn 64.4 
+stocks only: LIN300                          2014-2021 27.0/32 -7.3 0/7 | 2022-now 15.0/24 -10.9 0/7 | all 22.1/32 -8.8 0/7 t -1.78 turn 30.3 
+--- overnight: buy at the close, sell at the next open
+MAIN: 5 stocks, picked the evening before        2014-2021 9725 trades gross 0.416% net 0.066% t 2.44 win 56% yearly 16% fall 49% | 2022-now 6362 trades gross 0.363% net 0.013% t 0.46 win 51% yearly 2% fall 33% 
+same, only if expected above cost                2014-2021 9330 trades gross 0.418% net 0.068% t 2.61 win 56% yearly 16% fall 43% | 2022-now 5105 trades gross 0.374% net 0.024% t 0.7 win 52% yearly 4% fall 32% 
+same, 10 stocks                                  2014-2021 19479 trades gross 0.377% net 0.027% t 1.06 win 54% yearly 5% fall 60% | 2022-now 12745 trades gross 0.321% net -0.029% t -1.11 win 50% yearly -8% fall 47% 
+same, 500 most traded                            2014-2021 9733 trades gross 0.578% net 0.228% t 9.48 win 59% yearly 73% fall 26% | 2022-now 6359 trades gross 0.362% net 0.012% t 0.44 win 51% yearly 2% fall 31% 
+info: picked at the same close                   2014-2021 9234 trades gross 0.585% net 0.235% t 8.43 win 62% yearly 70% fall 27% | 2022-now 5992 trades gross 0.388% net 0.038% t 0.97 win 56% yearly 7% fall 30% 
+--- same day: limit at the open, out at the close
+MAIN: long and short, expected above 0.30%       2014-2021 7839 trades gross 0.396% net 0.246% t 4.92 win 58% yearly 56% fall 23% | 2022-now 5286 trades gross 0.491% net 0.341% t 5.1 win 59% yearly 92% fall 37% PASS
+long only                                        2014-2021 1835 trades gross 0.072% net -0.078% t -0.64 win 50% yearly -5% fall 56% | 2022-now 1077 trades gross 0.675% net 0.525% t 3.04 win 58% yearly 23% fall 20% 
+short only                                       2014-2021 6502 trades gross 0.467% net 0.317% t 5.91 win 60% yearly 63% fall 21% | 2022-now 4633 trades gross 0.460% net 0.310% t 4.75 win 59% yearly 68% fall 27% PASS
+long and short, expected above 0.60%             2014-2021 3678 trades gross 0.489% net 0.339% t 4.17 win 59% yearly 34% fall 23% | 2022-now 2356 trades gross 0.775% net 0.625% t 5.53 win 63% yearly 72% fall 24% PASS
+--- the 30% beside the stocks
+today: 30% gold                              2011-2021 22.6/26 | 2022-now 25.9/23 | all 23.7/26   
+E1 30% in the strongest ETF                  2011-2021 22.3/29 -0.3 1/7 | 2022-now 26.3/27 +0.3 5/7 | all 23.6/29 -0.1 3/7 t 0.12  
+E2 15% gold + 15% Nasdaq 100                 2011-2021 25.3/29 +2.7 7/7 | 2022-now 25.6/26 -0.3 0/7 | all 25.4/29 +1.8 7/7 t 1.62  
+{ gold: 0.6492, nasdaq: 0.2723, silver: 0.0785 } { gold: '2010-01-04', nasdaq: '2011-03-31', silver: '2022-05-10' }
+    276s monthly: most used ['age', 'vol60', 'vol252', 'price', 'beta', 'hi252', 'id252', 'resid12', 'ivol', 'on252', 'gaps63', 'size']
+    458s onLag most used ['r1Raw', 'on21', 'on1', 'illiq', 'on252', 'clv10', 'r5', 'dd63', 'r5Raw', 'id1', 'tv5', 'sma50']
+    641s on most used ['r1Raw', 'on1', 'on21', 'illiq', 'id1', 'clv', 'r1', 'on252', 'dd63', 'r5Raw', 'clv10', 'r5']
+    768s dayL most used ['mk1', 'breadth', 'mk5', 'mktGap', 'mkVol20', 'age', 'gapRel', 'dow', 'gap', 'gapAtr', 'gapRank', 'r1Raw']
+    894s dayS most used ['mk1', 'breadth', 'mktGap', 'mk5', 'age', 'mkVol20', 'gapRel', 'gap', 'dow', 'gapAtr', 'gapRank', 'r1Raw']
