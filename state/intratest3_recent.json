@@ -1,0 +1,74 @@
+{
+ "2022-01-01 to 2026-12-31": {
+  "main (market -1%, stock -3%)": {
+   "days": 31,
+   "trades": 102,
+   "net": 0.02272,
+   "without3best": 0.01195,
+   "goodDays": 0.64516,
+   "worst": -0.03074,
+   "best": 0.14809,
+   "t": 3.95
+  },
+  "double cost": {
+   "days": 31,
+   "trades": 102,
+   "net": 0.02122,
+   "without3best": 0.01045,
+   "goodDays": 0.6129,
+   "worst": -0.03224,
+   "best": 0.14659,
+   "t": 3.69
+  },
+  "market -0.75%": {
+   "days": 48,
+   "trades": 163,
+   "net": 0.01601,
+   "without3best": 0.00858,
+   "goodDays": 0.60417,
+   "worst": -0.06771,
+   "best": 0.14809,
+   "t": 2.76
+  },
+  "market -1.5%": {
+   "days": 15,
+   "trades": 46,
+   "net": 0.03907,
+   "without3best": 0.01857,
+   "goodDays": 0.8,
+   "worst": -0.00965,
+   "best": 0.14809,
+   "t": 4.96
+  },
+  "stock -2%": {
+   "days": 31,
+   "trades": 114,
+   "net": 0.0224,
+   "without3best": 0.0116,
+   "goodDays": 0.64516,
+   "worst": -0.0302,
+   "best": 0.14809,
+   "t": 3.87
+  },
+  "stock -4%": {
+   "days": 24,
+   "trades": 63,
+   "net": 0.03168,
+   "without3best": 0.01672,
+   "goodDays": 0.79167,
+   "worst": -0.08956,
+   "best": 0.14809,
+   "t": 2.96
+  },
+  "info: all 200 on those days": {
+   "days": 32,
+   "trades": 5903,
+   "net": 0.00232,
+   "without3best": -0.0002,
+   "goodDays": 0.53125,
+   "worst": -0.02871,
+   "best": 0.03839,
+   "t": 0.64
+  }
+ }
+}
