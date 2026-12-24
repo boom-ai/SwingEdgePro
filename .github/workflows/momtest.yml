@@ -1,0 +1,27 @@
+name: Main strategy improvement test 2011-now
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/momtest.mjs, .github/workflows/momtest.yml] }
+
+permissions: { contents: write }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/long*.json.gz", key: long-none, restore-keys: long- }
+      - run: node --max-old-space-size=14000 tools/momtest.mjs state/momtest.json data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz
+      - name: Save the result table
+        run: |
+          git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
+          git add state/momtest.json && git commit -m "state: main strategy improvement test [skip ci]" && git pull --rebase origin main && git push
