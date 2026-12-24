@@ -40,4 +40,6 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- on-time reminders for the 9:00 am and 3:20 pm order windows -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 </manifest>

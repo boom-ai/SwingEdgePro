@@ -32,6 +32,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (j.swing?.mode) store.set('swingPlan', j.swing); // nightly swing plan from the strict validator (experimental or paused)
     if (j.rotation?.day) store.set('rotation', j.rotation); // nightly momentum portfolio
     if (j.dip?.day) store.set('dipPlan', j.dip); // big-drop days: test table and nightly paper record
+    if (j.night?.day) store.set('nightPlan', j.night); // overnight plan: next day's orders and the paper record
     if (!j.SWING) return;
     if ((j.savedAt ?? 1) > (store.get('brain.syncedAt') ?? 0)) { brains.SWING = new Brain({ names: FACTOR_NAMES, prior: PRIORS.SWING, state: j.SWING }); store.set('brain.syncedAt', j.savedAt ?? 1); }
   }
@@ -310,12 +311,20 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     try { await feed.poll(syms, book, t); } catch (e) { if (/network|40[13]|429/.test(String(e?.message))) return; for (const s of syms) { try { await feed.poll([s], book, t); } catch (x) { if (!/network|40[13]|429/.test(String(x?.message))) badRot.set(s, t + 3600e3); } } }
     noteRest(syms); emit(t);
   }
+  // Overnight plan: this morning's opening-auction prices. A share sold if it opened at or above yesterday's close.
+  let lastNight = 0; const nightSyms = () => { const p = store.get('nightPlan'); return p ? [...(p.hold ?? []), ...(p.in ?? [])].map(x => x.symbol) : []; };
+  async function nightOpens() {
+    const plan = store.get('nightPlan'), t = now(), { date, min, day } = IST(t); if (demo || !feed?.ohlc || !plan?.hold?.length || plan.day >= date || day === 0 || day === 6 || isHoliday(t) || min < 555) return;
+    const cur = store.get('nightDay'), o = cur?.day === date ? { ...cur.o } : {}, need = plan.hold.filter(h => !o[h.symbol]); if (!need.length || t - lastNight < (min < 565 ? 4000 : 30000)) return; lastNight = t;
+    const q = await feed.ohlc(need.map(h => h.symbol)); let n = 0; for (const h of need) { const x = q.get(h.symbol), near = (a, b) => Math.abs(a / b - 1) < 5e-4; if (!(x?.o > 0) || (h.bar && near(x.o, h.bar[0]) && near(x.h, h.bar[1]) && near(x.l, h.bar[2]))) continue; /* still yesterday's prices */ o[h.symbol] = [x.o, x.pc || null]; n++; }
+    if (n) { store.set('nightDay', { day: date, o }); emit(t, true); }
+  }
   async function gaps() { const t = now(); if (picks.some(p => p.gapDue) && await checkGaps(t)) emit(t, true); }
   async function slow() { const t = now(); if (await replayDayTrades(t)) emit(t, true); if (pollOk !== false && await retryUntracked(t)) emit(t, true); }
   // One loop never overlaps itself; a run stuck for 90 s (frozen in the background) no longer blocks the next one.
   const once = (fn, limit) => { let at = 0; return async () => { if (at && Date.now() - at < limit) return; const mine = at = Date.now(); try { await fn(); } catch { /* next run retries */ } finally { if (at === mine) at = 0; } }; };
-  const quoteLoop = once(quotes, 45e3), rotLoop = once(rotQuotes, 60e3), streamLoop = once(streamSync, 90e3), prepLoop = once(prep, 90e3), slowLoop = once(slow, 10 * 60e3), gapLoop = once(gaps, 120e3);
-  const cycle = async () => { await prep(); await quotes(); await rotQuotes(); await gaps(); await slow(); }; // tests and demo: everything in order
+  const quoteLoop = once(quotes, 45e3), rotLoop = once(rotQuotes, 60e3), streamLoop = once(streamSync, 90e3), prepLoop = once(prep, 90e3), slowLoop = once(slow, 10 * 60e3), gapLoop = once(gaps, 120e3), nightLoop = once(nightOpens, 45e3);
+  const cycle = async () => { await prep(); await quotes(); await rotQuotes(); try { await nightOpens(); } catch { /* retried */ } await gaps(); await slow(); }; // tests and demo: everything in order
   // "Highest confidence": at most one pick, and only with a measured track record behind it.
   //  - Swing: the plan's #1-ranked pick, only while the swing plan is active (passes the strict checks); record = 5-year backtest of #1 picks.
   //  - Intraday: the highest-scored intraday pick, only after >= 30 closed live intraday trades with a positive average; record = live results.
@@ -332,17 +341,17 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     return out;
   }
   const planState = () => { const p = store.get('swingPlan'); if (!p?.mode) return null; const { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence } = p; return { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence }; };
-  const rotSyms = () => { const r = store.get('rotation'); return r ? [...new Set([...(r.hold ?? []), ...(r.buy ?? []), ...(r.gold ? [r.gold] : [])].map(x => x.symbol))] : []; };
+  const rotSyms = () => { const r = store.get('rotation'); return [...new Set([...nightSyms(), ...(r ? [...(r.hold ?? []), ...(r.buy ?? []), ...(r.gold ? [r.gold] : [])].map(x => x.symbol) : [])])]; };
   const rotState = () => { const r = store.get('rotation'); if (!r) return null; const live = x => ({ ...x, ltp: book.ltp(x.symbol) ?? null }); return { ...r, hold: (r.hold ?? []).map(live), buy: (r.buy ?? []).map(live), gold: r.gold ? live(r.gold) : null }; };
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(), dip: demo ? null : { plan: store.get('dipPlan') ?? null, today: (d => (d?.day === IST(t).date ? d : null))(store.get('dip')) },
+    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(), night: demo || !store.get('nightPlan') ? null : { plan: store.get('nightPlan'), opens: (d => (d?.day === IST(t).date ? d.o : null))(store.get('nightDay')), ltp: Object.fromEntries(nightSyms().map(s => [s, book.ltp(s) ?? null])) }, dip: demo ? null : { plan: store.get('dipPlan') ?? null, today: (d => (d?.day === IST(t).date ? d : null))(store.get('dip')) },
       confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), feedInfo: (o => ({ open: o.length, streamed: streamed(o, t, 15000).length, connected: !!stream?.open, rtt }))([...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))]), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= DAY_END), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, waiting: p.kind === 'DIP' && !p.filled, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {
-    start() { if (timer) return; const go = demo ? once(cycle, 45e3) : () => { quoteLoop(); rotLoop(); streamLoop(); prepLoop(); gapLoop(); slowLoop(); }; go(); timer = setInterval(go, 1000); }, stop() { clearInterval(timer); timer = null; stream?.close(); clearTimeout(pushAt); pushAt = null; }, kick() { if (!demo) quoteLoop(); },
+    start() { if (timer) return; const go = demo ? once(cycle, 45e3) : () => { quoteLoop(); rotLoop(); streamLoop(); prepLoop(); nightLoop(); gapLoop(); slowLoop(); }; go(); timer = setInterval(go, 1000); }, stop() { clearInterval(timer); timer = null; stream?.close(); clearTimeout(pushAt); pushAt = null; }, kick() { if (!demo) quoteLoop(); },
     onUpdate(cb) { subs.add(cb); cb(getState()); return () => subs.delete(cb); }, onEvent(cb) { evSubs.add(cb); return () => evSubs.delete(cb); }, getState, _cycle: cycle, _brains: brains, _picks: () => picks, _book: book,
   };
 }

@@ -65,6 +65,11 @@ jobs:
         continue-on-error: true
         timeout-minutes: 15
         run: node tools/rotationplan.mjs
+      - name: Overnight plan (paper record and next day's orders)
+        if: hashFiles('data/history.json.gz') != ''
+        continue-on-error: true
+        timeout-minutes: 10
+        run: node --max-old-space-size=6000 tools/nightplan.mjs
       - name: Big-drop days (paper record)
         if: hashFiles('data/history.json.gz') != ''
         continue-on-error: true

@@ -23,6 +23,17 @@ export async function notify(title, body) {
     else if ('Notification' in globalThis && Notification.permission === 'granted') new Notification(title, { body });
   } catch { /* never let an alert failure break the app */ }
 }
+// Two reminders on every trading day for the daily plan, set for the next days each time the app opens, so they come even when it is closed.
+const DAILY = 910000;
+export function dailyTimes(now, isOff, skipFirstMorning, days = 6) { // [time, 'am' | 'pm'] in India time
+  const out = [], d0 = Math.floor((now + 19800000) / 864e5) * 864e5 - 19800000; for (let i = 0, k = 0; k < days && i < 16; i++) { const d = d0 + i * 864e5; if (isOff(d + 432e5)) continue; const am = d + 530 * 60e3, pm = d + 915 * 60e3; if (pm <= now) continue; if (am > now && !(k === 0 && skipFirstMorning)) out.push([am, 'am']); out.push([pm, 'pm']); k++; } return out;
+}
+export async function scheduleDaily(on, isOff, skipFirstMorning) {
+  if (!native()) return; try {
+    await LocalNotifications.cancel({ notifications: Array.from({ length: 20 }, (_, i) => ({ id: DAILY + i })) }); if (!on || !notifyOn() || !(await ensurePermission())) return;
+    await LocalNotifications.schedule({ notifications: dailyTimes(Date.now(), isOff, skipFirstMorning).map(([at, k], i) => ({ id: DAILY + i, channelId: CH, schedule: { at: new Date(at), allowWhileIdle: true }, ...(k === 'am' ? { title: 'Daily plan: morning sell orders', body: 'Place the limit orders between 9:00 and 9:05 am. The list is in the app.' } : { title: 'Daily plan: buy back at 3:20 pm', body: 'Market orders between 3:20 and 3:25 pm. Open the app for the list.' }) })) });
+  } catch { /* reminders are a convenience: never break the app */ }
+}
 export function alertFor(e) {
   if (e.type === 'NEW') return [`Big-drop day: ${e.list.length} stock${e.list.length > 1 ? 's' : ''} to buy, paper first`, e.list.map(x => `${x.symbol} limit ₹${x.buy.toFixed(2)}`).join(', ') + '. Sell by 3 pm.'];
   const pct = e.buy ? ((e.price - e.buy) / e.buy) * 100 : 0, kind = e.kind === 'INTRADAY' ? 'Intraday' : e.kind === 'FNO' ? 'Option' : e.kind === 'DIP' ? 'Big-drop day' : 'Swing';

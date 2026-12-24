@@ -1,0 +1,110 @@
+{
+ "v": 1,
+ "day": "2026-12-21",
+ "start": "2026-12-21",
+ "n": 10,
+ "invest": 0.9,
+ "waiting": true,
+ "hold": [],
+ "out": [],
+ "in": [
+  {
+   "symbol": "SHREEJISPG",
+   "last": 958.75,
+   "rank": 1,
+   "w": 0.09
+  },
+  {
+   "symbol": "CUPID",
+   "last": 431.7,
+   "rank": 2,
+   "w": 0.09
+  },
+  {
+   "symbol": "RATNAVEER",
+   "last": 514.55,
+   "rank": 3,
+   "w": 0.09
+  },
+  {
+   "symbol": "SBC",
+   "last": 82.79,
+   "rank": 4,
+   "w": 0.09
+  },
+  {
+   "symbol": "CPPLUS",
+   "last": 4319.9,
+   "rank": 5,
+   "w": 0.09
+  },
+  {
+   "symbol": "SANSERA",
+   "last": 5270.6,
+   "rank": 6,
+   "w": 0.09
+  },
+  {
+   "symbol": "SYRMA",
+   "last": 1663,
+   "rank": 7,
+   "w": 0.09
+  },
+  {
+   "symbol": "ATHERENERG",
+   "last": 2205,
+   "rank": 8,
+   "w": 0.09
+  },
+  {
+   "symbol": "SKYGOLD",
+   "last": 904.5,
+   "rank": 9,
+   "w": 0.09
+  },
+  {
+   "symbol": "WELCORP",
+   "last": 2362.4,
+   "rank": 10,
+   "w": 0.09
+  }
+ ],
+ "next": 0,
+ "ret": 0,
+ "idxRet": 0,
+ "good": 0,
+ "total": 0,
+ "days": [],
+ "test": [
+  {
+   "name": "2011 to 2021",
+   "cagr": 0.9295,
+   "dd": 0.2521,
+   "idx": 0.132,
+   "idxDd": 0.3817
+  },
+  {
+   "name": "2022",
+   "cagr": 0.5261,
+   "dd": 0.1323,
+   "idx": 0.0414,
+   "idxDd": 0.175
+  },
+  {
+   "name": "2023 to 2026",
+   "cagr": 0.8718,
+   "dd": 0.1681,
+   "idx": 0.1217,
+   "idxDd": 0.1841
+  }
+ ],
+ "facts": {
+  "recent": 0.4187,
+  "doubleCost": 0.7259,
+  "skipped": 0.1919,
+  "missThird": 0.5635,
+  "goodMonths": 0.8669,
+  "worstMonth": -0.1343,
+  "worstYear": 0.2667
+ }
+}

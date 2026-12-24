@@ -2,7 +2,7 @@
 // Both orders cancel out within the day, so nothing is delivered and only intraday charges apply. The list is reviewed about once a month, like the held portfolio.
 import { roundTripCost } from './backtest.js';
 import { ROT } from './rotation.js';
-export const NIGHT = { ...ROT, n: 10, invest: 0.9, resize: false, daily: 0.0006 }; // 0.035% charges + slippage per share per day
+export const NIGHT = { ...ROT, n: 10, invest: 0.8, resize: false, daily: 0.0006 }; // 20% cash: mStock says only 80% of a sale can be spent the same day, and a sold share can be dearer by the close // 0.035% charges + slippage per share per day
 const z = a => { const m = a.reduce((x, y) => x + y, 0) / (a.length || 1), s = Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / (a.length || 1)) || 1; return a.map(x => Math.max(-3, Math.min(3, (x - m) / s))); };
 export const nightAvg = (b, p) => { let q = 0; for (let i = p - 251; i <= p; i++) q += Math.log(b[i].o / b[i - 1].c); return q / 252; }; // average move from close to next open over a year
 export function nightScore(S, R) { const A = z(R.map(r => r.score)), B = z(R.map(r => nightAvg(S[r.k].bars, r.p))); return R.map((r, i) => ({ ...r, trend: A[i], night: B[i], score: A[i] + B[i] })).sort((x, y) => y.score - x.score); }
@@ -34,5 +34,5 @@ export function nightPlan(S, x, trace, { a, b, day, mr, pick, cfg = NIGHT, keepD
   const add = pend ? pend.buy.filter(r => !hold.has(r.k)).slice(0, free).map(r => ({ symbol: sym(r.k), last: bar(r.k).c, rank: rank.get(r.k), w: r5(cfg.invest * eq / cfg.n) })) : [];
   const days = trace.filter(t => t.d > a && (t.sold.length || t.in.length || t.out.length || x[t.d])).map(t => ({ day: day[t.d], ret: r5(x[t.d]), sold: t.sold.length, held: t.held, list: t.sold.map(q => [sym(q.k), q.at, q.back]), in: t.in.map(q => sym(q.k)), out: t.out.map(q => sym(q.k)) }));
   let ix = 1; const f = trace.find(t => t.in.length)?.d ?? b; for (let d = f + 1; d <= b; d++) ix *= 1 + (mr[d] || 0); const moved = days.filter(v => v.sold || v.held);
-  return { v: 1, day: day[b], start: day[a], n: cfg.n, invest: cfg.invest, waiting: !H.length, hold: H, out, in: add, next: (b - a) % cfg.every === 0 ? 0 : cfg.every - (b - a) % cfg.every, ret: r5(eq - 1), idxRet: r5(ix - 1), good: moved.filter(v => v.ret > 0).length, total: moved.length, days: days.slice(-keepDays).reverse() };
+  return { v: 1, day: day[b], start: day[a], first: f > a && trace.some(t => t.in.length) ? day[f] : null, n: cfg.n, invest: cfg.invest, waiting: !H.length, hold: H, out, in: add, next: (b - a) % cfg.every === 0 ? 0 : cfg.every - (b - a) % cfg.every, ret: r5(eq - 1), idxRet: r5(ix - 1), good: moved.filter(v => v.ret > 0).length, total: moved.length, days: days.slice(-keepDays).reverse() };
 }

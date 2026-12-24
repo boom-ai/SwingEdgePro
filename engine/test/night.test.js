@@ -18,8 +18,28 @@ test('a share locked at its lower limit cannot be sold; a one-off gate can switc
 test('plan for the next day: first purchase, then sell list with yesterday\'s close as the limit, review changes', () => {
   const n = 30, names = ['A', 'B', 'C', 'D', 'E'], S = indexDates(names.map(s => mk(s, Array.from({ length: n }, () => flat))), n), c2 = { ...NIGHT, n: 2, every: 21 }, pick = (s, d) => (d < 21 ? [0, 1, 2, 3, 4] : [4, 3, 2, 1, 0]).map((k, i) => ({ k, p: d, to: 1e9, score: 9 - i })), day = Array.from({ length: n }, (_, i) => `d${String(i).padStart(2, '0')}`), mr = new Float64Array(n);
   const at = b => { const trace = [], x = runNight(S, { a: 0, b, N: b + 1, pick, cfg: c2, trace }); return nightPlan(S, x, trace, { a: 0, b, day, mr, pick, cfg: c2 }); };
-  let p = at(0); assert.equal(p.waiting, true); assert.deepEqual(p.in.map(x => x.symbol), ['A', 'B']); near(p.in[0].w, 0.45); assert.equal(p.next, 0);
+  let p = at(0); assert.equal(p.waiting, true); assert.deepEqual(p.in.map(x => x.symbol), ['A', 'B']); near(p.in[0].w, 0.4); assert.equal(p.next, 0);
   p = at(1); assert.deepEqual(p.hold.map(x => [x.symbol, x.last, !!x.fresh]), [['A', 100, true], ['B', 100, true]]); assert.equal(p.next, 20); p = at(2); assert.equal(!!p.hold[0].fresh, false); assert.equal(p.in.length + p.out.length, 0);
   p = at(21); assert.deepEqual(p.out, ['A']); assert.deepEqual(p.in.map(x => x.symbol), ['E']); p = at(22); assert.deepEqual(p.hold.map(x => x.symbol).sort(), ['B', 'E']); assert.deepEqual(p.days[0].in, ['E']); assert.deepEqual(p.days[0].out, ['A']); assert.equal(p.days[0].sold, 1);
   assert.equal(netted({ d: 100 }), false); assert.equal(netted({ d: 55 }), true); assert.equal(netted({ d: null }), true);
+});
+
+// ---------- what the phone does with the plan
+import { createEngine } from '../index.js'; import { phaseOf, nextSession, prevSession, morning, dayMoney, planShares } from '../../web/night.js'; import { dailyTimes } from '../../web/notify.js';
+const at = (d, h, m) => Date.UTC(2026, 11, d, h, m) - 19800000, hold = (symbol, last, o = {}) => ({ symbol, since: '2026-12-28', entry: last, last, bar: [last, last, last], w: 0.08, rank: 1, ...o }), plan = { day: '2026-12-29', start: '2026-12-24', first: '2026-12-28', n: 10, invest: 0.8, waiting: false, hold: [hold('AAA', 100), hold('BBB', 200), hold('CCC', 50, { fresh: true }), hold('DDD', 80), hold('EEE', 60)], out: ['DDD'], in: [], ret: 0.01, idxRet: 0, days: [], next: 5 };
+test('phases of the day and the next session skip weekends and fixed holidays', () => {
+  const w = { ...plan, day: '2026-12-24' }; assert.equal(phaseOf(w, at(25, 11, 0)), 'prep'); assert.equal(nextSession(w, at(25, 11, 0)), '2026-12-28'); assert.equal(phaseOf(w, at(28, 9, 0)), 'prep'); assert.equal(nextSession(w, at(28, 9, 0)), '2026-12-28'); assert.equal(phaseOf(w, at(28, 9, 20)), 'open'); assert.equal(phaseOf(w, at(28, 15, 16)), 'buy'); assert.equal(phaseOf(w, at(28, 15, 31)), 'done'); assert.equal(phaseOf({ ...plan, day: '2026-12-28' }, at(28, 23, 0)), 'prep'); assert.equal(nextSession({ ...plan, day: '2026-12-28' }, at(28, 23, 0)), '2026-12-29'); assert.equal(prevSession(at(28, 9, 0)), '2026-12-24'); assert.equal(phaseOf(w, at(28, 11, 0), true), 'prep');
+});
+test('morning result: sold at or above yesterday\'s close, kept below it, split days left alone', () => {
+  const m = morning(plan, { AAA: [100, 100], BBB: [198, 200], DDD: [70, 80], EEE: [30.5, 30] }); assert.deepEqual(m.sold.map(x => x.symbol), ['AAA', 'DDD']); assert.equal(m.sold[1].leaving, true); assert.deepEqual(m.kept.map(x => x.symbol), ['BBB']); assert.deepEqual(m.unclear.map(x => x.symbol), ['EEE']);
+  assert.equal(morning(plan, { AAA: [101, 101] }).sold.length, 1); // mStock's "close" just repeating the last price is ignored
+  assert.equal(planShares(plan.hold[0], 100000), 80); assert.equal(Math.round(dayMoney(plan, m, { BBB: 202, CCC: 51 }, 100000)), 80 * 0 + 100 * -10 + 40 * 2 + 160 * 1);
+});
+test('the engine collects opening prices once the auction is over, never yesterday\'s', async () => {
+  let t = at(30, 9, 5), q = new Map([['AAA', { o: 100, h: 100, l: 100, c: 100, pc: 99 }]]), calls = 0; const st = new Map([['nightPlan', plan]]), feed = { ohlc: async s => { if (s.includes('AAA') && s.length <= 5) calls++; return new Map([...q].filter(([k]) => s.includes(k))); }, poll: async () => {}, scriptMaster: async () => 'tradingsymbol\n' };
+  const e = createEngine({ mode: 'live', provider: async () => [], feed, now: () => t, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'], WS: null }); await e._cycle(); assert.equal(calls, 0); assert.equal(e.getState().night.opens, null);
+  t = at(30, 9, 15); await e._cycle(); assert.equal(e.getState().night.opens, null); q = new Map([['AAA', { o: 102, h: 103, l: 101, c: 101.5, pc: 100 }], ['BBB', { o: 199, h: 201, l: 198, c: 200, pc: 200 }]]); t = at(30, 9, 16); await e._cycle(); assert.deepEqual(e.getState().night.opens.AAA, [102, 100]); const m = morning(plan, e.getState().night.opens); assert.deepEqual([m.sold.length, m.kept.length, m.missing.length], [1, 1, 2]);
+});
+test('reminders: two a day on trading days, none in the past, no morning one before the first sale', () => {
+  const off = d => { const x = new Date(d + 19800000); return [0, 6].includes(x.getUTCDay()) || x.toISOString().slice(5, 10) === '12-25'; }, a = dailyTimes(at(25, 1, 0), off, true, 2); assert.deepEqual(a.map(x => [new Date(x[0] + 19800000).toISOString().slice(0, 16), x[1]]), [['2026-12-28T15:15', 'pm'], ['2026-12-29T08:50', 'am'], ['2026-12-29T15:15', 'pm']]); assert.equal(dailyTimes(at(28, 10, 0), off, false, 1).length, 1);
 });
