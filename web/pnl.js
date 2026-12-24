@@ -2,6 +2,9 @@
 import { COST } from '../engine/risk.js';
 export const CLOSED = new Set(['WON', 'LOST', 'EXPIRED', 'TRAIL']);
 export const qtyFor = (buy, amt, lot) => (lot ? Math.max(1, Math.floor(amt / (buy * lot))) * lot : Math.max(1, Math.floor(amt / buy))); // options trade in whole lots
+// Whole shares for one portfolio stock: the nearest number, not always rounded down (that left about 14% of a Rs 1.5 lakh portfolio idle). One share if it costs up to 1.5 times the stock's part, none beyond that.
+// Depends only on this stock, so counts never change when another stock is sold.
+export const sharesFor = (amt, price) => (!(price > 0) || price > 1.5 * amt ? 0 : Math.max(1, Math.round(amt / price)));
 export function tradePnl(t, amt) {
   const q = qtyFor(t.buy, amt, t.lot);
   if (CLOSED.has(t.status) && t.exit != null) return { q, pnl: q * (t.exit - t.buy) - q * t.buy * (COST[t.kind] ?? 0), pct: (t.exit - t.buy) / t.buy, open: false };

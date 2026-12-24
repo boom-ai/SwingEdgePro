@@ -14,3 +14,7 @@ test('P/L: quantity sizing, net-of-charges realised, unrealised, win rate, daily
   assert.equal(s.unrealised, 20); assert.equal(s.days[0].day, '2026-12-02'); assert.equal(s.swing.n, 2); assert.equal(s.intraday.n, 1);
   assert.equal(tradePnl(h[3], 1000), null);
 });
+import { sharesFor } from '../../web/pnl.js';
+test('portfolio shares round to the nearest whole share and never depend on other stocks', () => {
+  assert.equal(sharesFor(7000, 2490), 3); assert.equal(sharesFor(7000, 5249.7), 1); assert.equal(sharesFor(7000, 10400), 1); assert.equal(sharesFor(7000, 12900), 0); assert.equal(sharesFor(7000, 78.21), 90); assert.equal(sharesFor(7000, undefined), 0);
+});
