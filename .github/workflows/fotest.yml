@@ -1,0 +1,33 @@
+name: F&O test 2016 to now
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/fohist.mjs, tools/fotest.mjs, .github/workflows/fotest.yml] }
+
+permissions: { contents: write }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/long*.json.gz", key: long-none, restore-keys: long- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/fo.json.gz, key: fo-none, restore-keys: fo- }
+      - run: node --max-old-space-size=12000 tools/fohist.mjs
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: data/fo.json.gz, key: "fo-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - run: node --max-old-space-size=13000 tools/fotest.mjs
+      - name: Save the result table
+        run: |
+          git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
+          git add state/fotest.json && git commit -m "state: F&O test 2016 to now [skip ci]" && git pull --rebase origin main && git push
