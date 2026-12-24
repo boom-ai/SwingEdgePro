@@ -38,7 +38,7 @@ export function mountUI(root, engine, opts = {}) {
   for (const [k, label] of [['today', 'Today'], ['history', 'History'], ['pnl', 'P/L']]) { const b = el('button', 'tab', label); b.type = 'button'; b.onclick = () => show(k); tabBtns[k] = b; nav.append(b); }
   root.append(nav);
   let tab = 'today', last = null;
-  function show(k) { tab = k; for (const [n, v] of Object.entries(views)) v.hidden = n !== k; for (const [n, b] of Object.entries(tabBtns)) b.classList.toggle('on', n === k); otherSig = null; if (last) render(last); window.scrollTo(0, 0); }
+  function show(k) { tab = k; for (const [n, v] of Object.entries(views)) v.hidden = n !== k; for (const [n, b] of Object.entries(tabBtns)) b.classList.toggle('on', n === k); otherSig = null; otherBase = null; if (last) render(last); window.scrollTo(0, 0); }
 
   function toast(msg) { const t = el('div', 'toast', msg); document.body.append(t); setTimeout(() => t.remove(), 2600); }
 
@@ -157,7 +157,7 @@ export function mountUI(root, engine, opts = {}) {
     const key = st.picks.map((p) => [p.kind, p.symbol, p.buy, p.target, p.stop].join(':')).join('|') + '#' + [st.session, st.window, st.reason, st.feed === 'OFFLINE', st.swingBreadth, JSON.stringify(st.swingPlan), JSON.stringify(st.rotation, (k, v) => (k === 'ltp' ? undefined : v)), getAmt(), openPassed(), JSON.stringify(st.dayTrade), st.holiday, st.picks.map(p => [p.entered, p.splitWait]).join('')].join(',');
     if (key !== sig) { sig = key; build(st); } renderTop(st);
     if (st.rotation) { const at = new Map([...st.rotation.hold, ...st.rotation.buy, ...(st.rotation.gold ? [st.rotation.gold] : [])].filter((x) => x.ltp != null).map((x) => [x.symbol, x.ltp])); for (const u of rotLive) u(st.rotation, at); }
-    stamp.hidden = !st.priceAt; if (st.priceAt) { const late = st.session === 'OPEN' && Date.now() - st.priceAt > 15000; stamp.textContent = `${late ? 'Prices delayed, last update' : 'Prices updated'} ${new Date(st.priceAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })}`; stamp.className = 'stamp' + (late ? ' r' : ''); }
+    stamp.hidden = !st.priceAt; if (st.priceAt) { const late = st.session === 'OPEN' && Date.now() - st.priceAt > 15000; stamp.textContent = `${late ? 'Prices delayed, last update' : st.streaming ? 'Live stream,' : 'Prices updated'} ${new Date(st.priceAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })}`; stamp.className = 'stamp' + (late ? ' r' : ''); }
     for (const p of st.picks) {
       const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
       r.ltp.textContent = f(p.ltp); paintPnl(r.pnl, p);
@@ -205,7 +205,7 @@ export function mountUI(root, engine, opts = {}) {
     const set = el('div', 'card amt'); set.append(el('span', null, 'Amount per trade'));
     const inp = el('input'); inp.type = 'number'; inp.setAttribute('aria-label', 'Amount per trade in rupees'); inp.inputMode = 'numeric'; inp.min = '500'; inp.step = '500'; inp.value = String(amt);
     inp.onkeydown = (e) => { if (e.key === 'Enter') inp.blur(); };
-    inp.onchange = () => { inp.blur(); const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; sig = null; render(last); };
+    inp.onchange = () => { inp.blur(); const n = Math.max(500, Math.round(+inp.value || 10000)); try { localStorage.setItem(AMT, String(n)); } catch {} otherSig = null; otherBase = null; sig = null; render(last); };
     set.append(inp); v.append(set);
     if (rot && !rot.waiting && !rot.hold.length) { const c = el('div', 'card hero'); c.append(el('span', null, 'Momentum + gold, on paper'), el('small', null, 'No result yet. The first one appears after the nightly update on its first trading day.')); v.append(c); }
     else if (rot) { const c = el('div', 'card hero'); c.append(el('span', null, 'Momentum + gold, on paper')); if (rot.waiting) c.append(el('small', null, 'Starts tonight. Its result will show here next to the Nifty 500.')); else c.append(el('b', rot.ret >= 0 ? 'g' : 'r', `${sgn(Math.round(getPort() * rot.ret))}`), el('small', null, `${p1(rot.ret * 100)} on ${inr(getPort())} after ${rot.days} trading day${rot.days === 1 ? '' : 's'}, to ${dayLabel(rot.day)}. Nifty 500: ${p1(rot.idxRet * 100)}.`)); v.append(c); }
@@ -226,7 +226,7 @@ export function mountUI(root, engine, opts = {}) {
     v.append(el('p', 'note', `These are the app's picks, not orders in your mStock account. Assumes ₹${amt.toLocaleString('en-IN')} per pick, bought at the shown Buy price. Options are bought in whole lots (at least 1 lot, even if that is above the amount). Charges estimated at 0.25% (swing), 0.08% (intraday) and 1% (options) round trip.`));
   };
 
-  let otherSig = null;
+  let otherSig = null, otherBase = null, otherAt = 0;
   function render(st) {
     st = { ...st, history: st.history ?? [] }; last = st;
     dot.className = 'dot ' + String(st.feed).toLowerCase(); dot.title = st.feed; dot.setAttribute('aria-label', 'Feed ' + st.feed);
@@ -234,7 +234,7 @@ export function mountUI(root, engine, opts = {}) {
     if (tab === 'today') return renderToday(st);
     // History/P-L: redraw when the trade set or any live price behind an open position changes
     const k = tab + '#' + st.history.length + '#' + st.history.map((h) => h.status[0] + (h.tries ?? '')).join('') + '#' + st.picks.map((p) => p.symbol + p.buy + ':' + p.ltp).join('|');
-    const k2 = k + (st.rotation?.day ?? ''); if (k2 === otherSig) return; otherSig = k2;
+    const k2 = k + (st.rotation?.day ?? ''); if (k2 === otherSig) return; const base = k.replace(/:[\d.]+(?=\||$)/g, ''); if (base === otherBase && Date.now() - otherAt < 4000) return; otherBase = base; otherAt = Date.now(); otherSig = k2; // price-only changes redraw these lists at most every 4 s, so taps are not lost
     (tab === 'history' ? renderHistory : renderPnl)(st);
   }
   show('today');

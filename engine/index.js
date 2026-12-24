@@ -2,7 +2,7 @@
 import { computeFactors, FACTOR_NAMES } from './factors.js';
 import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
-import { Book, DemoFeed, MStockFeed } from './feed.js';
+import { Book, DemoFeed, MStockFeed } from './feed.js'; import { PriceStream } from './stream.js';
 import { makeUniverse, rng } from './sim.js';
 import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js';
 
@@ -15,7 +15,7 @@ export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || da
 const memStore = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
 const lsStore = () => ({ get: k => { try { return JSON.parse(localStorage.getItem('sep.' + k)); } catch { return undefined; } }, set: (k, v) => { try { localStorage.setItem('sep.' + k, JSON.stringify(v)); } catch {} } });
 
-export function createEngine({ mode = 'live', provider, feed, now = () => Date.now(), store, creds, dataBases = ['data/'], swingDays = 6, swingSource = 'plan' } = {}) { // swingSource 'local' = old on-device selector (tests only)
+export function createEngine({ mode = 'live', provider, feed, now = () => Date.now(), store, creds, dataBases = ['data/'], swingDays = 6, swingSource = 'plan', WS = globalThis.WebSocket } = {}) { // swingSource 'local' = old on-device selector (tests only)
   const snapUrls = dataBases.map(b => b + 'snapshot.json'), brainUrls = dataBases.map(b => b + 'brain.json');
   const fetchJSON = async urls => { for (const u of urls) { try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) return await r.json(); } catch { /* try next source */ } } return null; };
   store ??= typeof localStorage !== 'undefined' && mode === 'live' ? lsStore() : memStore();
@@ -244,22 +244,43 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630], ['FNO', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
       if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await (k === 'FNO' ? lockFno(t) : lock(k, t)); } catch { /* surfaces as no picks; retried after 30s */ } }
   }
-  let lastRot = 0;
+  // ---- live stream: prices pushed by mStock as trades happen. REST polling stays as the backup and as a cross-check.
+  let lastRot = 0, lastOpen = 0, pushAt = null; const badRot = new Map(), rest = new Map(), stream = !demo && creds?.accessToken && WS ? new PriceStream({ ...creds, WS, onTick }) : null;
+  function onTick(sym, px, ts) {
+    const r = rest.get(sym); if (r && Math.abs(px / r - 1) > (sym.startsWith('NFO:') ? 0.6 : 0.2)) return; // disagrees wildly with the quote API: wrong instrument or bad packet
+    if (!r) return; // wait for one confirmed quote first
+    book.set(sym, px, now()); if (!pushAt) pushAt = setTimeout(() => { pushAt = null; const t = now(); resolve(t); emit(t); }, 300); // redraw at most ~3 times a second
+  }
+  let tokDay = null, tokMap = store.get('streamTokens') ?? null, tokAt = 0;
+  async function streamSync() { // work out instrument tokens, then keep the subscription equal to what is on screen
+    if (!stream) return; const t = now(), { date, min } = IST(t), open = picks.filter(p => p.status === 'OPEN'), all = [...new Set([...open.map(p => p.symbol), ...rotSyms()])];
+    if (sessionOf(t) === 'CLOSED' || min < 540) return stream.close(); if (tokMap?.day !== date) tokMap = { day: date, m: {} };
+    for (const p of open) if (p.token && !tokMap.m[p.symbol]) tokMap.m[p.symbol] = +p.token;
+    const miss = all.filter(s => tokMap.m[s] == null); if (miss.length && t - tokAt > 5 * 60e3) { tokAt = t; try { for (const s of miss) { const { tok } = await tokenFor({ symbol: s, kind: s.startsWith('NFO:') ? 'FNO' : 'SWING' }, t).catch(e => { if (/not found/.test(e.message)) return { tok: 0 }; throw e; }); tokMap.m[s] = +tok || 0; } } catch { /* list unavailable: polling carries on, retried in 5 min */ } store.set('streamTokens', tokMap); }
+    stream.sync(new Map(all.filter(s => tokMap.m[s] > 0).map(s => [tokMap.m[s], s])));
+  }
+  const noteRest = (syms) => { for (const s of syms) { const v = book.ltp(s); if (v) rest.set(s, v); } };
   async function quotes() {
-    const t = now(), sess = sessionOf(t), { min } = IST(t), open = [...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))], rot = demo ? [] : rotSyms().filter(s => !open.includes(s));
+    const t = now(), sess = sessionOf(t), { min } = IST(t), open = [...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))];
     // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
-    const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || liveHours || t - lastSlow > 300000;
-    if (feed && pollDue) { if (!liveHours) lastSlow = t;
-      try { await feed.poll(open.length ? open : ['RELIANCE'], book, t); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } // no open picks: one liquid stock keeps the feed status honest
-      catch (e) { if (++pollFails >= 3) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } }
-      if (rot.length && (t - lastRot >= 6000 || !liveHours)) { lastRot = t; try { await feed.poll(rot, book, t); } catch { for (const s of rot) { try { await feed.poll([s], book, t); } catch { /* one unknown symbol must not blank the others */ } } } } } // separate request: a bad portfolio symbol can never block open trades
+    const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || (liveHours ? !stream?.live() || t - lastOpen >= 4500 : t - lastSlow > 300000);
+    if (feed && pollDue) { if (!liveHours) lastSlow = t; lastOpen = t; const ask = open.length ? open : ['RELIANCE'];
+      try { await feed.poll(ask, book, t); noteRest(ask); pollOk = true; pollFails = 0; if (store.get('feedError')) store.set('feedError', null); } // no open picks: one liquid stock keeps the feed status honest
+      catch (e) { if (++pollFails >= 3) { pollOk = false; store.set('feedError', { t, msg: String(e?.message || e) }); } } }
     resolve(t); emit(t);
+  }
+  // Portfolio prices: own loop, so they never hold up open trades. A symbol mStock rejects is left out for an hour instead of being retried every time.
+  async function rotQuotes() {
+    if (demo || !feed) return; const t = now(), { min } = IST(t), liveHours = sessionOf(t) !== 'CLOSED' && min >= 540; if (t - lastRot < (liveHours ? (stream?.live() ? 15000 : 4000) : 300000)) return; lastRot = t;
+    const syms = rotSyms().filter(s => !(badRot.get(s) > t)); if (!syms.length) return;
+    try { await feed.poll(syms, book, t); } catch (e) { if (/network|40[13]|429/.test(String(e?.message))) return; for (const s of syms) { try { await feed.poll([s], book, t); } catch (x) { if (!/network|40[13]|429/.test(String(x?.message))) badRot.set(s, t + 3600e3); } } }
+    noteRest(syms); emit(t);
   }
   async function slow() { const t = now(); if (await replayDayTrades(t)) emit(t, true); if (pollOk !== false && await retryUntracked(t)) emit(t, true); }
   // One loop never overlaps itself; a run stuck for 90 s (frozen in the background) no longer blocks the next one.
   const once = (fn, limit) => { let at = 0; return async () => { if (at && Date.now() - at < limit) return; const mine = at = Date.now(); try { await fn(); } catch { /* next run retries */ } finally { if (at === mine) at = 0; } }; };
-  const quoteLoop = once(quotes, 45e3), prepLoop = once(prep, 90e3), slowLoop = once(slow, 10 * 60e3);
-  const cycle = async () => { await prep(); await quotes(); await slow(); }; // tests and demo: everything in order
+  const quoteLoop = once(quotes, 45e3), rotLoop = once(rotQuotes, 60e3), streamLoop = once(streamSync, 90e3), prepLoop = once(prep, 90e3), slowLoop = once(slow, 10 * 60e3);
+  const cycle = async () => { await prep(); await quotes(); await rotQuotes(); await slow(); }; // tests and demo: everything in order
   // "Highest confidence": at most one pick, and only with a measured track record behind it.
   //  - Swing: the plan's #1-ranked pick, only while the swing plan is active (passes the strict checks); record = 5-year backtest of #1 picks.
   //  - Intraday: the highest-scored intraday pick, only after >= 30 closed live intraday trades with a positive average; record = live results.
@@ -281,12 +302,12 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(),
-      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
+      confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= 915), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {
-    start() { if (timer) return; const go = demo ? once(cycle, 45e3) : () => { quoteLoop(); prepLoop(); slowLoop(); }; go(); timer = setInterval(go, demo ? 1000 : 2000); }, stop() { clearInterval(timer); timer = null; }, kick() { if (!demo) quoteLoop(); },
+    start() { if (timer) return; const go = demo ? once(cycle, 45e3) : () => { quoteLoop(); rotLoop(); streamLoop(); prepLoop(); slowLoop(); }; go(); timer = setInterval(go, 1000); }, stop() { clearInterval(timer); timer = null; stream?.close(); clearTimeout(pushAt); pushAt = null; }, kick() { if (!demo) quoteLoop(); },
     onUpdate(cb) { subs.add(cb); cb(getState()); return () => subs.delete(cb); }, onEvent(cb) { evSubs.add(cb); return () => evSubs.delete(cb); }, getState, _cycle: cycle, _brains: brains, _picks: () => picks, _book: book,
   };
 }
