@@ -13,21 +13,21 @@ export function rankMomentum(S, d, cfg = ROT) {
   if (!u.length) return []; const a = z(f6), e = z(f12); return u.map(([k, p, to], i) => ({ k, p, to, score: a[i] + e[i] })).sort((x, y) => y.score - x.score);
 }
 // filter(d) -> false = go to cash at the review. pick: optional override of the ranking (random null). Returns daily equity from a to b and trades.
-export function runRotation(S, { a, b, cfg = ROT, filter = null, pick = rankMomentum, mult = 1, buyAt = 'open' }) {
+export function runRotation(S, { a, b, cfg = ROT, filter = null, pick = rankMomentum, mult = 1, buyAt = 'open', stay = null }) {
   let cash = 1, hold = new Map(), pend = null, turn = 0; const eq = [], trades = [], // A one-price day is a circuit lock. Locked UP: no sellers, so it cannot be bought. Locked DOWN: no buyers, so it cannot be sold (but can be bought).
     shutUp = (k, d) => { const p = S[k].at[d], b = S[k].bars; return p > 0 && b[p].c === b[p].h && b[p].c / b[p - 1].c - 1 > 0.045; }, /* closing at the upper limit: no sellers at the close */
     lockUp = (k, d) => { const p = S[k].at[d], b = S[k].bars; return p > 0 && b[p].h === b[p].l && b[p].c > b[p - 1].c; }, lockDown = (k, d) => { const p = S[k].at[d], b = S[k].bars; return p > 0 && b[p].h === b[p].l && b[p].c < b[p - 1].c; }, exits = new Set(), px = (k, d) => { const p = S[k].at[d]; return p >= 0 ? S[k].bars[p] : null; };
   const val = h => h.q * h.last;
   for (let d = a; d <= b; d++) {
     if (pend) { exits.clear(); for (const k of hold.keys()) if (!pend.keep.has(k)) exits.add(k); }
-    { for (const k of [...exits]) { const h = hold.get(k), x = px(k, d); if (!h) { exits.delete(k); continue; } if (!x || lockDown(k, d)) continue; /* tried again every day until it can be sold */ const c = roundTripCost(h.to, mult) / 2, v = h.q * x.o * (1 - c); cash += v; turn += v; trades.push({ k, in: h.d, out: d, ret: x.o * (1 - c) / h.cost - 1, w: h.w }); hold.delete(k); exits.delete(k); } }
+    { for (const k of [...exits]) { const h = hold.get(k), x = px(k, d); if (!h) { exits.delete(k); continue; } if (!x || lockDown(k, d)) continue; /* tried again every day until it can be sold */ const c = roundTripCost(h.to, mult) / 2, v = h.q * x.o * (1 - c); cash += v; turn += v; trades.push({ k, in: h.d, out: d, ret: x.o * (1 - c) / h.cost - 1, w: h.w, gain: v - h.q * h.cost }); hold.delete(k); exits.delete(k); } }
     if (pend) { // next open
       let E = cash; for (const [k, h] of hold) { const x = px(k, d); E += h.q * (x ? (buyAt === 'close' ? x.c : x.o) : h.last); }
       const slots = cfg.n - hold.size; let left = Math.max(0, slots); for (const r of pend.buy) { if (!left || cash <= 0.001 * E) break; if (hold.has(r.k)) continue; const x = px(r.k, d); if (!x || (buyAt === 'close' ? shutUp(r.k, d) : lockUp(r.k, d))) continue; const P = buyAt === 'close' ? x.c : x.o, c = roundTripCost(r.to, mult) / 2, amt = Math.min(E / cfg.n, cash / left), q = amt * (1 - c) / P; cash -= amt; turn += amt; hold.set(r.k, { q, last: P, cost: P / (1 - c), w: amt / E, d, to: r.to, seen: d }); left--; }
       pend = null; }
-    for (const [k, h] of [...hold]) { const x = px(k, d); if (x) { h.last = x.c; h.seen = d; } else if (d - h.seen > 20) { cash += h.q * h.last * 0.8; trades.push({ k, in: h.d, out: d, ret: h.last * 0.8 / h.cost - 1 }); hold.delete(k); } }
+    for (const [k, h] of [...hold]) { const x = px(k, d); if (x) { h.last = x.c; h.seen = d; } else if (d - h.seen > 20) { cash += h.q * h.last * 0.8; trades.push({ k, in: h.d, out: d, ret: h.last * 0.8 / h.cost - 1, gain: h.q * (h.last * 0.8 - h.cost) }); hold.delete(k); } }
     let E = cash; for (const h of hold.values()) E += val(h); eq.push(E);
-    if ((d - a) % cfg.every === 0 && d < b) { if (filter && !filter(d)) pend = { keep: new Set(), buy: [] }; else { const R = pick(S, d, cfg), ok = new Set(R.slice(0, cfg.n * cfg.keep).map(r => r.k)); const keep = new Set([...hold.keys()].filter(k => ok.has(k))); pend = { keep, buy: R.slice(0, cfg.n * cfg.keep) }; } }
+    if ((d - a) % cfg.every === 0 && d < b) { if (filter && !filter(d)) pend = { keep: new Set(), buy: [] }; else { const R = pick(S, d, cfg), ok = new Set(R.slice(0, cfg.n * cfg.keep).map(r => r.k)); const keep = new Set([...hold.keys()].filter(k => ok.has(k) || stay?.(hold.get(k), d, R.findIndex(r => r.k === k)))); pend = { keep, buy: R.slice(0, cfg.n * cfg.keep) }; } }
   }
   return { eq, trades, turn, hold, pend, cash };
 }
