@@ -178,7 +178,7 @@ test('pre-open indicative prices never trigger a target or stop', async () => {
   await e._cycle(); await e._cycle(); assert.ok(e._picks().length > 0); assert.equal(e.getState().history.length, 0);
 });
 
-test('day trades always close at the end of their day: EXPIRED at the last live price if tracked to ~15:15, else UNTRACKED', async () => {
+test('day trades always close at the end of their day: EXPIRED at the last live price if tracked to ~15:00, else UNTRACKED', async () => {
   const mk = (pick, t) => { const st = new Map([['picks', [pick]]]); return createEngine({ mode: 'live', swingSource: 'local', provider: async () => makeUniverse(30, 3, 300), feed: { poll: async () => {}, ohlc: async () => new Map() }, now: () => t, store: { get: k => st.get(k), set: (k, v) => st.set(k, v) }, dataBases: ['/x/'] }); };
   const base = { id: 'i', symbol: 'SHADOW', kind: 'INTRADAY', day: '2026-12-07', buy: 317.7, target: 329.1, stop: 312.3, status: 'OPEN', x: {} };
   const late = Date.UTC(2026, 11, 7, 11, 20); // 16:50 IST, market closed
@@ -241,7 +241,7 @@ test('unwatched day trades are replayed from 15-minute candles instead of "Not t
   const h1 = won.getState().history.find(x => x.id === 'p'); assert.equal(h1.status, 'WON'); assert.equal(h1.exit, 102);
   const lost = mk([c(9, 30, 100, 100.2, 99.5, 100), c(10, 0, 100, 102.5, 98.5, 101)], base); await lost._cycle(); assert.equal(lost.getState().history.find(x => x.id === 'p').status, 'LOST', 'stop first on a same-candle tie');
   const exp = mk([c(9, 30, 100, 100.5, 99.5, 100), c(15, 0, 100.4, 100.8, 100.2, 100.6), c(15, 15, 100.7, 100.9, 100.5, 100.6)], base); await exp._cycle();
-  const h3 = exp.getState().history.find(x => x.id === 'p'); assert.equal(h3.status, 'EXPIRED'); assert.equal(h3.exit, 100.7);
+  const h3 = exp.getState().history.find(x => x.id === 'p'); assert.equal(h3.status, 'EXPIRED'); assert.equal(h3.exit, 100.4);
   const opt = mk([c(9, 30, 40, 41, 39.5, 40.5), c(12, 0, 41, 55, 40.8, 54)], { ...base, id: 'o', symbol: 'NFO:X', kind: 'FNO', brainKey: 'FNO_CE', token: 'T9', buy: 40, target: 52, stop: 30, lot: 75 }); await opt._cycle();
   assert.equal(opt.getState().history.find(x => x.id === 'o').status, 'WON');
   const none = mk([], base); await none._cycle(); assert.equal(none.getState().history.find(x => x.id === 'p').status, 'UNTRACKED');

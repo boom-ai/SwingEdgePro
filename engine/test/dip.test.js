@@ -8,13 +8,13 @@ function rig(quotes, t0, extra = {}) {
   return { e, st, px, ev, go: async (n) => { t = n; await e._cycle(); }, dip: () => e._picks().filter(p => p.kind === 'DIP') };
 }
 const big = U.slice().sort((a, b) => b.daily.slice(-20).reduce((s, x) => s + x.c * x.v, 0) - a.daily.slice(-20).reduce((s, x) => s + x.c * x.v, 0)).map(s => s.symbol);
-test('big-drop day: buys the biggest gaps at the open, waits for the limit, sells at 3:15', async () => {
+test('big-drop day: buys the biggest gaps at the open, waits for the limit, sells at 3 pm', async () => {
   const drops = { [big[0]]: -0.06, [big[1]]: -0.04, [big[2]]: -0.035, [big[3]]: -0.029 }, r = rig(day(-0.012, drops), at(9, 16)); await r.go(at(9, 16));
   assert.deepEqual(r.dip().map(p => p.symbol), [big[0], big[1], big[2]]); assert.equal(r.dip()[0].buy, 188); assert.ok(r.dip()[0].stop < 188); assert.equal(r.ev[0].type, 'NEW'); assert.match(alertFor(r.ev[0])[0], /3 stocks/);
   let s = r.e.getState(); assert.equal(s.dip.today.act, true); assert.ok(s.picks.every(p => p.waiting));
   r.px.set(big[0], 189).set(big[1], 191.5).set(big[2], 193.5); await r.go(at(9, 17)); s = r.e.getState(); const g = k => s.picks.find(p => p.symbol === k); assert.equal(g(big[0]).waiting, true); assert.equal(tradePnl({ ...g(big[0]), status: 'OPEN' }, 10000), null); assert.equal(g(big[1]).waiting, false);
-  for (let m = 18; m < 60; m += 3) await r.go(at(9, m)); r.px.set(big[1], 196); for (let m = 0; m < 316; m += 3) await r.go(at(10, m)); // 10:00 to 15:15
-  await r.go(at(15, 15)); const h = Object.fromEntries(r.st.get('history').map(x => [x.symbol, x])); assert.equal(h[big[0]].status, 'SKIPPED'); assert.equal(h[big[1]].status, 'EXPIRED'); assert.equal(h[big[1]].exit, 196); assert.ok(h[big[1]].R > 0);
+  for (let m = 18; m < 60; m += 3) await r.go(at(9, m)); r.px.set(big[1], 196); for (let m = 0; m < 299; m += 3) await r.go(at(10, m)); // 10:00 to 14:57
+  await r.go(at(15, 0)); const h = Object.fromEntries(r.st.get('history').map(x => [x.symbol, x])); assert.equal(h[big[0]].status, 'SKIPPED'); assert.equal(h[big[1]].status, 'EXPIRED'); assert.equal(h[big[1]].exit, 196); assert.ok(h[big[1]].R > 0);
 });
 test('no trade on an ordinary day, late start, holiday, stale data', async () => {
   let r = rig(day(-0.004, { [big[0]]: -0.07 }), at(9, 16)); await r.go(at(9, 16)); assert.equal(r.dip().length, 0); assert.equal(r.e.getState().dip.today.act, false);

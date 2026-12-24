@@ -12,5 +12,7 @@ export function levels(kind, price, atr, daily, override) {
 }
 
 // Round-trip friction as a fraction of price (brokerage + STT + exchange/GST + slippage). Applied to every learned outcome so the model can't "discover" edges that costs erase.
+// All day trades end at 3:00 pm. Since 3 Aug 2026 shares with futures and options stop normal trading at 3:15 pm (closing auction until 3:35), and brokers close intraday positions in them from about 2:56 to 3:12 pm.
+export const DAY_END = 900;
 export const COST = { SWING: 0.0025, INTRADAY: 0.0008, FNO: 0.01, DIP: 0.0015 }; // FNO: flat brokerage + STT/exchange on premium, ~1% of a small premium position
 export const netR = (kind, buy, risk, gross) => gross - (buy * COST[kind]) / risk;

@@ -1,8 +1,8 @@
 // Intraday strategy lab: replays the app's intraday logic on real 15-minute history, day by day, with no look-ahead.
 // 09:15–09:30 bar = the opening quote the app sees at 09:30; decision at 09:30 close; entry = that price; exits on later bars,
-// stop first on same-bar ties; anything open is exited at the 15:15 bar's open. Costs: 0.08% + 0.03%/side slippage.
+// stop first on same-bar ties; anything open is exited at the 15:00 bar's open. Costs: 0.08% + 0.03%/side slippage.
 import { buildCandidates, marketBreadth } from './candidates.js'; import { select, regime, MAX_GAP } from './selector.js';
-import { Brain, PRIORS } from './learner.js'; import { FACTOR_NAMES } from './factors.js'; import { levels } from './risk.js';
+import { Brain, PRIORS } from './learner.js'; import { FACTOR_NAMES } from './factors.js'; import { levels, DAY_END } from './risk.js';
 import { mulberry32, neweyWestSE } from './stats.js';
 const COST = 0.0008 + 2 * 0.0003, istDay = t => new Date(t).toISOString().slice(0, 10), hm = t => { const d = new Date(t); return d.getUTCHours() * 60 + d.getUTCMinutes(); };
 // bars15: Map symbol -> 15-min bars (IST wall clock). daily: Map symbol -> daily bars {t(UTC midnight of date),o,h,l,c,v}. stocks: [{symbol,name,sector,turnover}]
@@ -10,12 +10,12 @@ export function groupDays(bars) { const g = new Map(); for (const b of bars) { c
 export function simulate(day, p) { // p: {buy, stop, target}; day: that day's 15-min bars, [0] = 09:15 bar
   const risk = p.buy - p.stop, tgt = p.target ?? Infinity; if (!(risk > 0)) return null;
   for (let j = 1; j < day.length; j++) { const b = day[j];
-    if (hm(b.t) >= 915) return fin(b.o); if (b.l <= p.stop) return fin(b.o < p.stop ? b.o : p.stop); if (b.h >= tgt) return fin(b.o > tgt ? b.o : tgt); }
+    if (hm(b.t) >= DAY_END) return fin(b.o); if (b.l <= p.stop) return fin(b.o < p.stop ? b.o : p.stop); if (b.h >= tgt) return fin(b.o > tgt ? b.o : tgt); }
   return fin(day.at(-1).c);
   function fin(x) { return (x - p.buy) / risk - (p.buy * COST) / risk; }
 }
 // Pre-registered grid (6 combos): two selection rules x three level sets. Bar is raised for the number of combos tried (t >= 2.4).
-export const LAB_LEVELS = { 'current 0.4/0.85 ATR': [0.4, 0.85], 'wider 0.8/1.6 ATR': [0.8, 1.6], '1 ATR stop, exit 15:15': [1.0, null] };
+export const LAB_LEVELS = { 'current 0.4/0.85 ATR': [0.4, 0.85], 'wider 0.8/1.6 ATR': [0.8, 1.6], '1 ATR stop, exit 3 pm': [1.0, null] };
 export const LAB_RULES = ['app picks', 'opening-range rule'];
 export const T_BAR = 2.4;
 // Same selection used by the lab and the live app.

@@ -4,14 +4,14 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js'; import { PriceStream } from './stream.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick } from './risk.js'; import { DIP, atr14, turnover20, dipUniverse, dipPicks, trustedRows } from './dip.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick, DAY_END } from './risk.js'; import { DIP, atr14, turnover20, dipUniverse, dipPicks, trustedRows } from './dip.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
 export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930 || isHoliday(t)) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
 // Fixed-date NSE holidays. Moveable ones are caught on the day itself: every quote still shows the previous session's open/high/low (see looksClosed).
 export const isHoliday = t => ['01-26', '04-14', '05-01', '08-15', '10-02', '12-25'].includes(IST(t).date.slice(5));
 export function looksClosed(uni, quotes) { let n = 0, same = 0; for (const s of uni) { const q = quotes.get(s.symbol), b = s.daily.at(-1); if (!q || !b) continue; n++; if (Math.abs(q.o / b.o - 1) < 5e-4 && Math.abs(q.h / b.h - 1) < 5e-4 && Math.abs(q.l / b.l - 1) < 5e-4) same++; } return n >= 20 && same / n > 0.6; }
-export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || isHoliday(t)) return 'CLOSED'; return min < 555 ? 'PRE' : min < 930 ? 'OPEN' : 'CLOSED'; }; // 09:15–15:30 IST
+export const sessionOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || isHoliday(t)) return 'CLOSED'; return min < 555 ? 'PRE' : min < 936 ? 'OPEN' : 'CLOSED'; }; // 09:15 to 15:36 IST: the closing auction sets the official close at about 15:35
 const memStore = () => { const m = new Map(); return { get: k => m.get(k), set: (k, v) => m.set(k, v) }; };
 const lsStore = () => ({ get: k => { try { return JSON.parse(localStorage.getItem('sep.' + k)); } catch { return undefined; } }, set: (k, v) => { try { localStorage.setItem('sep.' + k, JSON.stringify(v)); } catch {} } });
 
@@ -163,8 +163,8 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     }
     if (changed) { picks = picks.filter(p => p.status === 'OPEN'); persist(); emit(t, true); }
   }
-  // Day trades the app did not watch until 15:15 are replayed from mStock's 15-minute candles with the same rules
-  // (stop first on a same-candle tie, then target, else exit at the 15:15 candle's open).
+  // Day trades the app did not watch until 15:00 are replayed from mStock's 15-minute candles with the same rules
+  // (stop first on a same-candle tie, then target, else exit at the 15:00 candle's open).
   // A failed replay (expired token at app start, no internet, slow scrip master) is NOT final: the trade shows
   // "Not tracked" with the reason and is retried every 30 min for 10 days until the candles come back.
   let master = null, masterDay = null, lastRetry = 0;
@@ -186,14 +186,14 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     let filled = p.kind !== 'DIP' || p.filled; // a limit order counts as bought only once the price trades below it
     for (const b of day) {
       const m = new Date(b.t).getUTCHours() * 60 + new Date(b.t).getUTCMinutes();
-      if (!filled) { if (m >= 915) return { st: 'SKIPPED' }; if (!(b.l < p.buy)) continue; filled = true; p.filled = true; }
-      if (m >= 915) return { st: 'EXPIRED', exit: b.o };
+      if (!filled) { if (m >= DAY_END) return { st: 'SKIPPED' }; if (!(b.l < p.buy)) continue; filled = true; p.filled = true; }
+      if (m >= DAY_END) return { st: 'EXPIRED', exit: b.o };
       if (b.l <= p.stop) return { st: 'LOST', exit: Math.min(p.stop, b.o) };
       if (b.h >= tgt) return { st: 'WON', exit: Math.max(tgt, b.o) };
     }
     const lastM = (() => { const b = day[day.length - 1]; return new Date(b.t).getUTCHours() * 60 + new Date(b.t).getUTCMinutes(); })();
-    if (lastM >= 900 && !filled) return { st: 'SKIPPED' };
-    if (lastM >= 900) return { st: 'EXPIRED', exit: day[day.length - 1].c }; // 15:15 candle missing but the day is complete: exit at the last close
+    if (lastM >= DAY_END - 15 && !filled) return { st: 'SKIPPED' };
+    if (lastM >= DAY_END - 15) return { st: 'EXPIRED', exit: day[day.length - 1].c }; // 15:00 candle missing but the day is complete: exit at the last close
     throw new Error('candles incomplete (last ' + Math.floor(lastM / 60) + ':' + String(lastM % 60).padStart(2, '0') + ')');
   }
   const why = e => { const m = String(e?.message || e); return /40[13]/.test(m) ? 'mStock login expired' : /network|timeout|fetch/i.test(m) ? 'no connection to mStock' : m.slice(0, 80); };
@@ -233,10 +233,10 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const { min, date } = IST(t), live = demo || sessionOf(t) === 'OPEN'; let changed = false;
     for (const p of picks) {
       if (p.status !== 'OPEN' || replaying.has(p)) continue;
-      // Day trades (intraday + F&O) always end by 15:15 on their own day, whether or not the market or the app is open now.
-      if (p.kind !== 'SWING' && !demo && (date !== p.day || min >= 915)) {
+      // Day trades (intraday + F&O) always end by 15:00 on their own day, whether or not the market or the app is open now.
+      if (p.kind !== 'SWING' && !demo && (date !== p.day || min >= DAY_END)) {
         const last = p.lastT ? IST(p.lastT) : null;
-        if (last && last.date === p.day && last.min >= 905 && !(feed?.historical && !p.replayTried && (p.gap || (p.kind === 'DIP' && !p.filled)))) {
+        if (last && last.date === p.day && last.min >= DAY_END - 10 && !(feed?.historical && !p.replayTried && (p.gap || (p.kind === 'DIP' && !p.filled)))) {
           if (p.kind === 'DIP' && !p.filled) { close(p, 'SKIPPED', null, null, t, false); changed = true; continue; } const risk = p.buy - p.stop; close(p, 'EXPIRED', p.lastPx, netR(p.kind, p.buy, risk, (p.lastPx - p.buy) / risk), t); }
         else if (feed?.historical && !p.replayTried) { p.replayDue = true; continue; } // not watched at the exit: replay the day from mStock's 15-minute candles (see replayDayTrades)
         else close(p, 'UNTRACKED', null, null, t, false); // no history available: the outcome is unknown, so it is not learned from
@@ -338,7 +338,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(), dip: demo ? null : { plan: store.get('dipPlan') ?? null, today: (d => (d?.day === IST(t).date ? d : null))(store.get('dip')) },
       confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), feedInfo: (o => ({ open: o.length, streamed: streamed(o, t, 15000).length, connected: !!stream?.open, rtt }))([...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))]), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
-      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= 915), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, waiting: p.kind === 'DIP' && !p.filled, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
+      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= DAY_END), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, waiting: p.kind === 'DIP' && !p.filled, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {

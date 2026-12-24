@@ -1,5 +1,5 @@
 // "Big-drop days": the one same-day buying rule that held up in testing (tools/intratest*.mjs, tools/dipplan.mjs). Used by the app at the open and by the nightly paper record, so both follow the same code.
-// If the 200 most traded stocks open 1%+ down on average, buy up to 5 of them that opened 3%+ down (biggest drops first): limit order at the opening price, sell the same afternoon.
+// If the 200 most traded stocks open 1%+ down on average, buy up to 5 of them that opened 3%+ down (biggest drops first): limit order at the opening price, sell by 3 pm.
 export const DIP = { uni: 200, minPrice: 50, market: -0.01, stock: -0.03, n: 5, stopAtr: 2, cost: 0.0015 };
 export const atr14 = (b, end = b.length) => { if (end < 15) return NaN; let s = 0; for (let i = end - 14; i < end; i++) s += Math.max(b[i].h, b[i - 1].c) - Math.min(b[i].l, b[i - 1].c); return s / 14; };
 export const turnover20 = (b, end = b.length) => { let s = 0; for (let i = Math.max(0, end - 20); i < end; i++) s += b[i].c * b[i].v; return s / 20; };
