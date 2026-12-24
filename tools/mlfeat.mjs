@@ -1,0 +1,54 @@
+// Features and outcomes for the learning models (tools/mltrain.py, tools/mleval.mjs). Everything in X and R is known at the close of day d; Z adds what is known a few seconds after the NEXT day's open.
+// One row = one of the 500 most traded stocks (median value traded over 63 days, Rs 20+, a year of history) on one day.
+// usage: node tools/mlfeat.mjs <outdir> <history> <ref> [<older history> <older ref>]
+import { writeFileSync, mkdirSync } from 'node:fs'; import { loadAll } from './mldata.mjs';
+export const UNI = 500;
+export const NAMES = ['r1', 'r5', 'r21', 'r63s', 'r126s', 'r252s', 'r7_12', 'va6', 'va12', 'hi252', 'dsh', 'trend90', 'fip', 'vol20', 'vol60', 'vol252', 'volr', 'beta', 'ivol', 'resid12', 'resid6', 'max5', 'min5', 'skew60', 'on21', 'on252', 'id21', 'id252', 'illiq', 'size', 'tv5', 'tv21', 'clv', 'clv10', 'atr', 'sma20', 'sma50', 'sma200', 'rsi14', 'price', 'age', 'season', 'shock', 'gaps63', 'pvcorr', 'dd63', 'id1', 'on1'];
+export const RAW = ['atrRaw', 'r1Raw', 'r5Raw', 'mk1', 'mk5', 'mkVol20', 'dow', 'nightsNext', 'nightsAfter'], OPEN = ['gap', 'gapRel', 'gapAtr', 'mktGap', 'breadth', 'gapRank'], YN = ['on', 'onLag', 'dayLong', 'dayShort', 'm21', 'm63'];
+const F = NAMES.length;
+// Per-stock running sums, so every feature is O(window) or O(1).
+export function prefix(s, mr) {
+  const b = s.bars, n = b.length, A = () => new Float64Array(n + 1), P = { r: A(), r2: A(), r3: A(), on: A(), id: A(), tv: A(), am: A(), m: A(), m2: A(), rm: A(), up: A(), pos: A(), neg: A(), ic: A(), c: A(), c2: A(), gp: A(), clv: A(), tr: A(), lv: A(), lv2: A(), rlv: A() }, C = new Float64Array(n), R = new Float64Array(n), TV = new Float64Array(n);
+  for (let i = 0; i < n; i++) { const x = b[i], pc = i ? b[i - 1].c : x.o; C[i] = Math.log(x.c); const r = i ? Math.log(x.c / pc) : 0, on = i ? Math.log(x.o / pc) : 0, id = Math.log(x.c / x.o), tv = x.c * x.v, m = Math.log(1 + (mr[s.di[i]] || 0)), l = i && tv > 0 && TV[i - 1] > 0 ? Math.log(tv / TV[i - 1]) : 0; R[i] = r; TV[i] = tv;
+    const add = (k, v) => { P[k][i + 1] = P[k][i] + v; }; add('r', r); add('r2', r * r); add('r3', r ** 3); add('on', on); add('id', id); add('tv', tv); add('am', tv > 0 ? Math.abs(r) / tv * 1e7 : 0); add('m', m); add('m2', m * m); add('rm', r * m); add('up', Math.max(0, r)); add('pos', r > 0 ? 1 : 0); add('neg', r < 0 ? 1 : 0); add('ic', i * C[i]); add('c', x.c); add('c2', C[i] * C[i]); add('gp', on > 0.03 ? 1 : 0); add('clv', x.h > x.l ? (x.c - x.l) / (x.h - x.l) : 0.5); add('tr', (Math.max(x.h, pc) - Math.min(x.l, pc)) / x.c); add('lv', l); add('lv2', l * l); add('rlv', r * l); }
+  let q = 0; P.lc = A(); for (let i = 0; i < n; i++) P.lc[i + 1] = (q += C[i]); return { P, C, R, TV, n };
+}
+// Writes the raw (unranked) features of bar p into o[at..at+F).
+export function rowFeatures(s, q, p, to, o, at) {
+  const b = s.bars, { P, C, R, TV } = q, S = (k, w, e = p) => P[k][e + 1] - P[k][e + 1 - w], ret = (a, z) => C[z] - C[a], vol = w => Math.sqrt(Math.max(1e-10, S('r2', w) / w - (S('r', w) / w) ** 2)), x = b[p]; let i = at; const put = v => { o[i++] = Number.isFinite(v) ? v : NaN; };
+  const v20 = vol(20), v60 = vol(60), v252 = vol(252); put(R[p]); put(ret(p - 5, p)); put(ret(p - 21, p)); put(ret(p - 63, p - 21)); const r6 = ret(p - 147, p - 21), r12 = ret(p - 252, p - 21); put(r6); put(r12); put(ret(p - 252, p - 126)); put((Math.exp(r6) - 1) / v252); put((Math.exp(r12) - 1) / v252);
+  let hi = 0, hp = p; for (let j = p - 251; j <= p; j++) if (b[j].h >= hi) { hi = b[j].h; hp = j; } put(x.c / hi); put((p - hp) / 252);
+  { const w = 90, a = p - w + 1, sx = w * (w - 1) / 2, sxx = (w - 1) * w * (2 * w - 1) / 6, sy = P.lc[p + 1] - P.lc[a], sxy = P.ic[p + 1] - P.ic[a] - a * sy, syy = P.c2[p + 1] - P.c2[a], cx = w * sxx - sx * sx, cxy = w * sxy - sx * sy, cy = w * syy - sy * sy; put(cxy / cx * 250 * (cy > 1e-12 ? cxy * cxy / (cx * cy) : 0)); }
+  put(Math.sign(r12) * (S('pos', 231, p - 21) - S('neg', 231, p - 21)) / 231); put(v20); put(v60); put(v252); put(v20 / v252);
+  const mx = S('m', 252), xx = S('m2', 252), xy = S('rm', 252), rr = S('r', 252), beta = (xy - rr * mx / 252) / Math.max(1e-10, xx - mx * mx / 252), ev = Math.sqrt(Math.max(1e-10, (S('r2', 252) - 2 * beta * xy + beta * beta * xx) / 252 - ((rr - beta * mx) / 252) ** 2)); put(beta); put(ev); put((r12 - beta * S('m', 231, p - 21)) / ev); put((r6 - beta * S('m', 126, p - 21)) / ev);
+  const l = Array.from(R.subarray(p - 20, p + 1)).sort((a, z) => z - a); put((l[0] + l[1] + l[2] + l[3] + l[4]) / 5); put((l[20] + l[19] + l[18] + l[17] + l[16]) / 5);
+  { const m = S('r', 60) / 60, m2 = S('r2', 60) / 60, m3 = S('r3', 60) / 60; put((m3 - 3 * m * m2 + 2 * m ** 3) / v60 ** 3); }
+  put(S('on', 21)); put(S('on', 252)); put(S('id', 21)); put(S('id', 252)); put(S('am', 63) / 63); put(Math.log(to)); const t63 = S('tv', 63) / 63; put(S('tv', 5) / 5 / t63); put(S('tv', 21) / 21 / (S('tv', 252) / 252));
+  put(x.h > x.l ? (x.c - x.l) / (x.h - x.l) : 0.5); put(S('clv', 10) / 10); put(S('tr', 14) / 14); put(x.c / (S('c', 20) / 20)); put(x.c / (S('c', 50) / 50)); put(p >= 199 ? x.c / (S('c', 200) / 200) : NaN);
+  { const u = S('up', 14), t = S('r', 14); put(u / Math.max(1e-9, 2 * u - t)); } put(C[p]); put(Math.min(p, 500));
+  { let m = 0, c = 0; for (let j = 1; j <= 5; j++) { const a = p - 252 * j; if (a < 0) break; m += ret(a, Math.min(p, a + 21)); c++; } put(m / c); }
+  { let bt = 0, br = 0; for (let j = p - 62; j <= p; j++) if (TV[j] > bt) { bt = TV[j]; br = R[j]; } put(br); } put(S('gp', 63));
+  { const n = 63, a = S('r', n), c = S('lv', n), va = S('r2', n) - a * a / n, vc = S('lv2', n) - c * c / n; put((S('rlv', n) - a * c / n) / Math.sqrt(Math.max(1e-12, va * vc))); }
+  { let m = 0; for (let j = p - 62; j <= p; j++) if (b[j].c > m) m = b[j].c; put(x.c / m); } put(Math.log(x.c / x.o)); put(R[p] - Math.log(x.c / x.o));
+}
+export const universe = (S, d, n = UNI) => { const c = [], t = new Float64Array(63); for (let k = 0; k < S.length; k++) { const s = S[k], p = s.at[d]; if (p < 252 || s.bars[p].c < 20) continue; for (let i = 0; i < 63; i++) { const b = s.bars[p - i]; t[i] = b.c * b.v; } t.sort(); c.push({ k, p, to: t[31] }); } return c.sort((a, b) => b.to - a.to).slice(0, n); };
+export const rankCols = (raw, m, X, at0) => { const ix = new Array(m); for (let f = 0; f < F; f++) { let c = 0; for (let i = 0; i < m; i++) if (!Number.isNaN(raw[i * F + f])) ix[c++] = i; ix.length = c; ix.sort((a, b) => raw[a * F + f] - raw[b * F + f]); for (let i = 0; i < m; i++) X[(at0 + i) * F + f] = 0; for (let j = 0; j < c;) { let e = j; while (e + 1 < c && raw[ix[e + 1] * F + f] === raw[ix[j] * F + f]) e++; const v = c > 1 ? (j + e) / 2 / (c - 1) - 0.5 : 0; for (let g = j; g <= e; g++) X[(at0 + ix[g]) * F + f] = v; j = e + 1; } ix.length = m; } };
+// ---- what a trade would really have got
+export const lockedUpAtClose = (b, p) => b[p].c === b[p].h && b[p].c / b[p - 1].c - 1 > 0.045; // no sellers: cannot be bought at the close
+export const sellOpen = (s, p, N) => { const b = s.bars; for (let q = p; q < p + 6; q++) { if (!b[q]) return q === p && s.di[b.length - 1] >= N - 2 ? NaN : b[b.length - 1].c * 0.8; if (b[q].h === b[q].l && b[q].c < b[q - 1].c * 0.985) continue; return b[q].o; } return b[p + 5].c; }; // one-price day down = no buyers, wait for the next open
+export const dayTrade = (s, p, side) => { const b = s.bars, x = b[p], pc = b[p - 1].c; if (side > 0) { if (!(x.l < x.o)) return null; if (x.c === x.l && x.c / pc - 1 <= -0.048) return (b[p + 1] ? b[p + 1].o : x.c * 0.95) / x.o - 1; return x.c / x.o - 1; } if (!(x.h > x.o)) return null; return 1 - x.c / x.o - (x.c === x.h && x.c / pc - 1 >= 0.048 ? 0.05 : 0); }; // limit at the opening price, filled only if the price then trades beyond it
+if (process.argv[1]?.endsWith('mlfeat.mjs')) {
+  const [, , OUT, ...src] = process.argv; mkdirSync(OUT, { recursive: true }); const { S, N, dates, mr, day } = loadAll(...src), Q = S.map(s => (s.bars.length > 252 ? prefix(s, mr) : null)); console.log('running sums done', S.length, N);
+  const U = []; let rows = 0; for (let d = 252; d < N; d++) { const u = universe(S, d); if (u.length < 200) continue; U.push([d, u]); rows += u.length; } console.log('rows', rows, 'days', U.length);
+  const X = new Float32Array(rows * F), Z = new Float32Array(rows * OPEN.length), R = new Float32Array(rows * RAW.length), M = new Int32Array(rows * 3), Y = new Float32Array(rows * YN.length).fill(NaN), raw = new Float64Array(UNI * F); let at = 0; const nights = d => (d + 1 < N ? Math.round((dates[d + 1] - dates[d]) / 864e5) : 1), gauss = (v, H) => v;
+  const mc = new Float64Array(N + 1); for (let d = 0; d < N; d++) mc[d + 1] = mc[d] + Math.log(1 + (mr[d] || 0)); const mv = d => { let a = 0, q = 0; for (let i = d - 19; i <= d; i++) { const v = mr[i] || 0; a += v; q += v * v; } return Math.sqrt(Math.max(0, q / 20 - (a / 20) ** 2)); };
+  for (const [d, u] of U) { const m = u.length; u.forEach((x, i) => rowFeatures(S[x.k], Q[x.k], x.p, x.to, raw, i * F)); rankCols(raw, m, X, at);
+    const nx = u.map(x => { const s = S[x.k], q = s.at[d + 1]; return d + 1 < N && q === x.p + 1 ? s.bars[q].o / s.bars[x.p].c - 1 : NaN; }), ok = nx.filter(v => !Number.isNaN(v)), mg = ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : NaN, br = ok.filter(v => v > 0).length / (ok.length || 1), so = [...ok].sort((a, b) => a - b), v20 = mv(d);
+    for (let i = 0; i < m; i++) { const { k, p } = u[i], s = S[k], b = s.bars, r = at + i, atr = raw[i * F + NAMES.indexOf('atr')], g = nx[i]; M[r * 3] = d; M[r * 3 + 1] = k; M[r * 3 + 2] = i;
+      R.set([atr, raw[i * F], raw[i * F + 1], mc[d + 1] - mc[d], mc[d + 1] - mc[Math.max(0, d - 4)], v20, new Date(dates[d]).getUTCDay(), nights(d), nights(d + 1)], r * RAW.length);
+      Z.set([g, g - mg, g / atr, mg, br, Number.isNaN(g) ? NaN : so.indexOf(g) / (so.length || 1) - 0.5], r * OPEN.length);
+      const y = r * YN.length; if (d + 1 < N && !lockedUpAtClose(b, p)) Y[y] = sellOpen(s, p + 1, N) / b[p].c - 1; if (b[p + 1] && s.di[p + 1] === d + 1 && !lockedUpAtClose(b, p + 1)) Y[y + 1] = sellOpen(s, p + 2, N) / b[p + 1].c - 1;
+      if (b[p + 1] && s.di[p + 1] === d + 1) { const l = dayTrade(s, p + 1, 1), h = dayTrade(s, p + 1, -1); Y[y + 2] = l ?? 0; Y[y + 3] = h ?? 0; const buy = b[p + 1].o; [21, 63].forEach((H, j) => { if (d + 1 + H >= N) return; let e = p + 1; while (b[e + 1] && s.di[e + 1] <= d + 1 + H) e++; Y[y + 4 + j] = (s.di[e] === d + 1 + H ? b[e].o : b[e].c * (d + 1 + H - s.di[e] > 20 ? 0.8 : 1)) / buy - 1; }); } }
+    at += m; }
+  const w = (f, a) => writeFileSync(`${OUT}/${f}`, Buffer.from(a.buffer, a.byteOffset, a.byteLength)); w('X.f32', X); w('Z.f32', Z); w('R.f32', R); w('M.i32', M); w('Y.f32', Y); writeFileSync(`${OUT}/info.json`, JSON.stringify({ rows, names: NAMES, raw: RAW, open: OPEN, y: YN, day, symbols: S.map(s => s.symbol) })); console.log('features written', rows, 'x', F);
+}

@@ -1,0 +1,43 @@
+name: Learning models 2011-now
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/mlfeat.mjs, tools/mltrain.py, tools/mleval.mjs, tools/mldata.mjs, .github/workflows/mltest.yml] }
+
+permissions: { contents: write }
+
+concurrency: { group: mltest, cancel-in-progress: true }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q lightgbm numpy
+      - uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/long*.json.gz", key: long-none, restore-keys: long- }
+      - uses: actions/cache/restore@v4
+        id: feats
+        with: { path: data/ml, key: "ml-${{ hashFiles('tools/mlfeat.mjs', 'tools/mltrain.py', 'tools/mldata.mjs') }}" }
+      - if: steps.feats.outputs.cache-hit != 'true'
+        run: node --max-old-space-size=14000 tools/mlfeat.mjs data/ml data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz
+      - if: steps.feats.outputs.cache-hit != 'true'
+        run: python3 tools/mltrain.py data/ml 2014 2>&1 | tee data/ml/train.log
+      - if: steps.feats.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with: { path: data/ml, key: "ml-${{ hashFiles('tools/mlfeat.mjs', 'tools/mltrain.py', 'tools/mldata.mjs') }}" }
+      - run: node --max-old-space-size=14000 tools/mleval.mjs data/ml state/mltest.json 2014 data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz 2>&1 | tee state/mltest.txt
+      - name: Save the result tables
+        run: |
+          grep "most used" data/ml/train.log >> state/mltest.txt || true
+          git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
+          git add state/mltest.json state/mltest.txt && git commit -m "state: learning model test [skip ci]" && git pull --rebase origin main && git push
