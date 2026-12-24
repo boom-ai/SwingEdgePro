@@ -1,6 +1,6 @@
 {
  "v": 2,
- "day": "2026-12-23",
+ "day": "2026-12-24",
  "mode": "paused",
  "label": "experimental",
  "strategy": {
@@ -10,19 +10,20 @@
   "name": "Smooth momentum, 10-day hold"
  },
  "gateOn": false,
- "breadth": 0.442,
+ "breadth": 0.416,
  "reasons": [
-  "evidence score 1.97, needs 2",
+  "evidence score 1.95, needs 2",
+  "edge over random uptrend stocks 0.56, needs 1.5",
   "2011 to 2021 check: only matched the market, so it stays on paper"
  ],
  "test": {
   "n": 374,
   "win": 0.48663101604278075,
-  "meanR": 0.14778215101520578,
-  "nwT": 1.9700989660796586,
-  "pairedT2": 2.546556053773873,
-  "cagr": 0.1255487965393165,
-  "maxDD": 0.1389300705639046
+  "meanR": 0.14644205425005702,
+  "nwT": 1.9480104734145924,
+  "pairedT2": 0.5618686927767929,
+  "cagr": 0.12415115706040747,
+  "maxDD": 0.13893007056390416
  },
  "fwd": {
   "n": 0,
@@ -31,46 +32,6 @@
  },
  "open": [],
  "paper": [
-  {
-   "id": "2026-12-10:DIACABS",
-   "symbol": "DIACABS",
-   "day": "2026-12-10",
-   "buy": 404.8,
-   "stop": 368.77,
-   "target": null,
-   "hold": 10,
-   "risk": 35.9771,
-   "tDist": null,
-   "trail": null,
-   "atr": null,
-   "curStop": 368.77,
-   "open": true,
-   "entry": 404.75,
-   "last": 400.6,
-   "pct": -1,
-   "dayNo": 9,
-   "lane": "Leaders near highs"
-  },
-  {
-   "id": "2026-12-10:SBC",
-   "symbol": "SBC",
-   "day": "2026-12-10",
-   "buy": 74.56,
-   "stop": 70.48,
-   "target": null,
-   "hold": 10,
-   "risk": 3.7154,
-   "tDist": null,
-   "trail": null,
-   "atr": null,
-   "curStop": 70.48,
-   "open": true,
-   "entry": 74.2,
-   "last": 78.9,
-   "pct": 6.3,
-   "dayNo": 9,
-   "lane": "Leaders near highs"
-  },
   {
    "id": "2026-12-14:LAURUSLABS",
    "symbol": "LAURUSLABS",
@@ -87,9 +48,9 @@
    "curStop": 2629.38,
    "open": true,
    "entry": 2785.4,
-   "last": 2881.3,
-   "pct": 3.4,
-   "dayNo": 7,
+   "last": 2916,
+   "pct": 4.7,
+   "dayNo": 8,
    "lane": "Leaders near highs"
   }
  ],
@@ -97,10 +58,10 @@
  "confidence": {
   "rule": "D2 smooth momentum",
   "rank1": {
-   "n": 136,
-   "win": 0.5,
-   "meanR": 0.149,
-   "avgPct": 1.09,
+   "n": 135,
+   "win": 0.504,
+   "meanR": 0.158,
+   "avgPct": 1.17,
    "worstPct": -14.4,
    "p05Pct": -11.2,
    "bigLosses": []
@@ -114,7 +75,7 @@
    "p05Pct": -11.2,
    "bigLosses": []
   },
-  "since": "2022-12-19"
+  "since": "2022-12-20"
  },
  "lanes": [
   {
@@ -124,22 +85,23 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 3
+    "fail": 4
    },
    "pass": 0,
-   "fail": 4,
+   "fail": 5,
    "reasons": [
-    "evidence score 1.97, needs 2",
+    "evidence score 1.95, needs 2",
+    "edge over random uptrend stocks 0.56, needs 1.5",
     "2011 to 2021 check: only matched the market, so it stays on paper"
    ],
    "test": {
     "n": 374,
     "win": 0.48663101604278075,
-    "meanR": 0.14778215101520578,
-    "nwT": 1.9700989660796586,
-    "pairedT2": 2.546556053773873,
-    "cagr": 0.1255487965393165,
-    "maxDD": 0.1389300705639046
+    "meanR": 0.14644205425005702,
+    "nwT": 1.9480104734145924,
+    "pairedT2": 0.5618686927767929,
+    "cagr": 0.12415115706040747,
+    "maxDD": 0.13893007056390416
    },
    "fwd": {
     "n": 0,
@@ -156,23 +118,23 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 4
+    "fail": 5
    },
    "pass": 0,
-   "fail": 5,
+   "fail": 6,
    "reasons": [
-    "evidence score 1.59, needs 2",
-    "edge over random uptrend stocks 1.05, needs 1.5",
+    "evidence score 1.62, needs 2",
+    "edge over random uptrend stocks -0.20, needs 1.5",
     "not checked on 2011 to 2021"
    ],
    "test": {
-    "n": 188,
-    "win": 0.44148936170212766,
-    "meanR": 0.18447649361188226,
-    "nwT": 1.5906465816354882,
-    "pairedT2": 1.047318609425227,
-    "cagr": 0.07598275944019894,
-    "maxDD": 0.16854266849642974
+    "n": 186,
+    "win": 0.45161290322580644,
+    "meanR": 0.20230414376140288,
+    "nwT": 1.6243124501858817,
+    "pairedT2": -0.19664466410617318,
+    "cagr": 0.07764763567531596,
+    "maxDD": 0.1685426684964284
    },
    "fwd": {
     "n": 0,
@@ -189,29 +151,29 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 4
+    "fail": 5
    },
    "pass": 0,
-   "fail": 5,
+   "fail": 6,
    "reasons": [
     "average 0.08R per trade, needs 0.08R",
-    "evidence score 0.81, needs 2",
-    "edge over random uptrend stocks 1.40, needs 1.5",
+    "evidence score 0.82, needs 2",
+    "edge over random uptrend stocks -0.29, needs 1.5",
     "not checked on 2011 to 2021"
    ],
    "test": {
     "n": 398,
     "win": 0.4623115577889447,
-    "meanR": 0.07532811083150709,
-    "nwT": 0.8071576705575473,
-    "pairedT2": 1.3988878647797505,
-    "cagr": 0.05553498195884088,
-    "maxDD": 0.23311395130171053
+    "meanR": 0.07636241156340137,
+    "nwT": 0.8204902163421413,
+    "pairedT2": -0.2897133343303417,
+    "cagr": 0.056567614962593105,
+    "maxDD": 0.23311395130170898
    },
    "fwd": {
-    "n": 4,
-    "meanR": -1.083,
-    "dd": 4.33
+    "n": 6,
+    "meanR": -0.543,
+    "dd": 4.57
    },
    "gateOn": false,
    "validated": false
@@ -223,25 +185,25 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 4
+    "fail": 5
    },
    "pass": 0,
-   "fail": 5,
+   "fail": 6,
    "reasons": [
     "average 0.04R per trade, needs 0.08R",
-    "evidence score 0.44, needs 2",
-    "edge over random uptrend stocks -0.40, needs 1.5",
+    "evidence score 0.45, needs 2",
+    "edge over random uptrend stocks -0.43, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
    "test": {
     "n": 165,
     "win": 0.4303030303030303,
-    "meanR": 0.04257164212870878,
-    "nwT": 0.4377280723585612,
-    "pairedT2": -0.4042687096436123,
-    "cagr": 0.013411696692816832,
-    "maxDD": 0.14080424241934475
+    "meanR": 0.044569844126282496,
+    "nwT": 0.4548451843758748,
+    "pairedT2": -0.4258710267122113,
+    "cagr": 0.014083077182645454,
+    "maxDD": 0.14080424241934364
    },
    "fwd": {
     "n": 0,
@@ -253,5 +215,5 @@
   }
  ],
  "renames": 261,
- "updatedAt": "2026-12-24T06:31:10.537Z"
+ "updatedAt": "2026-12-24T12:48:21.378Z"
 }
