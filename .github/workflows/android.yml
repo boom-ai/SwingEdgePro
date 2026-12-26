@@ -9,6 +9,7 @@ permissions: { contents: write }
 
 jobs:
   build-apk:
+    if: "!contains(github.event.head_commit.message, '[skip android]')"
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -77,9 +78,8 @@ jobs:
         run: node tools/dipplan.mjs
       - name: Commit learned state
         continue-on-error: true
-        run: |
-          git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
-          git add state && git commit -m "state: nightly learning [skip ci]" && (git pull --rebase origin main && git push) || echo "no state change"   # rebase: the phone may have synced state/phone.json meanwhile
+        run: |   # rebases first: the phone may have synced state/phone.json meanwhile
+          tools/save.sh "state: nightly learning [skip ci]" state
       - name: Publish fresh data for the app
         if: hashFiles('data/snapshot.json') != '' && github.ref == 'refs/heads/main'
         continue-on-error: true

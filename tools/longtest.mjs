@@ -2,6 +2,7 @@
 // Rule: a combination is adopted only if, in BOTH periods, it beats the index (NIFTYBEES, or Nifty 500 + 1.2% dividends) by >= 3% a year after costs; among those the highest
 // return/worst-fall ratio in the unseen period wins; if none qualifies the plain portfolio is judged on its own and the app says so.
 // 2026-12-23: re-run after fixing circuit-lock handling (locked-down stocks can be bought, and cannot be sold).
+// 2026-12-26: re-run with the crash rule (engine/rotation.js `steady`) and without copied holidays (there were none before 24 Dec 2021).
 // usage: node tools/longtest.mjs <history.json.gz> <ref.json.gz> <out.json>
 import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
 import { storeToStocksFull, dropCopies } from './lib.mjs'; import { prepare, buildSignals, runPortfolio } from '../engine/backtest.js'; import { indexDates, rankMomentum, runRotation, ROT } from '../engine/rotation.js'; import { adjustSplits } from '../engine/corpactions.js'; import { neweyWestSE } from '../engine/stats.js'; import { LEVELS_V2 } from '../engine/strategies.js';

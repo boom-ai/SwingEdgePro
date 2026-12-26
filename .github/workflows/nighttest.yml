@@ -25,11 +25,10 @@ jobs:
       - run: node --max-old-space-size=14000 tools/nightfinal.mjs state/nightfinal.json data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz 2>&1 | tee state/nightfinal.txt
       - name: Save the main result first
         run: |
-          git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
-          git add state/nightfinal.json state/nightfinal.txt && git commit -m "state: overnight plan test on clean data [skip ci]" && git pull --rebase origin main && git push
+          tools/save.sh "state: overnight plan test on clean data [skip ci]" state/nightfinal.json state/nightfinal.txt
       - run: node --max-old-space-size=14000 tools/nighttest2.mjs state/nighttest2.json data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz 2>&1 | tee state/nighttest2.txt
       - run: node --max-old-space-size=14000 tools/nighttest3.mjs state/nighttest3.json data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz 2>&1 | tee state/nighttest3.txt
       - run: node --max-old-space-size=14000 tools/momtest2.mjs state/momtest2.json data/history.json.gz data/ref.json.gz data/long.json.gz data/longref.json.gz 2>&1 | tee state/momtest2.txt
       - name: Save the other results
         run: |
-          git add state && git commit -m "state: stress tests and monthly plan on clean data [skip ci]" && git pull --rebase origin main && git push
+          tools/save.sh "state: stress tests and monthly plan on clean data [skip ci]" state/nighttest2.json state/nighttest2.txt state/nighttest3.json state/nighttest3.txt state/momtest2.json state/momtest2.txt

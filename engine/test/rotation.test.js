@@ -16,3 +16,14 @@ test('gold mix: weights reset at each review, cost only on what moves, no gold d
   const { mixSleeves } = await import('../rotation.js'), x = Array(42).fill(0.01), z = Array(42).fill(0), eq = v => v.reduce((p, r) => p * (1 + r), 1);
   assert.ok(Math.abs(eq(mixSleeves(x, x)) / 1.01 ** 42 - 1) < 1e-9); const one = 0.7 * 1.01 ** 21 + 0.3, m = eq(mixSleeves(x, z)); assert.ok(m < one * one && m > one * one * 0.999); assert.ok(eq(mixSleeves(x, Array(42).fill(NaN))) === m);
 });
+test('a crashing share is never bought, but may be kept if already held', () => {
+  const crash = (s, d) => { for (let i = d - 2; i < N; i++) for (const f of ['o', 'h', 'l', 'c']) s.bars[i][f] *= 0.8; return s; }, S = uni(); crash(S[29], 260); // 20% down two days before the list is made
+  const R = rankMomentum(S, 260, cfg), top = R.find(r => r.k === 29); assert.equal(top.no, true); assert.ok(R.filter(r => r.no).length === 1); assert.ok(!runRotation(S, { a: 260, b: 262, cfg }).hold.has(29));
+  const T = uni(); crash(T[29], 281); const z = runRotation(T, { a: 260, b: 284, cfg: { ...cfg, keep: 10 } }); assert.ok(z.hold.has(29)); assert.equal(z.trades.length, 0); // bought earlier and still in the top 30: the crash alone does not sell it
+});
+test('paper records follow the list that was shown, even after the price history is corrected', async () => {
+  const { lists } = await import('../../tools/published.mjs'), { mkdtempSync } = await import('node:fs'), file = mkdtempSync('/tmp/pub-') + '/p.json', S = uni(), R = k => k.map((x, i) => ({ k: x, p: 260, to: 5, score: 9 - i, ...(x === 7 ? { no: true } : {}) }));
+  let L = lists('monthly', S, { file }); assert.equal(L.save('d1', 'd1', R([1, 2, 7]), 3), true); assert.equal(L.save('d1', 'd1', R([3, 7, 2]), 3), true); // not bought yet: may still change
+  L = lists('monthly', S, { file, renames: [['OLD', 'S2', '2026-01-01']] }); assert.equal(L.save('d1', 'd2', R([9, 8, 6]), 3), false); const a = L.apply('d1', 260, R([9, 2, 8])); assert.deepEqual(a.map(r => S[r.k].symbol), ['S3', 'S7', 'S2', 'S9', 'S8']); assert.deepEqual(a.map(r => !!r.no), [false, true, false, false, false]); assert.ok(a[0].to > 0); // S3 fell out of the new ranking but was shown, so it is still bought
+  assert.deepEqual(L.apply('d5', 260, R([9, 2])).map(r => r.k), [9, 2]); assert.deepEqual(lists('daily', S, { file }).apply('d1', 260, R([4])).map(r => r.k), [4]);
+});
