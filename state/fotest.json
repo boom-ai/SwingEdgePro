@@ -1,7 +1,7 @@
 {
- "ranAt": "2026-12-24T04:10:21.691Z",
+ "ranAt": "2026-12-26T03:31:07.828Z",
  "from": "2016-01-01",
- "to": "2026-12-23",
+ "to": "2026-12-24",
  "cycles": 130,
  "1 calls on strongest stocks (monthly average of ~10, return on premium)": {
   "early": {
@@ -14,19 +14,19 @@
   },
   "late": {
    "n": 70,
-   "avg": 0.0303,
-   "median": -0.0598,
-   "win": 0.4429,
-   "worst": -0.9856,
-   "t": 0.31
+   "avg": 0.0323,
+   "median": -0.0582,
+   "win": 0.4571,
+   "worst": -0.9868,
+   "t": 0.33
   },
   "all": {
    "n": 129,
-   "avg": -0.0046,
-   "median": -0.1163,
-   "win": 0.4264,
-   "worst": -0.9856,
-   "t": -0.07
+   "avg": -0.0035,
+   "median": -0.1323,
+   "win": 0.4341,
+   "worst": -0.9868,
+   "t": -0.06
   },
   "pass": false
  },
@@ -41,19 +41,19 @@
   },
   "late": {
    "n": 700,
-   "avg": 0.0303,
-   "median": -0.6349,
-   "win": 0.3257,
+   "avg": 0.0323,
+   "median": -0.6443,
+   "win": 0.3243,
    "worst": -1,
-   "t": 0.4
+   "t": 0.43
   },
   "all": {
    "n": 1290,
-   "avg": -0.0046,
-   "median": -0.634,
-   "win": 0.3457,
+   "avg": -0.0035,
+   "median": -0.6382,
+   "win": 0.345,
    "worst": -1,
-   "t": -0.1
+   "t": -0.08
   }
  },
  "1 same stocks bought as shares": {
@@ -67,22 +67,22 @@
   },
   "late": {
    "n": 70,
-   "avg": 0.0075,
-   "median": 0.0153,
-   "win": 0.6429,
-   "worst": -0.1746,
-   "t": 1.19
+   "avg": 0.0071,
+   "median": 0.0127,
+   "win": 0.6286,
+   "worst": -0.1794,
+   "t": 1.11
   },
   "all": {
    "n": 129,
-   "avg": 0.0037,
-   "median": 0.0111,
-   "win": 0.6279,
+   "avg": 0.0035,
+   "median": 0.0103,
+   "win": 0.6202,
    "worst": -0.3739,
-   "t": 0.69
+   "t": 0.64
   }
  },
- "intrinsicUsed": 127,
+ "intrinsicUsed": 124,
  "2a Nifty put spread (return on max loss)": {
   "early": {
    "n": 59,
@@ -141,57 +141,57 @@
  },
  "3 momentum + gold, no hedge": {
   "early": {
-   "cagr": 0.2625,
-   "dd": 0.2597,
-   "ratio": 1.01
+   "cagr": 0.2578,
+   "dd": 0.2567,
+   "ratio": 1
   },
   "late": {
-   "cagr": 0.2752,
-   "dd": 0.2217,
-   "ratio": 1.24
+   "cagr": 0.2676,
+   "dd": 0.2361,
+   "ratio": 1.13
   },
   "all": {
-   "cagr": 0.2706,
-   "dd": 0.2597,
-   "ratio": 1.04
+   "cagr": 0.2642,
+   "dd": 0.2567,
+   "ratio": 1.03
   }
  },
  "3a with 5% lower puts": {
   "early": {
-   "cagr": 0.2582,
-   "dd": 0.2234,
-   "ratio": 1.16
+   "cagr": 0.2534,
+   "dd": 0.2202,
+   "ratio": 1.15
   },
   "late": {
-   "cagr": 0.2589,
-   "dd": 0.2173,
-   "ratio": 1.19
+   "cagr": 0.2508,
+   "dd": 0.2306,
+   "ratio": 1.09
   },
   "all": {
-   "cagr": 0.2596,
-   "dd": 0.2234,
-   "ratio": 1.16
+   "cagr": 0.253,
+   "dd": 0.2306,
+   "ratio": 1.1
   },
-  "costPerYear": 0.0376,
+  "costPerYear": 0.0384,
   "pass": false
  },
  "3b with 10% lower puts": {
   "early": {
-   "cagr": 0.2625,
-   "dd": 0.2163,
-   "ratio": 1.21
+   "cagr": 0.2578,
+   "dd": 0.214,
+   "ratio": 1.2
   },
   "late": {
-   "cagr": 0.2698,
-   "dd": 0.2221,
-   "ratio": 1.22
+   "cagr": 0.262,
+   "dd": 0.2364,
+   "ratio": 1.11
   },
   "all": {
-   "cagr": 0.2676,
-   "dd": 0.2221,
-   "ratio": 1.21
+   "cagr": 0.2612,
+   "dd": 0.2364,
+   "ratio": 1.1
   },
-  "costPerYear": 0.013,
+  "costPerYear": 0.0133,
   "pass": false
  }
 }
