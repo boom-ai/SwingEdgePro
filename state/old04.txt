@@ -1,0 +1,37 @@
+days 1485 missing 81 failed 0 index 0
+actions 2004 0
+actions 2005 2
+actions 2006 67
+actions 2007 89
+actions 2008 96
+actions 2009 48
+copied holidays removed: 0 0 of them before 24 Dec 2021
+2004 days 252 index 0
+2005 days 249 index 0 eligible 547 300th 0.51cr gap 0.527% intraday -0.123% open=prev 3.6% open=high/low 26.3% jumps>25% 1 bad 0
+2006 days 247 index 0 eligible 611 300th 0.58cr gap 0.071% intraday -0.235% open=prev 3.9% open=high/low 24.5% jumps>25% 1 bad 0
+2007 days 249 index 0 eligible 713 300th 0.85cr gap 0.278% intraday 0.512% open=prev 4.1% open=high/low 24.4% jumps>25% 1 bad 0
+2008 days 246 index 0 eligible 786 300th 0.85cr gap -0.090% intraday 0.812% open=prev 3.5% open=high/low 21.6% jumps>25% 1 bad 0
+2009 days 242 index 0 eligible 810 300th 1.19cr gap 0.419% intraday -0.214% open=prev 3.3% open=high/low 19.2% jumps>25% 5 bad 0
+2010 days 251 index 0 eligible 979 300th 2.70cr gap 0.130% intraday 0.075% open=prev 3.6% open=high/low 17.6% jumps>25% 0 bad 0
+2011 days 247 index 0 eligible 973 300th 1.58cr gap 0.411% intraday -0.023% open=prev 4.2% open=high/low 17.9% jumps>25% 0 bad 0
+2012 days 247 index 213 eligible 985 300th 1.27cr gap 0.126% intraday 0.274% open=prev 3.5% open=high/low 17.3% jumps>25% 0 bad 0
+2013 days 248 index 247 eligible 891 300th 0.94cr gap 0.207% intraday 0.149% open=prev 5.3% open=high/low 18.9% jumps>25% 0 bad 0
+2014 days 243 index 241 eligible 1024 300th 2.73cr gap 0.262% intraday 0.289% open=prev 4.7% open=high/low 15.0% jumps>25% 0 bad 0
+2015 days 247 index 239 eligible 1045 300th 3.35cr gap 0.513% intraday 0.016% open=prev 3.6% open=high/low 13.8% jumps>25% 0 bad 0
+2016 days 246 index 245 eligible 1110 300th 3.36cr gap 0.074% intraday -0.339% open=prev 5.0% open=high/low 13.1% jumps>25% 0 bad 0
+2017 days 248 index 248 eligible 1193 300th 5.79cr gap 0.315% intraday 0.312% open=prev 5.5% open=high/low 11.6% jumps>25% 1 bad 0
+2018 days 246 index 246 eligible 1203 300th 7.51cr gap 0.221% intraday -0.544% open=prev 3.8% open=high/low 10.8% jumps>25% 2 bad 0
+2019 days 244 index 244 eligible 1127 300th 3.75cr gap 0.149% intraday -0.358% open=prev 6.2% open=high/low 11.1% jumps>25% 2 bad 0
+2020 days 250 index 250 eligible 1080 300th 6.29cr gap 0.089% intraday 0.445% open=prev 2.5% open=high/low 15.7% jumps>25% 0 bad 0
+2021 days 248 index 248 eligible 1268 300th 15.91cr gap 0.370% intraday -0.474% open=prev 6.1% open=high/low 10.0% jumps>25% 0 bad 0
+2022 days 247 index 247 eligible 1405 300th 17.26cr gap 0.329% intraday -0.036% open=prev 4.4% open=high/low 12.9% jumps>25% 0 bad 0
+2023 days 245 index 245 eligible 1506 300th 22.45cr gap 0.268% intraday -0.272% open=prev 6.4% open=high/low 9.2% jumps>25% 0 bad 0
+2024 days 248 index 246 eligible 1658 300th 49.18cr gap 0.493% intraday 0.312% open=prev 7.3% open=high/low 9.5% jumps>25% 0 bad 0
+2025 days 248 index 248 eligible 1737 300th 40.66cr gap 0.160% intraday -0.146% open=prev 9.8% open=high/low 9.9% jumps>25% 0 bad 0
+2026 days 241 index 241 eligible 1845 300th 46.78cr gap 0.061% intraday -0.144% open=prev 11.3% open=high/low 9.3% jumps>25% 0 bad 0
+nifty from 2004-01-01 04:10 05:37 06:41 07:53 08:-52 09:76 10:19 11:-24 12:26 13:7 14:32 15:-4 16:4 17:30 18:5 19:14 20:15 21:26 22:5 23:21 24:10 25:12 26:-2
+gold from 2007-03-19 07:12 08:24 09:25 10:22 11:30 12:11 13:-6 14:-9 15:-8 16:13 17:2 18:7 19:37 20:27 21:-5 22:13 23:15 24:19 25:72 26:-7
+nasdaq from 2011-03-31 11:15 12:17 13:60 14:19 15:14 16:18 17:37 18:-10 19:41 20:50 21:30 22:-26 23:54 24:57 25:8 26:22
+silver from 2022-05-10 22:9 23:7 24:16 25:157 26:-35
+shares that stopped trading, by last year: {"2004":19,"2005":37,"2006":37,"2007":34,"2008":23,"2009":22,"2010":31,"2011":23,"2012":30,"2013":37,"2014":37,"2015":83,"2016":33,"2017":50,"2018":55,"2019":65,"2020":48,"2021":36,"2022":39,"2023":39,"2024":29,"2025":31,"2026":17}
+overnight moves over 30%: 0 
