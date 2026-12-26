@@ -1,0 +1,13 @@
+copied holidays removed: 0 0 of them before 24 Dec 2021
+copy against engine/night.js, largest difference in a day: 0.01650346864733243
+file:///home/runner/work/SwingEdgePro/SwingEdgePro/tools/bt_daily.mjs:77
+{ const p = f.daily(), q = all(); let m = 0; for (let i = 0; i < p.length; i++) for (let d = 0; d < N; d++) m = Math.max(m, Math.abs(p[i][d] - q[i][d])); console.log('copy against engine/night.js, largest difference in a day:', m); if (m > 1e-9) throw Error('the copied routine differs from the engine');
+                                                                                                                                                                                                                                                            ^
+
+Error: the copied routine differs from the engine
+    at file:///home/runner/work/SwingEdgePro/SwingEdgePro/tools/bt_daily.mjs:77:253
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.24.0
