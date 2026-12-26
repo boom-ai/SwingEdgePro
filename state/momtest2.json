@@ -4,9 +4,9 @@
  "rows": [
   {
    "2022": {
-    "cagr": 0.0359,
-    "dd": 0.2233,
-    "worstYear": 0.0374
+    "cagr": -0.0131,
+    "dd": 0.2368,
+    "worstYear": -0.0131
    },
    "name": "today: 70% strongest + 30% gold",
    "2011-2021": {
@@ -15,21 +15,21 @@
     "worstYear": -0.1055
    },
    "2022-now": {
-    "cagr": 0.2582,
-    "dd": 0.2349,
-    "worstYear": 0.0374
+    "cagr": 0.2482,
+    "dd": 0.2408,
+    "worstYear": -0.0131
    },
    "all": {
-    "cagr": 0.2369,
-    "dd": 0.2589,
+    "cagr": 0.2335,
+    "dd": 0.2599,
     "worstYear": -0.1055
    }
   },
   {
    "2022": {
-    "cagr": 0.0414,
-    "dd": 0.175,
-    "worstYear": 0.0431
+    "cagr": 0.0427,
+    "dd": 0.1752,
+    "worstYear": 0.0426
    },
    "name": "info: Nifty 500 + 1.2% dividends",
    "2011-2021": {
@@ -38,21 +38,21 @@
     "worstYear": -0.0222
    },
    "2022-now": {
-    "cagr": 0.1051,
-    "dd": 0.1841,
-    "worstYear": 0.0037
+    "cagr": 0.1096,
+    "dd": 0.1843,
+    "worstYear": 0.0029
    },
    "all": {
-    "cagr": 0.1233,
+    "cagr": 0.125,
     "dd": 0.3817,
     "worstYear": -0.0222
    }
   },
   {
    "2022": {
-    "cagr": -0.0093,
-    "dd": 0.2584,
-    "worstYear": -0.0097
+    "cagr": 0.0677,
+    "dd": 0.236,
+    "worstYear": 0.0674
    },
    "name": "info: results drift alone",
    "2011-2021": {
@@ -61,21 +61,21 @@
     "worstYear": -0.3151
    },
    "2022-now": {
-    "cagr": 0.1528,
-    "dd": 0.2584,
-    "worstYear": -0.0154
+    "cagr": 0.1819,
+    "dd": 0.2509,
+    "worstYear": 0.0225
    },
    "all": {
-    "cagr": 0.0703,
+    "cagr": 0.0776,
     "dd": 0.6506,
     "worstYear": -0.3151
    }
   },
   {
    "2022": {
-    "cagr": 0.0143,
-    "dd": 0.1309,
-    "worstYear": 0.0148
+    "cagr": 0.0144,
+    "dd": 0.1315,
+    "worstYear": 0.0144
    },
    "name": "info: calm stocks alone",
    "2011-2021": {
@@ -84,24 +84,24 @@
     "worstYear": -0.1006
    },
    "2022-now": {
-    "cagr": 0.0752,
-    "dd": 0.1702,
-    "worstYear": -0.0378
+    "cagr": 0.0858,
+    "dd": 0.1646,
+    "worstYear": -0.034
    },
    "all": {
-    "cagr": 0.1164,
+    "cagr": 0.1205,
     "dd": 0.2311,
-    "worstYear": -0.1018
+    "worstYear": -0.1006
    }
   },
   {
    "2022": {
-    "cagr": 0.0292,
+    "cagr": 0.0129,
     "dd": 0.22,
-    "worstYear": 0.0304,
-    "gain": -0.0067,
-    "fall": -0.0033,
-    "wins": 1
+    "worstYear": 0.0128,
+    "gain": 0.026,
+    "fall": -0.0168,
+    "wins": 7
    },
    "name": "A1 50% strongest, 25% drift, 25% gold",
    "2011-2021": {
@@ -113,31 +113,31 @@
     "wins": 0
    },
    "2022-now": {
-    "cagr": 0.2322,
-    "dd": 0.2224,
-    "worstYear": 0.0304,
-    "gain": -0.026,
-    "fall": -0.0125,
+    "cagr": 0.2326,
+    "dd": 0.2208,
+    "worstYear": 0.0128,
+    "gain": -0.0156,
+    "fall": -0.02,
     "wins": 0
    },
    "all": {
-    "cagr": 0.1932,
+    "cagr": 0.1928,
     "dd": 0.2901,
     "worstYear": -0.1237,
-    "gain": -0.0437,
-    "fall": 0.0312,
+    "gain": -0.0407,
+    "fall": 0.0303,
     "wins": 0
    },
    "pass": false
   },
   {
    "2022": {
-    "cagr": 0.0359,
-    "dd": 0.1814,
-    "worstYear": 0.0374,
-    "gain": 0,
-    "fall": -0.0419,
-    "wins": 4
+    "cagr": 0.0002,
+    "dd": 0.1917,
+    "worstYear": 0.0002,
+    "gain": 0.0133,
+    "fall": -0.0451,
+    "wins": 6
    },
    "name": "A2 50% strongest, 25% calm, 25% gold",
    "2011-2021": {
@@ -149,31 +149,31 @@
     "wins": 0
    },
    "2022-now": {
-    "cagr": 0.2111,
-    "dd": 0.1902,
-    "worstYear": 0.0374,
-    "gain": -0.047,
-    "fall": -0.0448,
+    "cagr": 0.2081,
+    "dd": 0.1949,
+    "worstYear": 0.0002,
+    "gain": -0.04,
+    "fall": -0.0459,
     "wins": 0
    },
    "all": {
-    "cagr": 0.2044,
+    "cagr": 0.2034,
     "dd": 0.2423,
     "worstYear": -0.0677,
-    "gain": -0.0325,
-    "fall": -0.0166,
+    "gain": -0.0301,
+    "fall": -0.0176,
     "wins": 0
    },
    "pass": false
   },
   {
    "2022": {
-    "cagr": 0.026,
-    "dd": 0.2035,
-    "worstYear": 0.0271,
-    "gain": -0.0098,
-    "fall": -0.0199,
-    "wins": 1
+    "cagr": 0.0093,
+    "dd": 0.2059,
+    "worstYear": 0.0093,
+    "gain": 0.0224,
+    "fall": -0.031,
+    "wins": 6
    },
    "name": "A3 45% strongest, 20% drift, 15% calm, 20% gold",
    "2011-2021": {
@@ -185,28 +185,28 @@
     "wins": 0
    },
    "2022-now": {
-    "cagr": 0.211,
-    "dd": 0.2092,
-    "worstYear": 0.0271,
-    "gain": -0.0472,
-    "fall": -0.0258,
+    "cagr": 0.2125,
+    "dd": 0.2079,
+    "worstYear": 0.0093,
+    "gain": -0.0356,
+    "fall": -0.0329,
     "wins": 0
    },
    "all": {
-    "cagr": 0.1867,
+    "cagr": 0.1868,
     "dd": 0.2803,
     "worstYear": -0.1076,
-    "gain": -0.0502,
-    "fall": 0.0214,
+    "gain": -0.0467,
+    "fall": 0.0205,
     "wins": 0
    },
    "pass": false
   },
   {
    "2022": {
-    "cagr": -0.0269,
-    "dd": 0.238,
-    "worstYear": -0.0279
+    "cagr": -0.0733,
+    "dd": 0.2579,
+    "worstYear": -0.073
    },
    "name": "today, after tax",
    "2011-2021": {
@@ -215,24 +215,24 @@
     "worstYear": -0.1142
    },
    "2022-now": {
-    "cagr": 0.2157,
-    "dd": 0.2452,
-    "worstYear": -0.0279
+    "cagr": 0.2074,
+    "dd": 0.2579,
+    "worstYear": -0.073
    },
    "all": {
-    "cagr": 0.2126,
-    "dd": 0.2647,
-    "worstYear": -0.1142
+    "cagr": 0.21,
+    "dd": 0.2712,
+    "worstYear": -0.115
    }
   },
   {
    "2022": {
-    "cagr": 0.0227,
-    "dd": 0.2277,
-    "worstYear": 0.0237,
-    "gain": -0.0131,
-    "fall": 0.0043,
-    "wins": 3
+    "cagr": -0.0142,
+    "dd": 0.2346,
+    "worstYear": -0.0141,
+    "gain": -0.001,
+    "fall": -0.0022,
+    "wins": 2
    },
    "name": "B1 sell when out of the top 45, before tax",
    "2011-2021": {
@@ -244,30 +244,30 @@
     "wins": 2
    },
    "2022-now": {
-    "cagr": 0.2548,
-    "dd": 0.2352,
-    "worstYear": 0.0227,
-    "gain": -0.0033,
-    "fall": 0.0003,
-    "wins": 3
+    "cagr": 0.2511,
+    "dd": 0.2355,
+    "worstYear": -0.0141,
+    "gain": 0.003,
+    "fall": -0.0053,
+    "wins": 4
    },
    "all": {
-    "cagr": 0.226,
+    "cagr": 0.2245,
     "dd": 0.2704,
     "worstYear": -0.1199,
-    "gain": -0.0109,
-    "fall": 0.0115,
+    "gain": -0.009,
+    "fall": 0.0106,
     "wins": 2
    }
   },
   {
    "2022": {
-    "cagr": -0.0262,
-    "dd": 0.239,
-    "worstYear": -0.0272,
-    "gain": 0.0007,
-    "fall": 0.001,
-    "wins": 3
+    "cagr": -0.0618,
+    "dd": 0.2443,
+    "worstYear": -0.0615,
+    "gain": 0.0115,
+    "fall": -0.0136,
+    "wins": 5
    },
    "name": "B1 sell when out of the top 45, after tax",
    "2011-2021": {
@@ -279,32 +279,32 @@
     "wins": 2
    },
    "2022-now": {
-    "cagr": 0.2153,
-    "dd": 0.2435,
-    "worstYear": -0.0272,
-    "gain": -0.0004,
-    "fall": -0.0018,
-    "wins": 3
+    "cagr": 0.212,
+    "dd": 0.245,
+    "worstYear": -0.0615,
+    "gain": 0.0046,
+    "fall": -0.0129,
+    "wins": 4
    },
    "all": {
-    "cagr": 0.2047,
-    "dd": 0.2731,
-    "worstYear": -0.131,
-    "gain": -0.0079,
-    "fall": 0.0084,
+    "cagr": 0.2036,
+    "dd": 0.2738,
+    "worstYear": -0.1326,
+    "gain": -0.0064,
+    "fall": 0.0026,
     "wins": 2
    },
    "pass": false,
-   "long": 0.0531
+   "long": 0.0551
   },
   {
    "2022": {
-    "cagr": 0.0058,
-    "dd": 0.2281,
-    "worstYear": 0.006,
-    "gain": -0.0301,
-    "fall": 0.0048,
-    "wins": 1
+    "cagr": -0.0129,
+    "dd": 0.2349,
+    "worstYear": -0.0129,
+    "gain": 0.0002,
+    "fall": -0.0019,
+    "wins": 4
    },
    "name": "B2 sell when out of the top 60, before tax",
    "2011-2021": {
@@ -316,30 +316,30 @@
     "wins": 0
    },
    "2022-now": {
-    "cagr": 0.2486,
-    "dd": 0.237,
-    "worstYear": 0.006,
-    "gain": -0.0095,
-    "fall": 0.002,
-    "wins": 2
+    "cagr": 0.2489,
+    "dd": 0.2456,
+    "worstYear": -0.0129,
+    "gain": 0.0007,
+    "fall": 0.0048,
+    "wins": 4
    },
    "all": {
-    "cagr": 0.2035,
+    "cagr": 0.203,
     "dd": 0.2805,
     "worstYear": -0.1344,
-    "gain": -0.0334,
-    "fall": 0.0216,
+    "gain": -0.0305,
+    "fall": 0.0206,
     "wins": 0
    }
   },
   {
    "2022": {
-    "cagr": -0.0371,
-    "dd": 0.2311,
-    "worstYear": -0.0385,
-    "gain": -0.0102,
-    "fall": -0.0069,
-    "wins": 3
+    "cagr": -0.0544,
+    "dd": 0.237,
+    "worstYear": -0.0542,
+    "gain": 0.0189,
+    "fall": -0.0209,
+    "wins": 5
    },
    "name": "B2 sell when out of the top 60, after tax",
    "2011-2021": {
@@ -351,31 +351,31 @@
     "wins": 0
    },
    "2022-now": {
-    "cagr": 0.2118,
-    "dd": 0.2387,
-    "worstYear": -0.0385,
-    "gain": -0.0039,
-    "fall": -0.0065,
-    "wins": 3
+    "cagr": 0.2123,
+    "dd": 0.2476,
+    "worstYear": -0.0542,
+    "gain": 0.0048,
+    "fall": -0.0103,
+    "wins": 4
    },
    "all": {
-    "cagr": 0.1855,
+    "cagr": 0.1853,
     "dd": 0.2864,
     "worstYear": -0.1433,
-    "gain": -0.0271,
-    "fall": 0.0217,
+    "gain": -0.0247,
+    "fall": 0.0152,
     "wins": 0
    },
    "pass": false,
-   "long": 0.075
+   "long": 0.0791
   },
   {
    "2022": {
-    "cagr": -0.01,
-    "dd": 0.2359,
-    "worstYear": -0.0103,
-    "gain": -0.0458,
-    "fall": 0.0125,
+    "cagr": -0.0488,
+    "dd": 0.2444,
+    "worstYear": -0.0486,
+    "gain": -0.0357,
+    "fall": 0.0075,
     "wins": 0
    },
    "name": "B3 review every 42 sessions, before tax",
@@ -388,29 +388,29 @@
     "wins": 4
    },
    "2022-now": {
-    "cagr": 0.2493,
-    "dd": 0.2493,
-    "worstYear": -0.0103,
-    "gain": -0.0088,
-    "fall": 0.0144,
-    "wins": 2
+    "cagr": 0.23,
+    "dd": 0.2488,
+    "worstYear": -0.0486,
+    "gain": -0.0182,
+    "fall": 0.008,
+    "wins": 1
    },
    "all": {
-    "cagr": 0.2381,
-    "dd": 0.2638,
+    "cagr": 0.2319,
+    "dd": 0.2612,
     "worstYear": -0.093,
-    "gain": 0.0012,
-    "fall": 0.0049,
-    "wins": 2
+    "gain": -0.0016,
+    "fall": 0.0014,
+    "wins": 3
    }
   },
   {
    "2022": {
-    "cagr": -0.0639,
-    "dd": 0.2459,
-    "worstYear": -0.0663,
-    "gain": -0.037,
-    "fall": 0.008,
+    "cagr": -0.1033,
+    "dd": 0.2569,
+    "worstYear": -0.1029,
+    "gain": -0.03,
+    "fall": -0.001,
     "wins": 1
    },
    "name": "B3 review every 42 sessions, after tax",
@@ -423,32 +423,32 @@
     "wins": 4
    },
    "2022-now": {
-    "cagr": 0.2094,
-    "dd": 0.2596,
-    "worstYear": -0.0663,
-    "gain": -0.0062,
-    "fall": 0.0144,
-    "wins": 2
+    "cagr": 0.1931,
+    "dd": 0.2592,
+    "worstYear": -0.1029,
+    "gain": -0.0144,
+    "fall": 0.0014,
+    "wins": 1
    },
    "all": {
-    "cagr": 0.214,
-    "dd": 0.2683,
-    "worstYear": -0.1164,
-    "gain": 0.0014,
-    "fall": 0.0036,
-    "wins": 2
+    "cagr": 0.2089,
+    "dd": 0.2681,
+    "worstYear": -0.116,
+    "gain": -0.0011,
+    "fall": -0.0031,
+    "wins": 3
    },
    "pass": false,
-   "long": 0.0536
+   "long": 0.0578
   },
   {
    "2022": {
-    "cagr": 0.0462,
-    "dd": 0.2218,
-    "worstYear": 0.0482,
-    "gain": 0.0103,
-    "fall": -0.0015,
-    "wins": 4
+    "cagr": 0.0082,
+    "dd": 0.232,
+    "worstYear": 0.0081,
+    "gain": 0.0213,
+    "fall": -0.0048,
+    "wins": 6
    },
    "name": "B4 winners wait for the one-year mark, before tax",
    "2011-2021": {
@@ -460,30 +460,30 @@
     "wins": 1
    },
    "2022-now": {
-    "cagr": 0.2661,
-    "dd": 0.2328,
-    "worstYear": 0.047,
-    "gain": 0.008,
-    "fall": -0.0021,
-    "wins": 5
+    "cagr": 0.261,
+    "dd": 0.2399,
+    "worstYear": 0.0081,
+    "gain": 0.0128,
+    "fall": -0.0009,
+    "wins": 6
    },
    "all": {
-    "cagr": 0.2366,
-    "dd": 0.2604,
+    "cagr": 0.2346,
+    "dd": 0.2609,
     "worstYear": -0.1142,
-    "gain": -0.0003,
-    "fall": 0.0015,
-    "wins": 3
+    "gain": 0.0011,
+    "fall": 0.0011,
+    "wins": 5
    }
   },
   {
    "2022": {
-    "cagr": -0.0046,
-    "dd": 0.2305,
-    "worstYear": -0.0047,
-    "gain": 0.0223,
-    "fall": -0.0075,
-    "wins": 5
+    "cagr": -0.0397,
+    "dd": 0.2404,
+    "worstYear": -0.0396,
+    "gain": 0.0336,
+    "fall": -0.0175,
+    "wins": 6
    },
    "name": "B4 winners wait for the one-year mark, after tax",
    "2011-2021": {
@@ -495,31 +495,31 @@
     "wins": 1
    },
    "2022-now": {
-    "cagr": 0.2277,
-    "dd": 0.2416,
-    "worstYear": -0.0047,
-    "gain": 0.012,
-    "fall": -0.0036,
-    "wins": 6
+    "cagr": 0.224,
+    "dd": 0.2468,
+    "worstYear": -0.0396,
+    "gain": 0.0165,
+    "fall": -0.0111,
+    "wins": 7
    },
    "all": {
-    "cagr": 0.2154,
-    "dd": 0.2653,
+    "cagr": 0.2141,
+    "dd": 0.2703,
     "worstYear": -0.1264,
-    "gain": 0.0028,
-    "fall": 0.0006,
+    "gain": 0.0041,
+    "fall": -0.0009,
     "wins": 5
    },
    "pass": false,
-   "long": 0.0643
+   "long": 0.0673
   },
   {
    "2022": {
-    "cagr": 0.011,
-    "dd": 0.2611,
-    "worstYear": 0.0115,
-    "gain": -0.0249,
-    "fall": 0.0377,
+    "cagr": -0.0457,
+    "dd": 0.2784,
+    "worstYear": -0.0455,
+    "gain": -0.0326,
+    "fall": 0.0415,
     "wins": 0
    },
    "name": "C 85% strongest, before tax",
@@ -532,29 +532,29 @@
     "wins": 7
    },
    "2022-now": {
-    "cagr": 0.2648,
-    "dd": 0.2896,
-    "worstYear": -0.0189,
-    "gain": 0.0066,
-    "fall": 0.0547,
-    "wins": 7
+    "cagr": 0.2493,
+    "dd": 0.2972,
+    "worstYear": -0.0544,
+    "gain": 0.0011,
+    "fall": 0.0563,
+    "wins": 4
    },
    "all": {
-    "cagr": 0.2557,
-    "dd": 0.3094,
+    "cagr": 0.2507,
+    "dd": 0.3091,
     "worstYear": -0.1565,
-    "gain": 0.0188,
-    "fall": 0.0505,
+    "gain": 0.0173,
+    "fall": 0.0493,
     "wins": 7
    }
   },
   {
    "2022": {
-    "cagr": -0.0631,
-    "dd": 0.2933,
-    "worstYear": -0.0656,
-    "gain": -0.0362,
-    "fall": 0.0553,
+    "cagr": -0.1166,
+    "dd": 0.3151,
+    "worstYear": -0.1162,
+    "gain": -0.0433,
+    "fall": 0.0572,
     "wins": 0
    },
    "name": "C 85% strongest, after tax",
@@ -567,29 +567,29 @@
     "wins": 7
    },
    "2022-now": {
-    "cagr": 0.2127,
-    "dd": 0.3063,
-    "worstYear": -0.0664,
-    "gain": -0.003,
-    "fall": 0.061,
-    "wins": 1
+    "cagr": 0.1995,
+    "dd": 0.3169,
+    "worstYear": -0.1162,
+    "gain": -0.0079,
+    "fall": 0.059,
+    "wins": 0
    },
    "all": {
-    "cagr": 0.2257,
-    "dd": 0.3218,
+    "cagr": 0.2217,
+    "dd": 0.328,
     "worstYear": -0.164,
-    "gain": 0.0131,
-    "fall": 0.0571,
+    "gain": 0.0117,
+    "fall": 0.0567,
     "wins": 7
    }
   },
   {
    "2022": {
-    "cagr": -0.0158,
-    "dd": 0.2976,
-    "worstYear": -0.0164,
-    "gain": -0.0516,
-    "fall": 0.0743,
+    "cagr": -0.0788,
+    "dd": 0.3201,
+    "worstYear": -0.0785,
+    "gain": -0.0657,
+    "fall": 0.0833,
     "wins": 0
    },
    "name": "C 100% strongest, before tax",
@@ -602,29 +602,29 @@
     "wins": 7
    },
    "2022-now": {
-    "cagr": 0.2686,
-    "dd": 0.3504,
-    "worstYear": -0.1067,
-    "gain": 0.0104,
-    "fall": 0.1155,
-    "wins": 7
+    "cagr": 0.247,
+    "dd": 0.3596,
+    "worstYear": -0.1211,
+    "gain": -0.0012,
+    "fall": 0.1187,
+    "wins": 3
    },
    "all": {
-    "cagr": 0.2717,
-    "dd": 0.3752,
+    "cagr": 0.265,
+    "dd": 0.3754,
     "worstYear": -0.2111,
-    "gain": 0.0349,
-    "fall": 0.1163,
+    "gain": 0.0315,
+    "fall": 0.1156,
     "wins": 7
    }
   },
   {
    "2022": {
-    "cagr": -0.1004,
-    "dd": 0.3459,
-    "worstYear": -0.1042,
-    "gain": -0.0735,
-    "fall": 0.108,
+    "cagr": -0.1597,
+    "dd": 0.3693,
+    "worstYear": -0.1591,
+    "gain": -0.0864,
+    "fall": 0.1114,
     "wins": 0
    },
    "name": "C 100% strongest, after tax",
@@ -637,26 +637,26 @@
     "wins": 7
    },
    "2022-now": {
-    "cagr": 0.2067,
-    "dd": 0.3662,
-    "worstYear": -0.1353,
-    "gain": -0.009,
-    "fall": 0.121,
+    "cagr": 0.1883,
+    "dd": 0.3773,
+    "worstYear": -0.1674,
+    "gain": -0.0191,
+    "fall": 0.1194,
     "wins": 0
    },
    "all": {
-    "cagr": 0.2359,
-    "dd": 0.3921,
+    "cagr": 0.2303,
+    "dd": 0.3937,
     "worstYear": -0.2193,
-    "gain": 0.0233,
-    "fall": 0.1274,
+    "gain": 0.0204,
+    "fall": 0.1225,
     "wins": 7
    }
   }
  ],
  "info": {
-  "driftTrades": 887,
-  "longShare": 0.0258,
-  "trades": 665
+  "driftTrades": 880,
+  "longShare": 0.0267,
+  "trades": 654
  }
 }
