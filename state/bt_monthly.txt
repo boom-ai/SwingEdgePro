@@ -30,4 +30,4 @@ info: whole shares, Rs 50000 in all, Rs 20 per sale 2005-2010 25.7/58 s1.15 1/7 
    shares held 15
 info: whole shares, Rs 100000 in all, Rs 20 per sale 2005-2010 26.6/58 s1.18 0/7 | 2011-2021 22.2/26 s1.28 0/7 | 2022-now 23.4/25 s1.18 1/7 | 2025-now 24.5/19 s1.14 5/7 | all 23.7/58 s1.22 0/7
    shares held 15
-minutes 1.1
+minutes 1.0
