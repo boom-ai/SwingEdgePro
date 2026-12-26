@@ -1,0 +1,105 @@
+read 5680 days, 4856 symbols, 11s
+days that were copies or empty, removed: 1 2022-08-08 {np.str_('2022'): np.int64(1)}
+short (evening) sessions: 2004-11-12 2005-11-01 2007-11-09 2008-10-28 2009-05-18 2010-11-05 2011-10-26 2012-11-13 2014-10-23 2015-11-11 2017-07-10 2017-10-19 2018-11-07 2021-11-04 2022-10-24 2024-05-20 2024-11-01 2025-10-21
+3407 shares, 715 renames joined, 857 shares that stopped trading are included, 22s
+falls over 22% at the open read as a split without an official record, in shares trading over Rs 2 crore a day: 60 [('AARTIIND', '2005-02-09', np.float64(2.94)), ('BALRAMCHIN', '2005-03-23', np.float64(9.73)), ('BHARATFORG', '2005-07-20', np.float64(4.91)), ('BHARATRAS', '2025-12-12', np.float64(3.88)), ('DABUR', '2006-01-19', np.float64(1.98)), ('ENGINERSIN', '2010-05-06', np.float64(5.77)), ('GLENMARK', '2005-03-04', np.float64(1.88)), ('HEXAWARE', '2005-04-28', np.float64(4.91)), ('IVRCLINFRA', '2006-03-29', np.float64(4.97)), ('JAICORPLTD', '2007-10-05', np.float64(19.05)), ('JBCHEPHARM', '2011-08-29', np.float64(1.41)), ('JINDALSTEL', '2009-09-14', np.float64(5.71))]
+... kept as real losses: 9 [('ITC', '2005-09-21', np.float64(13.8)), ('KOTAKBANK', '2005-08-25', np.float64(2.21)), ('UNITECH', '2006-06-23', np.float64(61.89)), ('NIITLTD', '2007-08-24', np.float64(7.25)), ('AMBUJACEM', '2005-06-20', np.float64(7.78)), ('ASTERDM', '2024-04-23', np.float64(1.29)), ('BESTAGRO', '2024-04-10', np.float64(1.69)), ('GRAUWEIL', '2026-04-20', np.float64(1.69)), ('AURUM', '2020-12-23', np.float64(80.79))]
+real falls of 17-22% at the open (the app code turns some of these into a 1.25 split): 407 [('ACC', '2005-02-15', np.float64(1.25)), ('ALOKTEXT', '2011-10-18', np.float64(1.22)), ('ALOKTEXT', '2012-08-17', np.float64(1.22)), ('ANDHRABANK', '2010-09-29', np.float64(1.21)), ('ANDHRSUGAR', '2016-11-09', np.float64(1.22)), ('APOLLOTYRE', '2010-04-23', np.float64(1.22)), ('ASHOKLEY', '2008-01-07', np.float64(1.23)), ('AUROPHARMA', '2008-01-22', np.float64(1.22)), ('AUROPHARMA', '2008-05-12', np.float64(1.25)), ('AUROPHARMA', '2009-07-02', np.float64(1.22)), ('BAGFILMS', '2008-01-22', np.float64(1.24)), ('BANKBARODA', '2009-03-19', np.float64(1.22)), ('BANKBARODA', '2009-04-21', np.float64(1.22)), ('BHARATFORG', '2006-12-05', np.float64(1.23)), ('BLUESTARCO', '2020-03-24', np.float64(1.25)), ('BLUESTARCO', '2025-04-07', np.float64(1.22)), ('BOMDYEING', '2012-05-09', np.float64(1.25)), ('BOMDYEING', '2016-11-09', np.float64(1.22)), ('BPL', '2016-11-09', np.float64(1.22)), ('CESC', '2007-07-11', np.float64(1.23))]
+splits against NSE restated closes (shares over Rs 2 crore a day): 3 of 9 agree; differ (name, day, NSE, mine): [('ANMOL', '2023-08-25', 1.2, np.float64(1.0)), ('IZMO', '2023-08-25', 1.27, np.float64(1.0)), ('BESTAGRO', '2024-04-10', 1.74, np.float64(1.0)), ('BFUTILITIE', '2025-01-27', 1.11, np.float64(1.0)), ('BCG', '2025-07-14', 7.35, np.float64(0.67)), ('BFUTILITIE', '2026-04-21', 1.39, np.float64(1.5))]
+sessions missing from the file (all previous closes differ), next day: ['2022-08-10', '2023-11-13', '2024-03-04', '2025-02-03', '2026-02-02', '2026-11-09']
+windows (yearly return / average worst fall): {'2005-2010': '2005-02-04..2010-12-31', '2011-2021': '2011-01-03..2021-12-31', '2022-now': '2022-01-03..2026-12-24', '2023-now': '2023-01-02..2026-12-24', '2025-now': '2025-01-01..2026-12-24'}
+In brackets: points a year against the first row of the group.
+
+DAILY PLAN
+as written                                                 2005-2010  130.9/34 (+0.0) | 2011-2021   77.2/27 (+0.0) | 2022-now   61.8/16 (+0.0) | 2023-now   67.6/16 (+0.0) | 2025-now   32.5/16 (+0.0)
+  each year: 05:244 06:177 07:254 08:-11 09:186 10:64 11:60 12:141 13:70 14:95 15:61 16:36 17:107 18:24 19:42 20:118 21:146 22:41 23:128 24:96 25:36 26:28
+  2005-2010: start days from 125.4 to 138.6
+  2011-2021: start days from 74.4 to 78.5
+  2022-now: start days from 53.9 to 71.1
+  2023-now: start days from 59.1 to 73.9
+  2025-now: start days from 27.9 to 39.3
+list made one day earlier (look-ahead test)                2005-2010  131.8/35 (+0.9) | 2011-2021   77.1/27 (-0.1) | 2022-now   60.9/16 (-0.9) | 2023-now   67.4/16 (-0.1) | 2025-now   31.4/16 (-1.1)
+Rs 20 rule on split-adjusted price (as in the app code)    2005-2010  126.2/32 (-4.7) | 2011-2021   79.4/27 (+2.2) | 2022-now   61.1/16 (-0.7) | 2023-now   67.0/16 (-0.6) | 2025-now   32.2/16 (-0.3)
+10 shares at random from the same 300, same routine        2005-2010  141.2/25 (+10.3) | 2011-2021   38.7/27 (-38.5) | 2022-now   23.1/13 (-38.7) | 2023-now   23.6/13 (-44.0) | 2025-now    5.5/13 (-27.0)
+no morning sale, shares simply held                        2005-2010    1.4/78 (-129.4) | 2011-2021   19.1/44 (-58.1) | 2022-now   27.7/41 (-34.1) | 2023-now   42.6/39 (-25.0) | 2025-now   30.8/33 (-1.6)
+stopped shares lose everything                             2005-2010  127.8/34 (-3.1) | 2011-2021   74.6/27 (-2.6) | 2022-now   61.8/16 (+0.0) | 2023-now   67.6/16 (-0.0) | 2025-now   32.5/16 (+0.0)
+evening sessions not traded                                2005-2010  130.8/34 (-0.1) | 2011-2021   77.2/27 (+0.0) | 2022-now   62.1/16 (+0.4) | 2023-now   67.9/16 (+0.3) | 2025-now   32.6/16 (+0.1)
+ prices
+open filled 0.1% worse                                     2005-2010  108.8/35 (-22.1) | 2011-2021   56.5/28 (-20.7) | 2022-now   41.2/18 (-20.5) | 2023-now   45.9/18 (-21.7) | 2025-now   15.0/18 (-17.5)
+close filled 0.1% worse                                    2005-2010  108.8/35 (-22.1) | 2011-2021   56.5/28 (-20.7) | 2022-now   41.1/18 (-20.7) | 2023-now   45.7/18 (-21.8) | 2025-now   15.0/18 (-17.5)
+both 0.1% worse                                            2005-2010   88.0/39 (-42.9) | 2011-2021   37.6/34 (-39.6) | 2022-now   22.5/24 (-39.2) | 2023-now   26.3/24 (-41.3) | 2025-now   -0.6/24 (-33.0)
+both 0.2% worse                                            2005-2010   49.9/49 (-81.0) | 2011-2021    4.1/74 (-73.1) | 2022-now  -11.4/56 (-73.2) | 2023-now   -9.4/56 (-76.9) | 2025-now  -29.0/50 (-61.5)
+sold only when the open is 0.2% above the limit            2005-2010  127.5/35 (-3.4) | 2011-2021   70.7/27 (-6.5) | 2022-now   46.7/24 (-15.1) | 2023-now   50.7/24 (-16.8) | 2025-now   16.9/24 (-15.5)
+jump at the open counted up to 3% only                     2005-2010   95.5/44 (-35.4) | 2011-2021   67.5/28 (-9.7) | 2022-now   50.7/17 (-11.1) | 2023-now   56.0/17 (-11.6) | 2025-now   22.7/17 (-9.8)
+half of the opening jump                                   2005-2010    7.6/71 (-123.3) | 2011-2021    2.9/69 (-74.3) | 2022-now   -7.1/47 (-68.8) | 2023-now   -1.5/47 (-69.1) | 2025-now  -20.7/42 (-53.2)
+sold at the limit price, never better                      2005-2010  -61.7/100 (-192.6) | 2011-2021    nan/100 (+nan) | 2022-now  -16.0/28 (-77.8) | 2023-now  -14.8/27 (-82.4) | 2025-now  -17.6/24 (-50.0)
+ rules of the market and the broker
+buy back only with cash + 80% of the sale                  2005-2010  130.1/34 (-0.8) | 2011-2021   66.7/25 (-10.5) | 2022-now   57.7/15 (-4.1) | 2023-now   62.6/15 (-5.0) | 2025-now   30.2/15 (-2.3)
+100% delivery days: no same-day sale                       2005-2010  130.9/34 (+0.0) | 2011-2021   77.2/27 (+0.0) | 2022-now   62.2/16 (+0.4) | 2023-now   68.0/16 (+0.4) | 2025-now   32.5/16 (-0.0)
+no buying near any upper limit (5/10/20%)                  2005-2010  123.6/35 (-7.3) | 2011-2021   73.9/28 (-3.3) | 2022-now   59.7/16 (-2.1) | 2023-now   65.6/16 (-2.0) | 2025-now   29.9/16 (-2.5)
+ small accounts (account size held constant)
+Rs 40,000 whole shares                                     2005-2010  126.6/32 (-4.3) | 2011-2021   72.3/26 (-4.9) | 2022-now   59.1/14 (-2.6) | 2023-now   64.9/14 (-2.7) | 2025-now   34.5/14 (+2.0)
+Rs 40,000 whole shares, Rs 5 + tax per order               2005-2010   53.6/43 (-77.3) | 2011-2021   13.8/55 (-63.4) | 2022-now    4.5/42 (-57.3) | 2023-now    8.4/42 (-59.2) | 2025-now   -8.6/35 (-41.1)
+Rs 150,000 whole shares                                    2005-2010  129.5/34 (-1.4) | 2011-2021   75.2/27 (-2.0) | 2022-now   61.8/14 (+0.0) | 2023-now   67.7/14 (+0.1) | 2025-now   34.5/14 (+2.1)
+Rs 150,000 whole shares, Rs 5 + tax per order              2005-2010  106.8/35 (-24.1) | 2011-2021   56.4/28 (-20.8) | 2022-now   43.7/16 (-18.0) | 2023-now   49.0/16 (-18.6) | 2025-now   20.3/16 (-12.1)
+ALL market rules + 0.05% worse each way                    2005-2010  101.0/37 (-29.8) | 2011-2021   46.2/27 (-31.0) | 2022-now   34.3/18 (-27.5) | 2023-now   37.9/18 (-29.6) | 2025-now    8.4/18 (-24.0)
+ALL, prices 0.1% worse each way                            2005-2010   81.1/42 (-49.8) | 2011-2021   26.4/36 (-50.8) | 2022-now   18.9/23 (-42.8) | 2023-now   22.8/23 (-44.7) | 2025-now   -0.6/23 (-33.1)
+ALL + Rs 40,000 whole shares                               2005-2010   99.2/35 (-31.7) | 2011-2021   44.7/27 (-32.4) | 2022-now   38.7/14 (-23.1) | 2023-now   43.3/14 (-24.3) | 2025-now   17.7/14 (-14.8)
+ALL + Rs 150,000 whole shares                              2005-2010  100.6/37 (-30.3) | 2011-2021   45.5/27 (-31.7) | 2022-now   36.2/17 (-25.5) | 2023-now   40.2/17 (-27.4) | 2025-now   12.1/17 (-20.3)
+ALL + Rs 1,50,000 whole shares, 0.1% worse each way        2005-2010   80.1/42 (-50.8) | 2011-2021   26.0/36 (-51.2) | 2022-now   19.4/21 (-42.4) | 2023-now   22.8/21 (-44.8) | 2025-now   -0.5/20 (-33.0)
+ALL, no morning sale (shares held)                         2005-2010    1.5/77 (-129.4) | 2011-2021   18.7/44 (-58.5) | 2022-now   27.2/41 (-34.5) | 2023-now   42.0/39 (-25.6) | 2025-now   30.1/33 (-2.4)
+  each year, ALL market rules: 05:201 06:147 07:196 08:-25 09:163 10:43 11:43 12:115 13:51 14:65 15:36 16:20 17:68 18:5 19:24 20:34 21:80 22:21 23:83 24:69 25:15 26:2
+ concentration
+  2005-2010: without its 10 best days 118.2 a year; days with a gain 76.0%
+  2011-2021: without its 10 best days 72.2 a year; days with a gain 73.0%
+  2022-now: without its 10 best days 50.0 a year; days with a gain 69.7%
+  2023-now: without its 10 best days 52.5 a year; days with a gain 70.3%
+  2025-now: without its 10 best days 10.8 a year; days with a gain 63.7%
+  593 shares held; the 5 best gave 13.0% of the summed daily gains, the 10 best 19.5%: ADANIGREEN, CUPID, SHREEASHTA, IFCI, RAJESHEXPO, KSCL, TVSMOTOR, ZYLOG, TITAGARH, IRFC
+without the 5 best shares (chosen with hindsight)          2005-2010  120.1/34 (-10.8) | 2011-2021   72.5/23 (-4.7) | 2022-now   51.6/19 (-10.2) | 2023-now   54.2/19 (-13.3) | 2025-now   12.1/19 (-20.4)
+ opening prices of the 20 best-ranked shares, each review day to the next: average jump, and how the profit splits by size of jump
+  2005: open/close +0.75%, day -0.58%, sold 79.1% of days, gain per sale 0.95%, small jumps (<0.5%) +0.43%, large (>2%) +2.06%, open = limit 3.0%, open = high 15.8%, middle turnover Rs 2 crore a day; one order (8% of the account) is 0.1% of it at Rs 2 lakh
+  2006: open/close +0.75%, day -0.61%, sold 75.1% of days, gain per sale 1.09%, small jumps (<0.5%) +0.31%, large (>2%) +2.41%, open = limit 2.9%, open = high 17.5%, middle turnover Rs 2 crore a day; one order (8% of the account) is 0.1% of it at Rs 3 lakh
+  2007: open/close +0.60%, day -0.27%, sold 71.8% of days, gain per sale 0.86%, small jumps (<0.5%) +0.08%, large (>2%) +1.88%, open = limit 2.2%, open = high 15.2%, middle turnover Rs 4 crore a day; one order (8% of the account) is 0.1% of it at Rs 5 lakh
+  2008: open/close +0.11%, day -0.61%, sold 56.0% of days, gain per sale 1.35%, small jumps (<0.5%) +0.56%, large (>2%) +2.35%, open = limit 2.3%, open = high 16.3%, middle turnover Rs 4 crore a day; one order (8% of the account) is 0.1% of it at Rs 5 lakh
+  2009: open/close +0.44%, day -0.15%, sold 68.1% of days, gain per sale 0.61%, small jumps (<0.5%) +0.14%, large (>2%) +2.18%, open = limit 2.9%, open = high 11.4%, middle turnover Rs 7 crore a day; one order (8% of the account) is 0.1% of it at Rs 9 lakh
+  2010: open/close +0.29%, day -0.27%, sold 72.8% of days, gain per sale 0.52%, small jumps (<0.5%) +0.25%, large (>2%) +1.98%, open = limit 3.1%, open = high 8.5%, middle turnover Rs 8 crore a day; one order (8% of the account) is 0.1% of it at Rs 10 lakh
+  2011: open/close +0.22%, day -0.24%, sold 66.7% of days, gain per sale 0.58%, small jumps (<0.5%) +0.27%, large (>2%) +2.02%, open = limit 4.5%, open = high 11.0%, middle turnover Rs 5 crore a day; one order (8% of the account) is 0.1% of it at Rs 7 lakh
+  2012: open/close +0.32%, day -0.25%, sold 71.3% of days, gain per sale 0.58%, small jumps (<0.5%) +0.16%, large (>2%) +2.18%, open = limit 3.7%, open = high 10.5%, middle turnover Rs 3 crore a day; one order (8% of the account) is 0.1% of it at Rs 4 lakh
+  2013: open/close +0.19%, day -0.17%, sold 64.0% of days, gain per sale 0.42%, small jumps (<0.5%) +0.07%, large (>2%) +2.04%, open = limit 4.1%, open = high 9.7%, middle turnover Rs 3 crore a day; one order (8% of the account) is 0.1% of it at Rs 4 lakh
+  2014: open/close +0.27%, day -0.05%, sold 67.1% of days, gain per sale 0.22%, small jumps (<0.5%) +0.19%, large (>2%) +0.73%, open = limit 4.3%, open = high 5.8%, middle turnover Rs 6 crore a day; one order (8% of the account) is 0.1% of it at Rs 7 lakh
+  2015: open/close +0.32%, day -0.28%, sold 73.7% of days, gain per sale 0.38%, small jumps (<0.5%) +0.45%, large (>2%) +0.36%, open = limit 3.0%, open = high 7.4%, middle turnover Rs 7 crore a day; one order (8% of the account) is 0.1% of it at Rs 9 lakh
+  2016: open/close +0.35%, day -0.29%, sold 73.8% of days, gain per sale 0.42%, small jumps (<0.5%) +0.30%, large (>2%) +0.98%, open = limit 3.6%, open = high 7.4%, middle turnover Rs 7 crore a day; one order (8% of the account) is 0.1% of it at Rs 9 lakh
+  2017: open/close +0.47%, day -0.21%, sold 79.3% of days, gain per sale 0.27%, small jumps (<0.5%) +0.24%, large (>2%) +0.36%, open = limit 3.8%, open = high 6.8%, middle turnover Rs 12 crore a day; one order (8% of the account) is 0.1% of it at Rs 15 lakh
+  2018: open/close +0.20%, day -0.28%, sold 68.1% of days, gain per sale 0.45%, small jumps (<0.5%) +0.34%, large (>2%) +0.10%, open = limit 3.3%, open = high 8.0%, middle turnover Rs 22 crore a day; one order (8% of the account) is 0.1% of it at Rs 28 lakh
+  2019: open/close +0.27%, day -0.16%, sold 70.7% of days, gain per sale 0.25%, small jumps (<0.5%) +0.17%, large (>2%) +0.45%, open = limit 4.4%, open = high 8.3%, middle turnover Rs 13 crore a day; one order (8% of the account) is 0.1% of it at Rs 17 lakh
+  2020: open/close +0.30%, day -0.10%, sold 75.2% of days, gain per sale 0.33%, small jumps (<0.5%) +0.05%, large (>2%) +0.87%, open = limit 3.7%, open = high 8.9%, middle turnover Rs 16 crore a day; one order (8% of the account) is 0.1% of it at Rs 20 lakh
+  2021: open/close +0.46%, day -0.26%, sold 77.3% of days, gain per sale 0.43%, small jumps (<0.5%) +0.31%, large (>2%) +1.03%, open = limit 5.4%, open = high 9.2%, middle turnover Rs 30 crore a day; one order (8% of the account) is 0.1% of it at Rs 38 lakh
+  2022: open/close +0.26%, day -0.31%, sold 70.0% of days, gain per sale 0.44%, small jumps (<0.5%) +0.44%, large (>2%) +0.78%, open = limit 4.9%, open = high 8.6%, middle turnover Rs 42 crore a day; one order (8% of the account) is 0.1% of it at Rs 52 lakh
+  2023: open/close +0.40%, day -0.12%, sold 82.1% of days, gain per sale 0.19%, small jumps (<0.5%) +0.11%, large (>2%) +0.61%, open = limit 6.7%, open = high 5.8%, middle turnover Rs 47 crore a day; one order (8% of the account) is 0.1% of it at Rs 59 lakh
+  2024: open/close +0.36%, day -0.38%, sold 75.1% of days, gain per sale 0.47%, small jumps (<0.5%) +0.48%, large (>2%) +1.09%, open = limit 6.0%, open = high 6.3%, middle turnover Rs 148 crore a day; one order (8% of the account) is 0.1% of it at Rs 185 lakh
+  2025: open/close +0.19%, day -0.08%, sold 72.4% of days, gain per sale 0.25%, small jumps (<0.5%) +0.36%, large (>2%) +0.05%, open = limit 6.7%, open = high 4.7%, middle turnover Rs 105 crore a day; one order (8% of the account) is 0.1% of it at Rs 131 lakh
+  2026: open/close +0.17%, day -0.02%, sold 65.0% of days, gain per sale 0.04%, small jumps (<0.5%) +0.05%, large (>2%) +0.08%, open = limit 6.7%, open = high 6.4%, middle turnover Rs 143 crore a day; one order (8% of the account) is 0.1% of it at Rs 178 lakh
+  2005-2010: Rs 1.5 lakh would become Rs 211 lakh on paper
+  2011-2021: Rs 1.5 lakh would become Rs 815 lakh on paper
+  2022-now: Rs 1.5 lakh would become Rs 17 lakh on paper
+  2023-now: Rs 1.5 lakh would become Rs 12 lakh on paper
+  2025-now: Rs 1.5 lakh would become Rs 3 lakh on paper
+  delivery % is missing before 2021: trade-for-trade shares cannot be recognised there, by this file or by the app code
+
+MONTHLY PLAN
+as written, 30% gold                                       2005-2010   16.9/57 (+0.0) | 2011-2021   21.4/26 (+0.0) | 2022-now   24.8/24 (+0.0) | 2023-now   32.2/22 (+0.0) | 2025-now   23.6/21 (+0.0)
+  each year: 05:41 06:17 07:85 08:-51 09:48 10:14 11:2 12:35 13:-3 14:50 15:4 16:-8 17:63 18:-3 19:18 20:73 21:37 22:-1 23:58 24:26 25:9 26:39
+shares only, no gold                                       2005-2010   14.5/75 (-2.3) | 2011-2021   26.4/35 (+5.0) | 2022-now   24.8/35 (+0.0) | 2023-now   34.6/35 (+2.3) | 2025-now   19.5/33 (-4.1)
+list made one day earlier                                  2005-2010   16.9/58 (+0.0) | 2011-2021   21.7/27 (+0.3) | 2022-now   24.5/24 (-0.3) | 2023-now   32.2/22 (-0.0) | 2025-now   23.3/21 (-0.3)
+Rs 20 rule on split-adjusted price (as in the app code)    2005-2010   17.4/59 (+0.5) | 2011-2021   20.9/26 (-0.5) | 2022-now   24.8/24 (-0.1) | 2023-now   32.3/22 (+0.1) | 2025-now   23.6/21 (+0.0)
+every fill 0.1% worse                                      2005-2010   16.4/57 (-0.4) | 2011-2021   21.0/26 (-0.4) | 2022-now   24.4/24 (-0.5) | 2023-now   31.7/22 (-0.5) | 2025-now   23.2/21 (-0.4)
+every fill 0.3% worse                                      2005-2010   15.6/58 (-1.2) | 2011-2021   20.2/26 (-1.2) | 2022-now   23.4/24 (-1.4) | 2023-now   30.8/23 (-1.5) | 2025-now   22.3/21 (-1.3)
+buying with cash + 80% of the sale                         2005-2010   16.2/56 (-0.6) | 2011-2021   20.6/25 (-0.8) | 2022-now   24.0/23 (-0.8) | 2023-now   31.2/21 (-1.0) | 2025-now   23.0/20 (-0.7)
+stopped shares lose everything                             2005-2010   13.8/62 (-3.1) | 2011-2021   20.2/26 (-1.2) | 2022-now   24.8/24 (-0.0) | 2023-now   32.2/22 (-0.0) | 2025-now   23.6/21 (+0.0)
+Rs 40,000 whole shares                                     2005-2010   14.4/56 (-2.5) | 2011-2021   19.0/27 (-2.4) | 2022-now   23.6/23 (-1.2) | 2023-now   30.7/21 (-1.5) | 2025-now   22.0/18 (-1.6)
+Rs 150,000 whole shares                                    2005-2010   16.5/56 (-0.3) | 2011-2021   21.2/27 (-0.2) | 2022-now   23.9/25 (-0.9) | 2023-now   31.2/25 (-1.0) | 2025-now   24.2/20 (+0.6)
+ALL: 0.1% worse, 80% rule, Rs 40,000 whole shares          2005-2010   13.3/55 (-3.5) | 2011-2021   18.4/27 (-3.0) | 2022-now   22.4/22 (-2.4) | 2023-now   29.2/21 (-3.0) | 2025-now   20.3/18 (-3.3)
+ALL: 0.1% worse, 80% rule, Rs 1,50,000 whole shares        2005-2010   15.3/55 (-1.5) | 2011-2021   20.2/26 (-1.2) | 2022-now   22.7/24 (-2.1) | 2023-now   29.9/24 (-2.3) | 2025-now   23.1/20 (-0.6)
+Nifty 500 without dividends                                2005-2010 0.0/0 | 2011-2021 11.7/38 | 2022-now 9.6/19 | 2023-now 11.3/19 | 2025-now 2.9/15
+done in 34s
