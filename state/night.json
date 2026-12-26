@@ -42,31 +42,31 @@
   {
    "symbol": "ATHERENERG",
    "last": 2160.6,
-   "rank": 6,
+   "rank": 7,
    "w": 0.08
   },
   {
    "symbol": "WELCORP",
    "last": 2286.8,
-   "rank": 7,
+   "rank": 8,
    "w": 0.08
   },
   {
    "symbol": "LAURUSLABS",
    "last": 2916,
-   "rank": 8,
+   "rank": 9,
    "w": 0.08
   },
   {
    "symbol": "SYRMA",
    "last": 1683,
-   "rank": 9,
+   "rank": 10,
    "w": 0.08
   },
   {
    "symbol": "TFCILTD",
    "last": 161.12,
-   "rank": 10,
+   "rank": 11,
    "w": 0.08
   }
  ],
@@ -79,33 +79,36 @@
  "test": [
   {
    "name": "2011 to 2021",
-   "cagr": 0.8128,
-   "dd": 0.2749,
+   "cagr": 0.8131,
+   "dd": 0.2722,
    "idx": 0.132,
    "idxDd": 0.3817
   },
   {
    "name": "2022 only",
-   "cagr": 0.4677,
-   "dd": 0.1238,
-   "idx": 0.0414,
-   "idxDd": 0.175
+   "cagr": 0.3999,
+   "dd": 0.1184,
+   "idx": 0.0427,
+   "idxDd": 0.1752
   },
   {
    "name": "2023 to 2026",
-   "cagr": 0.8356,
-   "dd": 0.1599,
-   "idx": 0.1217,
-   "idxDd": 0.1841
+   "cagr": 0.6754,
+   "dd": 0.1602,
+   "idx": 0.1271,
+   "idxDd": 0.1843
   }
  ],
  "facts": {
-  "recent": 0.4758,
-  "doubleCost": 0.6714,
-  "skipped": 0.2251,
-  "missThird": 0.5776,
-  "goodMonths": 0.8676,
-  "worstMonth": -0.1253,
-  "worstYear": 0.2672
+  "recent": 0.3237,
+  "recentDd": 0.1602,
+  "recentHeld": 0.3039,
+  "recentHeldDd": 0.3398,
+  "doubleCost": 0.627,
+  "skipped": 0.2264,
+  "missThird": 0.5687,
+  "goodMonths": 0.8497,
+  "worstMonth": -0.1308,
+  "worstYear": 0.2702
  }
 }

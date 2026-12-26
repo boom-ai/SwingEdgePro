@@ -4,40 +4,40 @@
   "old": {
    "from": "2011-02-04",
    "to": "2021-12-31",
-   "cagr": 0.2798,
-   "dd": 0.3736,
+   "cagr": 0.2831,
+   "dd": 0.373,
    "idxCagr": 0.132,
    "idxDd": 0.3817
   },
   "test": {
    "from": "2022-12-15",
-   "cagr": 0.3336,
-   "dd": 0.3629,
-   "low": 0.2927,
-   "high": 0.3804,
+   "cagr": 0.3339,
+   "dd": 0.3632,
+   "low": 0.2957,
+   "high": 0.3839,
    "idxCagr": 0.1184,
    "idxDd": 0.1884,
-   "t": 2.01,
+   "t": 2.02,
    "beats": 1,
-   "win": 0.474,
+   "win": 0.4733,
    "perYear": 47,
    "why": []
   },
   "y22": {
-   "cagr": -0.0158,
-   "idx": 0.0414
+   "cagr": -0.079,
+   "idx": 0.0427
   },
-  "tax": 0.2359
+  "tax": 0.2311
  },
  "y22": {
-  "cagr": 0.0359,
-  "idx": 0.0414
+  "cagr": -0.0132,
+  "idx": 0.0427
  },
- "tax": 0.2126,
+ "tax": 0.2103,
  "old": {
   "from": "2011-02-04",
   "to": "2021-12-31",
-  "cagr": 0.2313,
+  "cagr": 0.2334,
   "dd": 0.2689,
   "idxCagr": 0.132,
   "idxDd": 0.3817
@@ -55,36 +55,20 @@
  "every": 21,
  "test": {
   "from": "2022-12-15",
-  "cagr": 0.3144,
-  "dd": 0.2262,
-  "low": 0.2858,
-  "high": 0.3474,
+  "cagr": 0.3145,
+  "dd": 0.2266,
+  "low": 0.2874,
+  "high": 0.3498,
   "idxCagr": 0.1184,
   "idxDd": 0.1884,
   "t": 2.34,
   "beats": 1,
-  "win": 0.474,
+  "win": 0.4733,
   "perYear": 47,
   "why": []
  },
  "waiting": false,
  "hold": [
-  {
-   "symbol": "STLTECH",
-   "entry": 534,
-   "last": 577.2,
-   "pct": 0.0792,
-   "since": "2026-12-23",
-   "rank": 21
-  },
-  {
-   "symbol": "CPPLUS",
-   "entry": 4188.1,
-   "last": 4393.8,
-   "pct": 0.0471,
-   "since": "2026-12-23",
-   "rank": 8
-  },
   {
    "symbol": "SHREEJISPG",
    "entry": 904.8,
@@ -110,6 +94,14 @@
    "rank": 6
   },
   {
+   "symbol": "WELSPUNLIV",
+   "entry": 261.2,
+   "last": 266.9,
+   "pct": 0.0198,
+   "since": "2026-12-23",
+   "rank": 14
+  },
+  {
    "symbol": "LAURUSLABS",
    "entry": 2860,
    "last": 2916,
@@ -132,14 +124,6 @@
    "pct": 0.0111,
    "since": "2026-12-23",
    "rank": 11
-  },
-  {
-   "symbol": "SKYGOLD",
-   "entry": 891,
-   "last": 897.85,
-   "pct": 0.0061,
-   "since": "2026-12-23",
-   "rank": 20
   },
   {
    "symbol": "CUPID",
@@ -188,13 +172,29 @@
    "pct": -0.0211,
    "since": "2026-12-23",
    "rank": 9
+  },
+  {
+   "symbol": "PVRINOX",
+   "entry": 1650,
+   "last": 1617.6,
+   "pct": -0.0212,
+   "since": "2026-12-23",
+   "rank": 16
+  },
+  {
+   "symbol": "RATNAVEER",
+   "entry": 329.35,
+   "last": 296.45,
+   "pct": -0.1013,
+   "since": "2026-12-23",
+   "rank": 15
   }
  ],
  "sell": [],
  "buy": [],
  "next": 19,
- "ret": 0.0138,
- "stocksRet": 0.0151,
+ "ret": 0.0028,
+ "stocksRet": -0.0005,
  "goldRet": 0.0107,
  "idxRet": -0.0053,
  "days": 2,
@@ -202,20 +202,20 @@
   "day": "2026-12-22",
   "buy": [
    "CUPID",
+   "TFCILTD",
    "SBC",
    "SHREEJISPG",
    "ATHERENERG",
-   "SANSERA",
-   "TFCILTD",
-   "LAURUSLABS",
    "RAYMOND",
-   "SHILPAMED",
+   "LAURUSLABS",
+   "RATNAVEER",
    "DIVISLAB",
-   "CPPLUS",
+   "SHILPAMED",
    "ANANDRATHI",
-   "SKYGOLD",
-   "WELCORP",
-   "STLTECH"
+   "PVRINOX",
+   "SANSERA",
+   "WELSPUNLIV",
+   "WELCORP"
   ],
   "sell": []
  },
