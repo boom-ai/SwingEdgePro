@@ -1,14 +1,17 @@
-copied holidays removed: 58 0 of them before 24 Dec 2021
+copied holidays removed: 0 0 of them before 24 Dec 2021
 Nifty 500 + 1.2% dividends                         2022 4.3/18 | 2011-2021 13.2/38 | 2023-now 12.7/18 | 2022-now 11.0/18 | 2025-now 4.1/15 | all 12.5/38 
-Hold plan (today): 15 strongest + 30% gold         2022 -1.1/24 | 2011-2021 22.6/26 | 2023-now 32.3/22 | 2022-now 24.8/24 | 2025-now 23.4/21 | all 23.3/26 
-PLAN: 10 stocks, 80% in stocks                     2022 37.2/12 | 2011-2021 81.3/27 | 2023-now 67.9/16 | 2022-now 61.2/16 | 2025-now 32.6/16 | all 74.7/27 in stocks 81%, sells 72% of days
-  years 11:65 12:133 13:89 14:103 15:58 16:39 17:108 18:27 19:45 20:111 21:146 22:37 23:128 24:95 25:36 26:28 good months 0.8519 worst month -0.1331 good days 0.7224
-PLAN at double cost (0.12%)                        2022 27.7/13 | 2011-2021 69.3/28 | 2023-now 54.8/18 | 2022-now 48.9/18 | 2025-now 22.0/18 | all 62.6/28 in stocks 82%, sells 72% of days
-PLAN with a flat brokerage case (0.25%)            2022 8.7/14 | 2011-2021 44.1/30 | 2023-now 29.0/22 | 2022-now 24.6/22 | 2025-now 1.6/22 | all 37.7/30 in stocks 86%, sells 72% of days
-100% in stocks                                     2022 46.8/13 | 2011-2021 98.4/28 | 2023-now 78.4/18 | 2022-now 71.4/18 | 2025-now 36.9/18 | all 89.5/28 in stocks 93%, sells 72% of days
-90% in stocks                                      2022 43.1/13 | 2011-2021 90.9/28 | 2023-now 75.0/18 | 2022-now 68.0/18 | 2025-now 36.1/18 | all 83.4/28 in stocks 88%, sells 72% of days
-80%, resized monthly                               2022 30.9/11 | 2011-2021 78.1/23 | 2023-now 55.5/15 | 2022-now 50.1/15 | 2025-now 21.1/15 | all 68.8/23 in stocks 77%, sells 72% of days
-PLAN 70% + 30% gold                                2022 29.9/7 | 2011-2021 56.7/21 | 2023-now 53.6/16 | 2022-now 48.5/16 | 2025-now 31.9/16 | all 54.1/21 
-PLAN if the morning sale is skipped every day      2022 -19.4/34 | 2011-2021 20.9/40 | 2023-now 42.4/39 | 2022-now 27.0/41 | 2025-now 30.5/34 | all 22.8/42 
-PLAN if every third day is missed                  2022 18.6/15 | 2011-2021 58.4/28 | 2023-now 63.2/23 | 2022-now 53.0/23 | 2025-now 34.8/23 | all 56.6/28 
-list on 2026-12-24 CUPID 405.35 (541 cr/day), SHREEJISPG 938.3 (76 cr/day), CPPLUS 4393.8 (86 cr/day), SBC 79.34 (91 cr/day), SANSERA 5393.2 (95 cr/day), RATNAVEER 296.45 (133 cr/day), ATHERENERG 2160.6 (398 cr/day), WELCORP 2286.8 (230 cr/day), LAURUSLABS 2916 (449 cr/day), SYRMA 1683 (169 cr/day), TFCILTD 161.12 (170 cr/day), SHILPAMED 955.25 (65 cr/day)
+Hold plan (today): 15 strongest + 30% gold         2022 -1.1/24 | 2011-2021 22.7/26 | 2023-now 32.3/22 | 2022-now 24.8/24 | 2025-now 23.7/21 | all 23.3/26 
+Hold plan without the crash rule                   2022 -1.1/24 | 2011-2021 22.6/26 | 2023-now 32.3/22 | 2022-now 24.8/24 | 2025-now 23.4/21 | all 23.3/26 
+PLAN: 10 stocks, 80% in stocks                     2022 40.0/12 | 2011-2021 81.3/27 | 2023-now 67.5/16 | 2022-now 61.5/16 | 2025-now 32.4/16 | all 74.8/27 in stocks 81%, sells 72% of days
+  years 11:64 12:132 13:89 14:102 15:61 16:39 17:109 18:27 19:42 20:113 21:146 22:40 23:128 24:95 25:36 26:28 good months 0.8497 worst month -0.1308 good days 0.7227
+PLAN at double cost (0.12%)                        2022 30.2/12 | 2011-2021 69.3/28 | 2023-now 54.4/17 | 2022-now 49.2/17 | 2025-now 21.8/17 | all 62.7/28 in stocks 82%, sells 72% of days
+PLAN with a flat brokerage case (0.25%)            2022 10.6/14 | 2011-2021 44.3/30 | 2023-now 28.8/23 | 2022-now 24.9/23 | 2025-now 1.4/23 | all 37.9/30 in stocks 86%, sells 72% of days
+100% in stocks                                     2022 50.4/13 | 2011-2021 98.4/28 | 2023-now 77.0/19 | 2022-now 71.2/19 | 2025-now 35.4/19 | all 89.4/28 in stocks 93%, sells 72% of days
+90% in stocks                                      2022 46.2/13 | 2011-2021 91.1/28 | 2023-now 74.8/18 | 2022-now 68.5/18 | 2025-now 36.1/18 | all 83.7/28 in stocks 88%, sells 72% of days
+80%, resized monthly                               2022 33.1/11 | 2011-2021 78.1/23 | 2023-now 55.3/15 | 2022-now 50.5/15 | 2025-now 21.2/15 | all 68.9/23 in stocks 77%, sells 72% of days
+PLAN 70% + 30% gold                                2022 31.7/7 | 2011-2021 56.7/21 | 2023-now 53.4/16 | 2022-now 48.8/16 | 2025-now 31.8/16 | all 54.1/21 
+PLAN without the crash rule                        2022 38.3/12 | 2011-2021 81.3/27 | 2023-now 68.0/16 | 2022-now 61.5/16 | 2025-now 32.5/16 | all 74.8/27 
+PLAN without any purchase filter                   2022 37.2/12 | 2011-2021 81.3/27 | 2023-now 67.9/16 | 2022-now 61.2/16 | 2025-now 32.6/16 | all 74.7/27 
+PLAN if the morning sale is skipped every day      2022 -19.0/34 | 2011-2021 20.7/41 | 2023-now 42.2/40 | 2022-now 27.0/42 | 2025-now 30.4/34 | all 22.6/43 
+PLAN if every third day is missed                  2022 21.0/14 | 2011-2021 58.6/28 | 2023-now 63.1/23 | 2022-now 53.5/23 | 2025-now 34.7/23 | all 56.9/28 
+list on 2026-12-24 CUPID 405.35 (541 cr/day), SHREEJISPG 938.3 (76 cr/day), CPPLUS 4393.8 (86 cr/day), SBC 79.34 (91 cr/day), SANSERA 5393.2 (95 cr/day), NOT BOUGHT RATNAVEER 296.45 (133 cr/day), ATHERENERG 2160.6 (398 cr/day), WELCORP 2286.8 (230 cr/day), LAURUSLABS 2916 (449 cr/day), SYRMA 1683 (169 cr/day), TFCILTD 161.12 (170 cr/day), SHILPAMED 955.25 (65 cr/day)
