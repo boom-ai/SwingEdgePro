@@ -10,7 +10,7 @@
   "name": "Smooth momentum, 10-day hold"
  },
  "gateOn": false,
- "breadth": 0.41,
+ "breadth": 0.409,
  "reasons": [
   "evidence score 1.74, needs 2",
   "2011 to 2021 check: only matched the market, so it stays on paper"
@@ -20,7 +20,7 @@
   "win": 0.45454545454545453,
   "meanR": 0.14616706699526782,
   "nwT": 1.7422778533012386,
-  "pairedT2": 1.9432320520170154,
+  "pairedT2": 2.0637914384258558,
   "cagr": 0.1228736721535042,
   "maxDD": 0.14515150314510217
  },
@@ -97,7 +97,7 @@
     "win": 0.45454545454545453,
     "meanR": 0.14616706699526782,
     "nwT": 1.7422778533012386,
-    "pairedT2": 1.9432320520170154,
+    "pairedT2": 2.0637914384258558,
     "cagr": 0.1228736721535042,
     "maxDD": 0.14515150314510217
    },
@@ -130,7 +130,7 @@
     "n": 195,
     "win": 0.40512820512820513,
     "meanR": 0.09911726042727458,
-    "nwT": 0.7450975814754055,
+    "nwT": 0.7450975814754051,
     "pairedT2": 0.8672363380471317,
     "cagr": 0.032332186861059764,
     "maxDD": 0.24967910148276584
@@ -157,7 +157,7 @@
    "reasons": [
     "average 0.01R per trade, needs 0.08R",
     "evidence score 0.10, needs 2",
-    "edge over random uptrend stocks 0.32, needs 1.5",
+    "edge over random uptrend stocks 0.44, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
@@ -166,7 +166,7 @@
     "win": 0.44,
     "meanR": 0.010824055569825136,
     "nwT": 0.09829814707381093,
-    "pairedT2": 0.3201383411865289,
+    "pairedT2": 0.4361875979779403,
     "cagr": -0.002379768427369533,
     "maxDD": 0.30794727591484117
    },
@@ -215,5 +215,5 @@
   }
  ],
  "renames": 269,
- "updatedAt": "2026-12-26T03:55:05.225Z"
+ "updatedAt": "2026-12-26T15:37:06.690Z"
 }

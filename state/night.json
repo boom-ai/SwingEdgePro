@@ -79,36 +79,29 @@
  "test": [
   {
    "name": "2011 to 2021",
-   "cagr": 0.8131,
-   "dd": 0.2722,
-   "idx": 0.132,
+   "cagr": 0.462,
+   "dd": 0.27,
+   "idx": 0.1221,
    "idxDd": 0.3817
   },
   {
-   "name": "2022 only",
-   "cagr": 0.3999,
-   "dd": 0.1184,
-   "idx": 0.0427,
-   "idxDd": 0.1752
+   "name": "2022 to 2026",
+   "cagr": 0.34299999999999997,
+   "dd": 0.18,
+   "idx": 0.1096,
+   "idxDd": 0.1843
   },
   {
-   "name": "2023 to 2026",
-   "cagr": 0.6754,
-   "dd": 0.1602,
-   "idx": 0.1271,
-   "idxDd": 0.1843
+   "name": "2025 to 2026",
+   "cagr": 0.084,
+   "dd": 0.18,
+   "idx": 0.0412,
+   "idxDd": 0.1458
   }
  ],
  "facts": {
-  "recent": 0.3237,
-  "recentDd": 0.1602,
-  "recentHeld": 0.3039,
-  "recentHeldDd": 0.3398,
-  "doubleCost": 0.627,
-  "skipped": 0.2264,
-  "missThird": 0.5687,
-  "goodMonths": 0.8497,
-  "worstMonth": -0.1308,
-  "worstYear": 0.2702
+  "ideal": 0.618,
+  "worse": 0.18899999999999997,
+  "worstMonth": -0.1308
  }
 }
