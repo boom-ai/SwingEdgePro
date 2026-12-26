@@ -1,0 +1,33 @@
+copied holidays removed: 0 0 of them before 24 Dec 2021
+data 2004-01-01 to 2026-12-24, windows 2005-2010: 2005-02-04 to 2010-12-31, 2011-2021: 2011-01-03 to 2021-12-31, 2022-now: 2022-01-03 to 2026-12-24, 2025-now: 2025-01-01 to 2026-12-24, all: 2005-02-04 to 2026-12-24; gold from 2007-03-19
+copy equals engine: true 0 4.440892098500626e-16
+PLAN: 15 strongest 70% + gold 30%              2005-2010 27.5/58 s1.21 | 2011-2021 23.1/26 s1.31 | 2022-now 24.9/24 s1.22 | 2025-now 23.7/21 s1.08 | all 24.7/58 s1.25
+1 steady risk                                  2005-2010 28.3/52 s1.26 6/7 | 2011-2021 21.7/31 s1.19 0/7 | 2022-now 23.7/23 s1.19 0/7 | 2025-now 20.0/20 s0.97 0/7 | all 23.9/52 s1.21 0/7
+   2011-2021: return -1.4, fall 5.5 | 2022-now: return -1.2, fall -1.0 | sales 915, shares held 15 
+2 gold or shares, whichever is stronger        2005-2010 28.8/50 s1.27 7/7 | 2011-2021 23.9/25 s1.30 6/7 | 2022-now 23.0/27 s1.13 0/7 | 2025-now 24.8/18 s1.17 6/7 | all 25.0/50 s1.24 5/7
+   2011-2021: return 0.8, fall -0.3 | 2022-now: return -1.9, fall 3.8 | sales 915, shares held 15 
+3 cash when the market is down on the year     2005-2010 29.4/45 s1.35 5/7 | 2011-2021 16.7/25 s1.09 0/7 | 2022-now 17.5/25 s0.97 0/7 | 2025-now 11.2/21 s0.65 0/7 | all 20.2/45 s1.14 0/7
+   2011-2021: return -6.4, fall -1.2 | 2022-now: return -7.4, fall 0.9 | sales 915, shares held 15 
+4 calmer shares get more money                 2005-2010 28.5/54 s1.29 5/7 | 2011-2021 21.5/25 s1.32 0/7 | 2022-now 24.9/22 s1.28 3/7 | 2025-now 22.9/21 s1.09 3/7 | all 24.1/54 s1.29 1/7
+   2011-2021: return -1.6, fall -0.5 | 2022-now: return -0.1, fall -1.4 | sales 915, shares held 15 
+5 only shares above their 200-day average      2005-2010 27.0/55 s1.22 3/7 | 2011-2021 22.8/26 s1.31 2/7 | 2022-now 24.7/23 s1.22 2/7 | 2025-now 21.9/21 s1.02 1/7 | all 24.3/55 s1.25 2/7
+   2011-2021: return -0.3, fall 0.1 | 2022-now: return -0.2, fall -0.4 | sales 968, shares held 14.9 
+6 trailing stop 20%                            2005-2010 26.6/47 s1.42 3/7 | 2011-2021 18.2/23 s1.22 0/7 | 2022-now 18.3/23 s1.04 0/7 | 2025-now 13.2/18 s0.75 0/7 | all 20.4/47 s1.23 0/7
+   2011-2021: return -4.9, fall -2.5 | 2022-now: return -6.6, fall -1.0 | sales 1348, shares held 13.8 
+7 at most 3 of one theme                       2005-2010 27.8/58 s1.22 5/7 | 2011-2021 23.2/26 s1.32 5/7 | 2022-now 24.9/24 s1.22 6/7 | 2025-now 23.7/21 s1.08 5/7 | all 24.8/58 s1.26 6/7
+   2011-2021: return 0.1, fall 0.0 | 2022-now: return 0.0, fall 0.0 | sales 914, shares held 15 
+8 newest month counts                          2005-2010 26.2/60 s1.15 1/7 | 2011-2021 23.9/26 s1.35 6/7 | 2022-now 23.1/25 s1.12 0/7 | 2025-now 20.9/22 s0.96 1/7 | all 24.3/60 s1.22 1/7
+   2011-2021: return 0.8, fall 0.4 | 2022-now: return -1.8, fall 1.3 | sales 893, shares held 15 
+9 months 12 to 7 as third vote                 2005-2010 24.1/65 s1.08 1/7 | 2011-2021 20.5/28 s1.21 0/7 | 2022-now 25.5/25 s1.28 4/7 | 2025-now 28.5/21 s1.30 7/7 | all 22.5/65 s1.18 0/7
+   2011-2021: return -2.6, fall 2.3 | 2022-now: return 0.6, fall 1.4 | sales 841, shares held 15 
+10 stack: 1 + 4 + 7                            2005-2010 29.5/47 s1.35 7/7 | 2011-2021 20.6/30 s1.20 0/7 | 2022-now 23.7/20 s1.25 2/7 | 2025-now 19.1/19 s0.98 0/7 | all 23.6/47 s1.25 0/7
+   2011-2021: return -2.5, fall 4.7 | 2022-now: return -1.2, fall -3.3 | sales 914, shares held 15 
+=> no variant passes
+info: Nifty 500 + 1.2% dividends               2005-2010 21.4/59 s0.83 | 2011-2021 12.2/38 s0.77 | 2022-now 11.0/18 s0.80 | 2025-now 4.1/15 s0.36 | all 14.3/59 s0.77
+info: plan without gold                        2005-2010 29.9/75 s1.00 7/7 | 2011-2021 28.3/35 s1.17 7/7 | 2022-now 24.9/35 s0.97 3/7 | 2025-now 19.6/33 s0.78 0/7 | all 28.0/75 s1.06 7/7
+info: plan without the Rs 20 price floor       2005-2010 27.2/58 s1.20 2/7 | 2011-2021 23.4/26 s1.33 4/7 | 2022-now 24.9/23 s1.23 5/7 | 2025-now 22.9/21 s1.05 3/7 | all 24.8/58 s1.26 5/7
+info: whole shares, Rs 50000 in all, Rs 20 per sale 2005-2010 25.7/58 s1.15 1/7 | 2011-2021 20.5/26 s1.20 0/7 | 2022-now 22.2/24 s1.15 1/7 | 2025-now 21.3/19 s1.05 0/7 | all 22.3/58 s1.16 0/7
+   shares held 15
+info: whole shares, Rs 100000 in all, Rs 20 per sale 2005-2010 26.6/58 s1.18 0/7 | 2011-2021 22.2/26 s1.28 0/7 | 2022-now 23.4/25 s1.18 1/7 | 2025-now 24.5/19 s1.14 5/7 | all 23.7/58 s1.22 0/7
+   shares held 15
+minutes 1.1
