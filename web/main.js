@@ -4,16 +4,19 @@ import { openSettings, getCreds, saveCreds } from './settings.js';
 import { getAuto, autoLogin } from './autologin.js';
 import { restoreIfFresh, startAutoSync } from './cloud.js';
 import { loadSnapshot } from './snapshot.js';
-import { notify, alertFor, notifyOn, setNotify, ensurePermission, scheduleDaily } from './notify.js';
+import { notify, alertFor, notifyOn, setNotify, ensurePermission, scheduleAlerts, dailyTimes, monthlyTimes, testAlert } from './notify.js';
 import { planMode } from './night.js'; import { isHoliday } from '../engine/index.js';
 
 const q = location.search;
 const root = document.getElementById('app');
 const dayOff = (t) => { const d = new Date(t + 19800000).getUTCDay(); return d === 0 || d === 6 || isHoliday(t); };
-let remSig = null; // reminders are set again whenever the plan, the choice of plan or the bell changes, and once a day
-function reminders() { let p = null; try { p = JSON.parse(localStorage.getItem('sep.nightPlan')); } catch {} if (!p) return; const on = notifyOn() && planMode() === 'daily', k = [on, p.day, new Date().toDateString()].join(); if (k === remSig) return; remSig = k; scheduleDaily(on, dayOff, !p.hold?.some((h) => !h.fresh && !h.back)); }
+let remSig = null; // alerts are set again whenever the plan, the choice of plan or the bell changes, and once a day
+function reminders() {
+  const rd = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, daily = planMode() === 'daily', p = rd(daily ? 'sep.nightPlan' : 'sep.rotation'); if (!p?.day) return;
+  const on = notifyOn(), k = [on, daily, p.day, p.hold?.length, p.in?.length, new Date().toDateString()].join(); if (k === remSig) return; remSig = k; scheduleAlerts(!on ? [] : daily ? dailyTimes(Date.now(), p, dayOff) : monthlyTimes(Date.now(), p, dayOff));
+}
 const bell = { get: notifyOn, toggle: async () => { const on = !notifyOn(); setNotify(on); if (on) await ensurePermission(); reminders(); } };
-const run = (engine) => { engine.onEvent?.((e) => notify(...alertFor(e))); if (notifyOn()) ensurePermission(); mountUI(root, engine, { onConnect: openSettings, bell, onPlan: reminders }); engine.start(); setTimeout(reminders, 8000); setInterval(reminders, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) engine.kick?.(); }); if (q.includes('settings')) openSettings(); };
+const run = (engine) => { engine.onEvent?.((e) => notify(...alertFor(e))); if (notifyOn()) ensurePermission(); mountUI(root, engine, { onConnect: openSettings, bell, onPlan: reminders, testAlert }); engine.start(); setTimeout(reminders, 8000); setInterval(reminders, 60000); document.addEventListener('visibilitychange', () => { if (!document.hidden) engine.kick?.(); }); if (q.includes('settings')) openSettings(); };
 const REMOTE = 'https://github.com/boom-ai/swingedgepro/releases/download/data/'; // nightly data; bundled data/ is the offline fallback
 const creds = getCreds;
 

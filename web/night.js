@@ -14,7 +14,7 @@ export function morning(plan, opens) {
 export const planShares = (h, port) => sharesFor(port * h.w, h.entry ?? h.last);
 export function dayMoney(plan, m, ltp, port) { let v = 0; for (const h of m.sold) v += planShares(h, port) * (h.open - h.last); for (const h of [...m.kept, ...plan.hold.filter((h) => h.fresh)]) v += planShares(h, port) * ((ltp[h.symbol] ?? h.last) - h.last); return v; }
 
-export function makeNight({ el, f, inr, sgn, p1, dm, dayLabel, getPort, portInput }) {
+export function makeNight({ el, f, inr, sgn, p1, dm, dayLabel, getPort, portInput, howTo }) {
   const sec = el('section', 'sec'), h2 = el('h2', null, 'What to do'), list = el('div', 'list'); sec.append(h2, list); let sig = null, why = false, live = [];
   const step = (time, title, text, now) => { const s = el('div', 'step' + (now ? ' now' : '')); s.append(el('b', 'st', time), el('b', null, title)); if (text) s.append(el('p', null, text)); list.append(s); return s; };
   const row = (sym, sub, val, cls, small) => { const w = el('div', 'prow'), l = el('div'), q = el('div', 'pr'), a = el('small', null, sub), b = el('b', cls, val), c = el('small', null, small ?? ''); l.append(el('b', null, sym), a); q.append(b, c); w.append(l, q); list.append(w); return { sub: a, val: b, small: c }; };
@@ -52,7 +52,7 @@ export function makeNight({ el, f, inr, sgn, p1, dm, dayLabel, getPort, portInpu
         if (m.unclear.length) list.append(el('p', 'say', `Leave ${m.unclear.map((h) => h.symbol).join(', ')} alone today: the previous close in mStock differs from last night's data, usually because of a split or bonus.`));
       }
     }
-    list.append(portInput());
+    list.append(portInput(), howTo('daily'));
     const d = el('details', 'why'); d.open = why; d.addEventListener('toggle', () => { why = d.open; }); d.append(el('summary', null, 'Test results and rules')); const T = P.test ?? [], F = P.facts ?? {}, pc = (x) => Math.round(Math.abs(x) * 100) + '%';
     if (T.length) { const t = el('table', 'lab in'), tr = (a, tag) => { const w = el('tr'); for (const c of a) w.append(el(tag || 'td', null, c)); return w; }; t.append(tr(['After costs, before tax', 'This', 'Nifty 500'], 'th')); for (const x of T) t.append(tr([/only/.test(x.name) ? x.name.replace(' only', '') : `${x.name}, per year`, '+' + pc(x.cagr), p1(x.idx * 100)]), tr(['Worst fall', '−' + pc(x.dd), '−' + pc(x.idxDd)])); d.append(t); }
     for (const x of ['Why it works: shares have risen on average between the close and the next open, and slipped during the day when they opened higher. This keeps the first part and steps around the second.',

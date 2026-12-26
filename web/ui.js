@@ -25,7 +25,7 @@ export function mountUI(root, engine, opts = {}) {
   const tools = el('div', 'tools');
   const bell = el('button', 'bell'); bell.type = 'button';
   const paintBell = () => { const on = opts.bell?.get?.() ?? false; bell.textContent = on ? '🔔' : '🔕'; bell.setAttribute('aria-label', on ? 'Alerts on' : 'Alerts off'); bell.classList.toggle('off', !on); };
-  bell.addEventListener('click', async () => { await opts.bell?.toggle?.(); paintBell(); toast(opts.bell?.get?.() ? 'Alerts on: reminders for the daily plan, targets and stops' : 'Alerts off'); });
+  bell.addEventListener('click', async () => { await opts.bell?.toggle?.(); paintBell(); toast(opts.bell?.get?.() ? 'Alerts on: a voice says mStock at each order time' : 'Alerts off'); });
   paintBell();
   const dot = el('span', 'dot'); dot.setAttribute('role', 'status');
   const conn = el('button', 'conn'); conn.type = 'button';
@@ -76,7 +76,7 @@ export function mountUI(root, engine, opts = {}) {
       g.append(pb, box(`Nifty 500 to ${dm(r.day)}`, P(r.idxRet), r.idxRet >= 0 ? 'g' : 'r')); rotList.append(g); }
     const held = (x) => sharesFor(amt, x.entry), money = (x, n, v) => (held(x) ? `${sgn(Math.round(held(x) * x.entry * v))} (${P(v)})` : P(v)); // rupees use the portfolio size above; the % already includes costs
     const stock = (x, sub, val, cls, live) => { const w = el('div', 'prow'), l = el('div'), q = el('div', 'pr'); const nm = el('b', null, x.symbol); if (x.rank && x.rank <= 3) nm.append(el('span', 'chip a', 'Strongest')); l.append(nm, el('small', null, sub)); q.append(el('b', cls, val)); if (x.ltp != null || x.last != null) { const px = el('small', null, f(x.ltp ?? x.last)), vb = q.firstChild; q.append(px); rotLive.push((_, at) => { const n = at.get(x.symbol); if (n == null) return; px.textContent = f(n); if (live) { const v = live(n); vb.textContent = money(x, n, v); vb.className = v >= 0 ? 'g' : 'r'; } }); } w.append(l, q); return w; };
-    rotList.append(portInput());
+    rotList.append(portInput(), howTo('monthly'));
     const sh = (p) => { const n = sharesFor(amt, p); return n ? `${n} share${n > 1 ? 's' : ''} for ${inr(n * p)}` : 'Skip it: one share is too big for this portfolio size'; };
     if (r.gold && r.on) { const gp = r.gold.ltp ?? r.gold.last, spent = (r.hold.length ? r.hold : r.buy).reduce((a, x) => a + sharesFor(amt, x.entry ?? x.last) * (x.entry ?? x.last), 0), n = Math.max(0, Math.floor((getPort() - spent) / gp)); /* gold also takes the money whole shares leave over */ rotList.append(stock(r.gold, `Gold ETF: ${n.toLocaleString('en-IN')} units for ${inr(n * gp)}`, (r.waiting || !r.hold.length) && !bought ? 'Buy' : 'Keep', 'm')); }
     if (r.sell.length) { rotList.append(el('div', 'sub', 'Sell')); for (const k of r.sell) { const x = r.hold.find((h) => h.symbol === k) ?? { symbol: k }; rotList.append(stock(x, 'No longer among the strongest', x.pct == null ? '' : P(x.pct), x.pct >= 0 ? 'g' : 'r')); } }
@@ -90,9 +90,14 @@ export function mountUI(root, engine, opts = {}) {
     for (const x of [...(r.tax ? [`After tax on the gains, about ${Math.round(r.tax * 100)}% a year from 2011 to 2026. Most stocks are sold within a year, which is taxed at 20%.`] : []), ...(O && W ? ['The gold share was picked after seeing both periods, so expect somewhat less than these numbers.'] : []), `Expect falls of ${W ? 'about a quarter' : 'more than a third'}, and some years that lose money or trail the index. It can do worse than it ever did in testing.`, `Stocks: the ${r.n} strongest of the 300 most-traded by 6 and 12-month return for their risk, the same amount in each. At a review, sell only those that drop out of the top ${r.n * 2}. A share that fell 15% or more in a week is not bought. There is no target and no stop.`]) d.append(el('p', 'say', x)); rotList.append(d);
   };
   let buyOpen = null;
+  let howOpen = false;
+  // Plain steps, for reading once. The day's own list stays above.
+  const HOW = { daily: ['First day, 3:20 pm: open mStock and buy every share in the list. Choose Delivery and Market.', 'Next day: do nothing.', 'From the third day, 9:00 am: sell every share. Choose Delivery and Limit, and type the price shown in this app.', '9:12 am: cancel the orders that did not sell. Keep those shares.', '3:20 pm: buy back only the shares that sold, the same number of each. Choose Delivery and Market.', 'Repeat steps 3 to 5 every trading day. This app tells you when the list changes.'],
+    monthly: ['Buy every share in the list and the gold ETF once. Choose Delivery and Market.', 'Then do nothing until the review, about once a month.', 'On the review day at 9:15 am, sell the shares this app names and buy the new ones.'] };
+  function howTo(k) { const d = el('details', 'why'); d.append(el('summary', null, 'How to do it, step by step')); const o = el('ol', 'how'); for (const x of HOW[k]) o.append(el('li', null, x)); const b = el('button', 'test', 'Test the mStock alert'); b.type = 'button'; b.onclick = async () => toast((await opts.testAlert?.()) ? 'Alert in 5 seconds. Turn up the alarm volume.' : 'Allow notifications for this app first'); d.append(o, b); d.open = howOpen; d.addEventListener('toggle', () => { howOpen = d.open; }); return d; }
   function portInput() { const w = el('label', 'port'), i = el('input'); i.type = 'number'; i.inputMode = 'numeric'; i.min = '10000'; i.step = '10000'; i.value = String(getPort()); i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); }; i.onchange = () => { try { localStorage.setItem(PORT, String(Math.max(10000, Math.round(+i.value || 150000)))); } catch {} i.blur(); sig = null; night.reset(); render(last); }; w.append(el('span', null, 'Portfolio size, ₹'), i); return w; }
   // Two ways to follow the app: a daily routine with the higher tested return, or a monthly review with almost no work.
-  const night = makeNight({ el, f, inr, sgn, p1, dm, dayLabel, getPort, portInput }), seg = el('div', 'seg'), segB = {};
+  const night = makeNight({ el, f, inr, sgn, p1, dm, dayLabel, getPort, portInput, howTo }), seg = el('div', 'seg'), segB = {};
   for (const [k, t] of [['daily', 'Daily plan'], ['monthly', 'Monthly plan']]) { const b = el('button', null, t); b.type = 'button'; b.onclick = () => { setPlan(k); opts.onPlan?.(k); sig = null; night.reset(); render(last); }; segB[k] = b; seg.append(b); } planBox.append(seg, night.sec, rotSec);
   const offBox = el('details', 'fold'), offIn = el('div', 'offin'); offBox.append(el('summary', null, ''), offIn);
   for (const [kind, label] of SECTIONS) {

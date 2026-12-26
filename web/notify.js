@@ -23,16 +23,29 @@ export async function notify(title, body) {
     else if ('Notification' in globalThis && Notification.permission === 'granted') new Notification(title, { body });
   } catch { /* never let an alert failure break the app */ }
 }
-// Two reminders on every trading day for the daily plan, set for the next days each time the app opens, so they come even when it is closed.
-const DAILY = 910000;
-export function dailyTimes(now, isOff, skipFirstMorning, days = 6) { // [time, 'am' | 'pm'] in India time
-  const out = [], d0 = Math.floor((now + 19800000) / 864e5) * 864e5 - 19800000; for (let i = 0, k = 0; k < days && i < 16; i++) { const d = d0 + i * 864e5; if (isOff(d + 432e5)) continue; const am = d + 530 * 60e3, pm = d + 915 * 60e3; if (pm <= now) continue; if (am > now && !(k === 0 && skipFirstMorning)) out.push([am, 'am']); out.push([pm, 'pm']); k++; } return out;
+// Spoken alerts at the order times, set for the next days each time the app opens, so they come even when it is closed. Channels and voices: MainActivity.java, res/raw.
+const DAILY = 910000, HM = (h, m) => (h * 60 + m) * 60e3;
+export const SAY = {
+  ready: ['mStock: get ready', 'Order time is in 10 minutes. Open the app for the list.'], sell: ['mStock: time to sell', 'Place the limit sell orders now, before 9:05 am. The list is in the app.'],
+  cancel: ['mStock: cancel unsold orders', 'Cancel the sell orders that did not go through. Keep those shares today.'], buy: ['mStock: time to buy', 'Buy now at market, before 3:25 pm. The list is in the app.'], trade: ['mStock: monthly review', 'Sell and buy what the Monthly plan shows today.'],
+};
+const sessions = (day, isOff) => { const out = []; for (let d = Date.parse(day + 'T00:00:00Z') - 19800000 + 864e5; out.length < 45; d += 864e5) if (!isOff(d + 432e5)) out.push(d); return out; }; // midnights (India) of the trading days after `day`
+// Daily plan: [[time, kind]]. Shares are bought on day 1, held on day 2 and sold from day 3, so there is nothing to do before that except the first purchase.
+export function dailyTimes(now, plan, isOff, days = 6) {
+  const act = plan.hold?.some((h) => !h.fresh && !h.back), first = act ? 0 : plan.waiting || !plan.hold?.length ? 2 : 1, extra = plan.in?.length || plan.hold?.some((h) => h.back), out = []; let n = 0;
+  for (const [i, d] of sessions(plan.day, isOff).entries()) { if (d + HM(15, 20) <= now) continue; if (n++ >= days) break; if (i >= first) out.push([d + HM(8, 50), 'ready'], [d + HM(9, 0), 'sell'], [d + HM(9, 12), 'cancel']); if (i >= first || (i === 0 && extra)) out.push([d + HM(15, 10), 'ready'], [d + HM(15, 20), 'buy']); }
+  return out.filter((x) => x[0] > now);
 }
-export async function scheduleDaily(on, isOff, skipFirstMorning) {
+// Monthly plan: the morning after the next review.
+export function monthlyTimes(now, rot, isOff) { const due = rot.sell?.length || (rot.buy?.length && !rot.waiting), d = sessions(rot.day, isOff)[due ? 0 : rot.next]; return d == null ? [] : [[d + HM(9, 5), 'ready'], [d + HM(9, 15), 'trade']].filter((x) => x[0] > now); }
+export async function scheduleAlerts(times) {
   if (!native()) return; try {
-    await LocalNotifications.cancel({ notifications: Array.from({ length: 20 }, (_, i) => ({ id: DAILY + i })) }); if (!on || !notifyOn() || !(await ensurePermission())) return;
-    await LocalNotifications.schedule({ notifications: dailyTimes(Date.now(), isOff, skipFirstMorning).map(([at, k], i) => ({ id: DAILY + i, channelId: CH, schedule: { at: new Date(at), allowWhileIdle: true }, ...(k === 'am' ? { title: 'Daily plan: morning sell orders', body: 'Place the limit orders between 9:00 and 9:05 am. The list is in the app.' } : { title: 'Daily plan: buy back at 3:20 pm', body: 'Market orders between 3:20 and 3:25 pm. Open the app for the list.' }) })) });
-  } catch { /* reminders are a convenience: never break the app */ }
+    await LocalNotifications.cancel({ notifications: Array.from({ length: 40 }, (_, i) => ({ id: DAILY + i })) }); if (!times.length || !notifyOn() || !(await ensurePermission())) return;
+    await LocalNotifications.schedule({ notifications: times.slice(0, 39).map(([at, k], i) => ({ id: DAILY + i, channelId: 'mstock_' + k, title: SAY[k][0], body: SAY[k][1], schedule: { at: new Date(at), allowWhileIdle: true } })) });
+  } catch { /* alerts are a convenience: never break the app */ }
+}
+export async function testAlert() { // rings in 5 seconds, so the screen can be locked first
+  if (!native()) return false; try { if (!(await ensurePermission())) return false; await LocalNotifications.schedule({ notifications: [{ id: DAILY + 40, channelId: 'mstock_buy', title: 'mStock: test alert', body: 'This is how the buy alert sounds.', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] }); return true; } catch { return false; }
 }
 export function alertFor(e) {
   if (e.type === 'NEW') return [`Big-drop day: ${e.list.length} stock${e.list.length > 1 ? 's' : ''} to buy, paper first`, e.list.map(x => `${x.symbol} limit ₹${x.buy.toFixed(2)}`).join(', ') + '. Sell by 3 pm.'];

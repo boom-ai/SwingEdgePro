@@ -99,3 +99,5 @@ button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-vi
 .seg{display:flex;gap:4px;background:#10141b;border:1px solid var(--line);border-radius:10px;padding:4px;margin-top:12px}.seg[hidden]{display:none}.seg button{flex:1;min-height:44px;border:0;border-radius:7px;background:none;color:var(--mute);font:inherit;font-size:14px;font-weight:600}.seg button.on{background:#1f2733;color:var(--fg)}
 .step{padding:14px 12px 6px;border-top:1px solid var(--line)}.list>.step:first-child{border-top:0}.step b{display:block;font-weight:600}.step .st{font-size:13px;font-weight:400;color:var(--mute);margin-bottom:2px}.step p{margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--mute)}.step.now{border-left:3px solid var(--g)}.step.now .st{color:var(--g)}.lim{font-variant-numeric:tabular-nums}
 .list>.cmp:first-child{padding-top:12px}
+
+.how{margin:0;padding:0 14px 6px 32px;font-size:14px;line-height:1.45}.how li{padding:5px 0}.test{display:block;width:calc(100% - 24px);min-height:44px;margin:6px 12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;font:inherit;font-size:14px;font-weight:600}
