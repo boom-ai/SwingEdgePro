@@ -1,8 +1,7 @@
 name: Learning models 2011-now
 
 on:
-  workflow_dispatch:
-  push: { paths: [tools/mlfeat.mjs, tools/mltrain.py, tools/mleval.mjs, tools/mldata.mjs, .github/workflows/mltest.yml] }
+  workflow_dispatch:   # the models are not used by the app; run by hand if ever needed again
 
 permissions: { contents: write }
 

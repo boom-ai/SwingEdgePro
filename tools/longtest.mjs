@@ -4,10 +4,10 @@
 // 2026-12-23: re-run after fixing circuit-lock handling (locked-down stocks can be bought, and cannot be sold).
 // usage: node tools/longtest.mjs <history.json.gz> <ref.json.gz> <out.json>
 import { readFileSync, writeFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
-import { storeToStocksFull } from './lib.mjs'; import { prepare, buildSignals, runPortfolio } from '../engine/backtest.js'; import { indexDates, rankMomentum, runRotation, ROT } from '../engine/rotation.js'; import { adjustSplits } from '../engine/corpactions.js'; import { neweyWestSE } from '../engine/stats.js'; import { LEVELS_V2 } from '../engine/strategies.js';
+import { storeToStocksFull, dropCopies } from './lib.mjs'; import { prepare, buildSignals, runPortfolio } from '../engine/backtest.js'; import { indexDates, rankMomentum, runRotation, ROT } from '../engine/rotation.js'; import { adjustSplits } from '../engine/corpactions.js'; import { neweyWestSE } from '../engine/stats.js'; import { LEVELS_V2 } from '../engine/strategies.js';
 const [, , H = 'data/history.json.gz', RF = 'data/ref.json.gz', OUT = 'state/longtest.json'] = process.argv, rd = p => JSON.parse(gunzipSync(readFileSync(p)));
 const store = rd(H), ref = rd(RF), CASH = 0.055, iso = t => new Date(t).toISOString().slice(0, 10);
-const etf = sym => { const b = []; for (const d of Object.keys(store.days).sort()) { const r = store.days[d].find(x => x[0] === sym); if (r) b.push({ t: Date.parse(d + 'T00:00:00Z'), o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }); } adjustSplits(b); return new Map(b.map(x => [x.t, x.c])); };
+dropCopies(store); const etf = sym => { const b = []; for (const d of Object.keys(store.days).sort()) { const r = store.days[d].find(x => x[0] === sym); if (r) b.push({ t: Date.parse(d + 'T00:00:00Z'), o: r[1], h: r[2], l: r[3], c: r[4], v: r[5] }); } adjustSplits(b); return new Map(b.map(x => [x.t, x.c])); };
 const gold = etf('GOLDBEES'), nb = etf('NIFTYBEES'), D = prepare(storeToStocksFull(store, ref), { log: console.log }), { S, N, dates } = D; indexDates(S, N); store.days = null;
 const serie = m => { let l = NaN; return dates.map(t => { const v = m.get(t); if (v > 0) l = v; return l; }); }, rets = s => Float64Array.from(s, (v, i) => (i && s[i - 1] > 0 ? v / s[i - 1] - 1 : 0));
 const n500 = serie(new Map(dates.map(t => [t, ref.index?.[iso(t)]?.['Nifty 500']?.[3]]))), g = rets(serie(gold)), nbs = serie(nb), nbr = rets(nbs), n5r = rets(n500), a = 253 + 21, b = N - 1, n = b - a + 1, cov = n500.slice(a).filter(v => v > 0).length / n;

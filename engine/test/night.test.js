@@ -43,3 +43,8 @@ test('the engine collects opening prices once the auction is over, never yesterd
 test('reminders: two a day on trading days, none in the past, no morning one before the first sale', () => {
   const off = d => { const x = new Date(d + 19800000); return [0, 6].includes(x.getUTCDay()) || x.toISOString().slice(5, 10) === '12-25'; }, a = dailyTimes(at(25, 1, 0), off, true, 2); assert.deepEqual(a.map(x => [new Date(x[0] + 19800000).toISOString().slice(0, 16), x[1]]), [['2026-12-28T15:15', 'pm'], ['2026-12-29T08:50', 'am'], ['2026-12-29T15:15', 'pm']]); assert.equal(dailyTimes(at(28, 10, 0), off, false, 1).length, 1);
 });
+import { bhavDate, parseBhav } from '../bhav.js'; import { dropCopies } from '../../tools/lib.mjs';
+test('a holiday saved as a copy of the day before is recognised and removed', () => {
+  const csv = 'SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\nAAA, EQ, 24-Dec-2026, 1, 2, 3, 1, 2, 2, 2, 100, 5, 9, 50, 50.00\n'; assert.equal(bhavDate(csv), '2026-12-24'); assert.equal(parseBhav(csv).length, 1); assert.equal(bhavDate('SYMBOL,SERIES\nA,EQ'), null);
+  const day = s => Array.from({ length: 60 }, (_, i) => [`S${i}`, 100 + i + s, 105 + i, 95 + i, 101 + i + s, 1000 + i, 1, 40]), store = { days: { '2026-12-23': day(0), '2026-12-24': day(1), '2026-12-25': day(1), '2026-12-28': day(2) } }; store.days['2026-12-28'][0] = store.days['2026-12-24'][0]; assert.deepEqual(dropCopies(store), ['2026-12-25']); assert.deepEqual(Object.keys(store.days), ['2026-12-23', '2026-12-24', '2026-12-28']);
+});

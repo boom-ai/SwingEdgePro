@@ -1,4 +1,9 @@
 // Parser for NSE sec_bhavdata_full CSV (public daily archive: prices + delivery %). Pure function, unit-tested on a sample.
+// The session a file really belongs to. NSE's archive answers a holiday's date with the previous session's file, so the name in the address cannot be trusted.
+export function bhavDate(csv) {
+  const lines = csv.trim().split(/\r?\n/), i = lines[0].split(',').map(s => s.trim().toUpperCase()).indexOf('DATE1'), m = i < 0 || !lines[1] ? null : /^(\d{1,2})-([A-Za-z]{3})-(\d{4})$/.exec((lines[1].split(',')[i] ?? '').trim()); if (!m) return null;
+  const k = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m[2].toLowerCase()) + 1; return k ? `${m[3]}-${String(k).padStart(2, '0')}-${m[1].padStart(2, '0')}` : null;
+}
 export function parseBhav(csv) {
   const lines = csv.trim().split(/\r?\n/), head = lines[0].split(',').map(s => s.trim().toUpperCase()), ix = k => head.indexOf(k), out = [];
   for (let i = 1; i < lines.length; i++) {
