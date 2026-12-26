@@ -1,0 +1,32 @@
+name: Daily F&O test 2016 to now
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/foday.mjs, tools/fodaytest.mjs, .github/workflows/foday.yml] }
+
+permissions: { contents: write }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/long*.json.gz", key: long-none, restore-keys: long- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/foday.json.gz, key: foday-none, restore-keys: foday- }
+      - run: node --max-old-space-size=12000 tools/foday.mjs
+      - uses: actions/cache/save@v4
+        if: always()
+        with: { path: data/foday.json.gz, key: "foday-${{ github.run_id }}-${{ github.run_attempt }}" }
+      - run: node --max-old-space-size=14000 tools/fodaytest.mjs 2>&1 | tee state/fodaytest.txt
+      - name: Save the result table
+        run: |
+          tools/save.sh "state: Daily F&O test 2016 to now [skip ci]" state/fodaytest.json state/fodaytest.txt
