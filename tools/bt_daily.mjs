@@ -30,7 +30,7 @@ import { writeFileSync } from 'node:fs'; import { frame, OFF, T0, memo } from '.
 const OUT = process.argv[2], f = frame(process.argv.slice(3)), { S, N, b, day, ix, mr, base } = f;
 
 // Copy of runNight with extra switches. Without them it must return exactly the same numbers (checked below). expo(d): part of the shares to hold on day d. weight(r): size of a purchase against the equal part. drop: fall from the highest close that ends a holding.
-function run2({ a, pick = f.pick, daily = NIGHT.daily, cfg = NIGHT, gate = UP, mult = 1, expo = null, weight = null, drop = 0, fix = false, log = null }) {
+function run2({ a, pick = f.pick, daily = NIGHT.daily, cfg = NIGHT, gate = UP, mult = 1, expo = null, weight = null, drop = 0, fix = true, log = null }) {
   let cash = 1, pend = null, E0 = 1; const hold = new Map(), x = new Float64Array(N), px = (k, d) => { const p = S[k].at[d]; return p > 0 ? p : -1; };
   for (let d = a; d <= b; d++) { const F = expo ? expo(d) : 1;
     for (const [k, h] of [...hold]) { const p = px(k, d), B = S[k].bars; if (p < 0) { if (d - h.seen > 20) { cash += h.q * h.last * 0.8; hold.delete(k); } continue; } const c = roundTripCost(h.to, mult) / 2;
