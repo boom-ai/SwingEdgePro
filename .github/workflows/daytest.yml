@@ -1,8 +1,7 @@
 name: Same-day model stress test
 
 on:
-  workflow_dispatch:
-  push: { paths: [tools/daytest.mjs, .github/workflows/daytest.yml] }
+  workflow_dispatch:   # the same-day model is not used by the app; needs the model files from mltest.yml
 
 permissions: { contents: write }
 
