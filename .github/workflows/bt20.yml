@@ -1,0 +1,36 @@
+name: 20-year tests 2004-now
+
+on:
+  workflow_dispatch:
+  push: { paths: ["tools/bt_*.mjs", tools/bt20.mjs, tools/check20.py, .github/workflows/bt20.yml] }
+
+permissions: { contents: write }
+
+concurrency: { group: bt20, cancel-in-progress: true }
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: { t: [bt_daily, bt_monthly, bt_new, check20] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/long*.json.gz", key: long-none, restore-keys: long- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/old04*.json.gz", key: old04-none, restore-keys: old04- }
+      - run: node --max-old-space-size=12000 tools/merge20.mjs
+      - run: |
+          D="data/history.json.gz data/ref.json.gz data/all20.json.gz data/all20ref.json.gz"
+          if [ "${{ matrix.t }}" = check20 ]; then pip -q install numpy; python3 tools/check20.py state/check20.txt $D 2>&1 | tail -90
+          else node --max-old-space-size=14500 tools/${{ matrix.t }}.mjs state/${{ matrix.t }}.json $D 2>&1 | tee state/${{ matrix.t }}.txt; fi
+      - run: |
+          tools/save.sh "state: 20-year test ${{ matrix.t }} [skip ci]" state/${{ matrix.t }}.*

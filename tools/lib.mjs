@@ -26,6 +26,6 @@ export const rowOf = x => [x.symbol, x.o, x.h, x.l, x.c, x.v, x.turnover, Number
 export function storeToStocksFull(store, ref = null) {
   dropCopies(store);
   const dates = Object.keys(store.days).sort(), by = new Map(), sec = store.sectors ?? {};
-  for (const d of dates) { const t = Date.parse(d + 'T00:00:00Z'); for (const row of store.days[d]) { const sym = row[0]; let e = by.get(sym); if (!e) by.set(sym, e = { symbol: sym, name: sym, sector: sec[sym] ?? null, daily: [] }); e.daily.push({ t, o: row[1], h: row[2], l: row[3], c: row[4], v: row[5], d: row[7] ?? null }); } }
+  for (const d of dates) { const t = Date.parse(d + 'T00:00:00Z'); for (const row of store.days[d]) { const sym = row[0]; let e = by.get(sym); if (!e) by.set(sym, e = { symbol: sym, name: sym, sector: sec[sym] ?? null, daily: [] }); e.daily.push({ t, o: row[1], h: row[2], l: row[3], c: row[4], v: row[5], d: row[7] ?? null, rc: row[4] }); } }
   const r = repair([...by.values()], dates, ref), out = r.stocks.filter(s => s.daily.length >= 60); out.renames = r.pairs; return out; // prices are adjusted from here on
 }

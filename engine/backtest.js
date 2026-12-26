@@ -44,9 +44,9 @@ export function prepare(stocks, { log = () => {}, warm = CFG.warm, seed = 11 } =
   let nSplit = 0; const S = [], splitCounts = {};
   for (const st of stocks) {
     if (isFund(st.symbol)) continue; // ETFs are not swing stocks
-    const bars = st.daily.map(b => ({ o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, d: b.d ?? null })).filter(b => b.c > 0 && b.o > 0 && b.h > 0 && b.l > 0);
+    const bars = st.daily.map(b => ({ o: b.o, h: b.h, l: b.l, c: b.c, v: b.v, d: b.d ?? null, ...(b.rc && b.rc !== b.c ? { rc: b.rc } : {}) })).filter(b => b.c > 0 && b.o > 0 && b.h > 0 && b.l > 0);
     const keep = st.daily.filter(b => b.c > 0 && b.o > 0 && b.h > 0 && b.l > 0); if (bars.length < 60) continue;
-    for (const x of [...(st.splits ?? []), ...adjustSplits(bars)]) { nSplit++; splitCounts[x.ratio.toFixed(2)] = (splitCounts[x.ratio.toFixed(2)] ?? 0) + 1; }
+    for (const x of [...(st.splits ?? adjustSplits(bars))]) { nSplit++; splitCounts[x.ratio.toFixed(2)] = (splitCounts[x.ratio.toFixed(2)] ?? 0) + 1; }
     const di = new Int32Array(bars.length); for (let i = 0; i < bars.length; i++) di[i] = ix.get(keep[i].t);
     const sec = st.sector && st.sector !== 'NA' ? st.sector : null;
     S.push({ symbol: st.symbol, sector: sec, bars, di, f: seriesFeatures(bars) });

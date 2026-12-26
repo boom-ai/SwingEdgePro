@@ -9,7 +9,7 @@ export const steady = (b, p) => p < 5 || b[p].c / b[p - 5].c > 0.85;
 // S: [{symbol, bars, di}] from prepare(). Returns pos lookup per date.
 export function indexDates(S, N) { for (const s of S) { if (s.at) continue; s.at = new Int32Array(N).fill(-1); for (let i = 0; i < s.di.length; i++) s.at[s.di[i]] = i; } return S; }
 export function rankMomentum(S, d, cfg = ROT) {
-  const c = []; for (let k = 0; k < S.length; k++) { const s = S[k], p = s.at[d]; if (p < 252 || s.bars[p].c < cfg.minPrice) continue; const t = []; for (let i = p - 62; i <= p; i++) t.push(s.bars[i].c * s.bars[i].v); c.push([k, p, med(t)]); }
+  const c = []; for (let k = 0; k < S.length; k++) { const s = S[k], p = s.at[d]; if (p < 252 || (s.bars[p].rc ?? s.bars[p].c) < cfg.minPrice) continue; /* rc: the price as it traded that day, before later splits */ const t = []; for (let i = p - 62; i <= p; i++) t.push(s.bars[i].c * s.bars[i].v); c.push([k, p, med(t)]); }
   const u = c.sort((a, b) => b[2] - a[2]).slice(0, cfg.uni), f6 = [], f12 = [];
   for (const [k, p] of u) { const b = S[k].bars; let m = 0, q = 0; for (let i = p - 251; i <= p; i++) { const r = Math.log(b[i].c / b[i - 1].c); m += r; q += r * r; } const v = Math.sqrt(Math.max(1e-8, q / 252 - (m / 252) ** 2)) * Math.sqrt(252); f6.push((b[p - 21].c / b[p - 126 - 21 >= 0 ? p - 147 : 0].c - 1) / v); f12.push((b[p - 21].c / b[p - 252].c - 1) / v); }
   if (!u.length) return []; const a = z(f6), e = z(f12); return u.map(([k, p, to], i) => ({ k, p, to, score: a[i] + e[i], ...(steady(S[k].bars, p) ? {} : { no: true }) })).sort((x, y) => y.score - x.score); // no: may be kept, never bought

@@ -9,5 +9,6 @@ export function loadAll(H = 'data/history.json.gz', RF = 'data/ref.json.gz', H0 
   const D = prepare(storeToStocksFull(store, ref)), { S, N, dates } = D; indexDates(S, N); store.days = null; const day = dates.map(iso);
   const fill = f => { let l = NaN; return dates.map((t, i) => { const v = f(t, i); if (v > 0) l = v; return l; }); }, rets = s => Float64Array.from(s, (v, i) => (i && s[i - 1] > 0 && v > 0 ? v / s[i - 1] - 1 : 0));
   const ix = fill((t, i) => ref.index?.[day[i]]?.['Nifty 500']?.[3]), series = {}; for (const [n, b] of Object.entries(etf)) { const m = new Map(b.map(x => [x.t, x.c])), v = new Map(b.map(x => [x.t, x.c * x.v])); series[n] = { px: fill(t => m.get(t)), first: b.length ? day.findIndex(x => x >= iso(b[0].t)) : N, tv: dates.map(t => v.get(t) ?? 0) }; series[n].r = rets(series[n].px); }
+  { const nb = series.nifty; const f = ix.findIndex(v => v > 0); if (nb && f > 0) for (let i = f - 1; i >= nb.first; i--) ix[i] = ix[i + 1] / (1 + nb.r[i + 1]); } // before the index files begin (Feb 2012): the Nifty ETF
   return { S, N, dates, day, ix, mr: rets(ix), etf: series, D, ref };
 }

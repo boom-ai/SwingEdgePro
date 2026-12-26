@@ -1,0 +1,77 @@
+// Monthly plan (15 strongest shares 70% + gold 30%): last round of possible improvements, on the 20-year frame. Everything in this header was written on 2026-12-26 BEFORE the first run.
+// Already tried and NOT repeated (tools/momtest.mjs, momtest2.mjs): 10 stocks, 500 most traded, review every 10 or 42 sessions, no lottery stocks, residual momentum, 52-week high, steady climbers ('frog in the pan'), overnight strength,
+//   COMBO of those, three staggered portfolios, half the shares to gold below the 200-day average, buying at the close, results drift, calm stocks, selling below rank 45/60, one-year wait, other gold shares.
+//   Residual momentum and the 500 list each gained 1.8 points in 2011-2021 and lost 1.4-1.7 since 2022, so a blend or a liquidity floor of them could not reach the mark below; no test is spent on them.
+// VARIANTS (10; all constants are round numbers fixed here, none is tuned)
+//  1 steady risk       share weight = 70% x (median of its own past 126-session volatilities / the volatility now), kept in 35-90%, rest gold; reset at each review. Momentum crashes follow high volatility (Barroso & Santa-Clara 2015).
+//  2 gold or shares    gold 50% when gold's 252-session return beats the Nifty 500's, otherwise 15% (30% while gold has no such history). Relative trend between asset classes (Antonacci 2014).
+//  3 market trend      at a review with the Nifty 500 below its level of 252 sessions ago, the 70% goes to cash at 5% a year. Momentum loses most around the turn of long falls (Daniel & Moskowitz 2016).
+//  4 calmer = bigger   new buys sized by 1 / 63-session volatility, relative to the median of the top 30, kept in 0.5-2 times the normal size. Equal rupees give the wildest shares most of the risk.
+//  5 own trend         of the top 30, shares below their own 200-session average are neither bought nor kept; empty places stay in cash (0%). The ranking skips the latest month, so it can hold shares that already broke down.
+//  6 trailing stop     a share closing 20% below its highest close since purchase is sold at the next open; no new purchase of it for 21 sessions; the money waits for the review (Han, Zhou & Zhu 2016).
+//  7 theme limit       do not buy a share if 3 or more of those held or listed above it move with it: correlation of return minus Nifty 500 return over 126 sessions above 0.5. The 15 strongest are often one theme that falls together.
+//  8 newest month      6 and 12-month returns up to today instead of up to a month ago. The skipped month exists for the reversal of small US shares; it makes the list react a month late.
+//  9 months 12 to 7    adds the return from 252 to 126 sessions ago / volatility as a third equal vote (Novy-Marx 2012).
+// 10 stack             1 + 4 + 7 together: three risk controls that act on different things.
+// ADOPTION MARK against the present plan, average of 7 start days, after costs, in 2011-2021 AND 2022-now:
+//  A yearly return at least 2 points higher, higher from at least 5 of 7 start days, worst fall no more than 2 points deeper; OR  B worst fall at least 4 points smaller and return no more than 0.5 point lower.
+// 2005-2010 never selects. It CONFIRMS a pass if: A return higher and worst fall no more than 2 points deeper; B worst fall smaller and return no more than 0.5 point lower. Otherwise the pass is REJECTED.
+// If several are confirmed: the one with the larger SMALLER-of-two gain (A), only then B. Passing variants are also shown at double cost against the plan at double cost and must still be ahead (A) or still have the smaller fall (B).
+// This is try 21 to 30 on the same two periods: expect about half of any gain to vanish, and one lucky pass is possible.
+// INFORMATION ONLY, never adopted from here: the index; the plan without gold; the plan without the Rs 20 price floor (prices are adjusted for LATER splits, so the floor throws out shares because of a split that nobody knew of);
+//   the plan bought in whole shares with Rs 50,000 and Rs 1,00,000 in total, with an ASSUMED Rs 20 depository charge per sale. The money stays at that size all the time. Old prices are split-adjusted, so real shares were dearer than here.
+// Timing: lists and weights use closes up to day d; orders fill at the open of d+1 in the share part. As in tools/bt20.mjs, the split between shares, gold and cash is reset at a close; variants 1-3 decide it from the close BEFORE that one.
+//   (Correction after the first local run, 2022-now only: they first used the same close they traded at. Timing only; no rule, constant or mark was changed.)
+// usage: node tools/bt_monthly.mjs OUT.json HISTORY REF [ALL20 ALL20REF]
+import { writeFileSync } from 'node:fs'; import { frame, OFF, T0, memo, mean } from './bt20.mjs'; import { runRotation, rankMomentum, ROT } from '../engine/rotation.js'; import { roundTripCost } from '../engine/backtest.js';
+const OUT = process.argv[2], f = frame(process.argv.slice(3)), { S, N, b, day, ix, mr, etf, base } = f, gold = etf.gold, t0 = Date.now(), TOP = ROT.n * ROT.keep;
+console.log(`data ${day[0]} to ${day[N - 1]}, windows ${Object.entries(f.W).map(([k, [p, q]]) => `${k}: ${day[p]} to ${day[q]}`).join(', ')}; gold from ${day[gold.first]}`);
+// ---- runRotation of engine/rotation.js plus: size (buy size factor), cap (theme limit), stop (trailing stop), rs (rupees in the share part, whole shares), fee (Rs per sale). Without options it must give the same result; checked below.
+function run({ a, pick = base, mult = 1, size = null, cap = null, stop = 0, rs = 0, fee = 0 }) {
+  const n = ROT.n, hold = new Map(), eq = [], exits = new Set(), ban = new Map(); let cash = 1, pend = null, sales = 0, places = 0, E1 = 1;
+  const px = (k, d) => { const p = S[k].at[d]; return p >= 0 ? S[k].bars[p] : null; }, lock = (k, d, up) => { const p = S[k].at[d], B = S[k].bars; return p > 0 && B[p].h === B[p].l && (up ? B[p].c > B[p - 1].c : B[p].c < B[p - 1].c); };
+  for (let d = a; d <= b; d++) {
+    if (pend) { exits.clear(); for (const k of hold.keys()) if (!pend.keep.has(k)) exits.add(k); }
+    for (const k of [...exits]) { const h = hold.get(k), x = px(k, d); if (!h) { exits.delete(k); continue; } if (!x || lock(k, d, false)) continue; cash += h.q * x.o * (1 - roundTripCost(h.to, mult) / 2) - (rs ? fee / rs * E1 : 0); sales++; hold.delete(k); exits.delete(k); }
+    if (pend) {
+      let E = cash; for (const [k, h] of hold) { const x = px(k, d); E += h.q * (x ? x.o : h.last); }
+      let left = Math.max(0, n - hold.size);
+      for (const r of pend.buy) { if (!left || cash <= 0.001 * E) break; if (hold.has(r.k)) continue; const x = px(r.k, d); if (!x || lock(r.k, d, true)) continue; const P = x.o, c = roundTripCost(r.to, mult) / 2, m = r.m ?? 1; let amt = Math.min(E / n * m, cash * m / (m + left - 1)), q = amt * (1 - c) / P;
+        if (rs) { const u = Math.floor(q / E * rs); if (!u) continue; q = u * E / rs; amt = q * P / (1 - c); }
+        cash -= amt; hold.set(r.k, { q, last: P, to: r.to, seen: d, top: P }); left--; }
+      pend = null; }
+    for (const [k, h] of [...hold]) { const x = px(k, d); if (x) { h.last = x.c; h.seen = d; h.top = Math.max(h.top, x.c); if (stop && x.c < (1 - stop) * h.top) { exits.add(k); ban.set(k, d + 21); } } else if (d - h.seen > 20) { cash += h.q * h.last * 0.8; hold.delete(k); } }
+    let E = cash; for (const h of hold.values()) E += h.q * h.last; eq.push(E); E1 = E; places += hold.size;
+    if ((d - a) % ROT.every === 0 && d < b) { const R = pick(S, d), top = R.slice(0, TOP), ok = new Set(top.map(r => r.k)), keep = new Set([...hold.keys()].filter(k => ok.has(k) && !(ban.get(k) > d))); let buy = R.filter(r => !r.no).slice(0, TOP).filter(r => !(ban.get(r.k) > d)); if (cap) buy = cap(d, keep, buy); if (size) buy = size(d, buy, top); pend = { keep, buy }; }
+  }
+  return { eq, sales, places: places / eq.length };
+}
+// ---- helpers, all from data up to day d
+const vol = (k, d, n) => { const B = S[k].bars, p = S[k].at[d]; let m = 0, q = 0; for (let i = p - n + 1; i <= p; i++) { const r = Math.log(B[i].c / B[i - 1].c); m += r; q += r * r; } return Math.sqrt(Math.max(1e-8, q / n - (m / n) ** 2)); }, med = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+const zs = a => { const m = mean(a), s = Math.sqrt(mean(a.map(x => (x - m) ** 2))) || 1; return a.map(x => Math.max(-3, Math.min(3, (x - m) / s))); };
+const size = (d, buy, top) => { const v = med(top.map(r => vol(r.k, d, 63))); return buy.map(r => ({ ...r, m: Math.max(0.5, Math.min(2, v / vol(r.k, d, 63))) })); };
+const own = (k, d) => { const x = new Float64Array(126), s = S[k]; for (let i = 0; i < 126; i++) { const p = s.at[d - i]; x[i] = p > 0 ? s.bars[p].c / s.bars[p - 1].c - 1 - mr[d - i] : 0; } const m = mean(x); let q = 0; for (let i = 0; i < 126; i++) { x[i] -= m; q += x[i] * x[i]; } q = Math.sqrt(q) || 1; for (let i = 0; i < 126; i++) x[i] /= q; return x; };
+const cap = (d, keep, buy) => { const L = [...keep].map(k => own(k, d)), o = []; for (const r of buy) { if (keep.has(r.k)) { o.push(r); continue; } const x = own(r.k, d); let c = 0; for (const y of L) { let s = 0; for (let i = 0; i < 126; i++) s += x[i] * y[i]; if (s > 0.5) c++; } if (c < 3) { L.push(x); o.push(r); } } return o; };
+const aboveOwn = memo(d => base(S, d).slice(0, TOP).filter(({ k, p }) => { let s = 0; for (let i = p - 199; i <= p; i++) s += S[k].bars[i].c; return S[k].bars[p].c >= s / 200; }));
+const rescore = g => memo(d => { const u = base(S, d); if (!u.length) return []; const s = g(u, d); return u.map((r, i) => ({ ...r, score: s[i] })).sort((x, y) => y.score - x.score); }), yv = memo(d => base(S, d).map(r => vol(r.k, d, 252))), ret = (r, i, j) => S[r.k].bars[r.p - j].c / S[r.k].bars[r.p - i].c - 1;
+const newest = rescore((u, d) => { const v = yv(S, d), x = zs(u.map((r, i) => ret(r, 126, 0) / v[i])), y = zs(u.map((r, i) => ret(r, 252, 0) / v[i])); return x.map((q, i) => q + y[i]); }), third = rescore((u, d) => { const v = yv(S, d), x = zs(u.map((r, i) => ret(r, 252, 126) / v[i])); return u.map((r, i) => r.score + x[i]); }), noFloor = memo(d => rankMomentum(S, d, { ...ROT, minPrice: 0 }));
+// ---- share part, gold and cash. wf(d, x, a) -> [shares, gold], the rest is cash at 5%; it sees day d and earlier.
+const plan = () => [0.7, 0.3], CASH = 0.05 / 248;
+const mixW = (x, a, wf = plan, mult = 1) => { const o = new Float64Array(N); let v = [0.7, 0.3, 0]; for (let d = a; d <= b; d++) { const s = v[0] + v[1] + v[2]; let c = 0; if ((d - a) % 21 === 0) { const [p, g] = wf(d - 2, x, a), t = [p * s, g * s, Math.max(0, 1 - p - g) * s]; if (d > a) c = 0.003 * mult * (Math.abs(t[0] - v[0]) + Math.abs(t[1] - v[1]) + Math.abs(t[2] - v[2])) / 2; v = t; } v = [v[0] * (1 + x[d]), v[1] * (1 + (gold.r[d] || 0)), v[2] * (1 + CASH)]; o[d] = (v[0] + v[1] + v[2] - c) / s - 1; } return o; };
+const steadyRisk = () => { const H = []; return (d, x, a) => { if (d - a < 126) return plan(); let m = 0, q = 0; for (let i = d - 125; i <= d; i++) { m += x[i]; q += x[i] ** 2; } const v = Math.sqrt(q / 126 - (m / 126) ** 2); H.push(v); const w = Math.max(0.35, Math.min(0.9, 0.7 * med(H) / v)); return [w, 1 - w]; }; };
+const relative = () => d => { const p = d - 252; if (p < gold.first || !(ix[p] > 0)) return plan(); const w = gold.px[d] / gold.px[p] > ix[d] / ix[p] ? 0.5 : 0.15; return [1 - w, w]; }, trend = () => d => (ix[d - 252] > 0 && ix[d] < ix[d - 252] ? [0, 0.3] : plan());
+const note = {}, cache = new Map(), shares = (o, mult, key) => { const id = key + mult; if (!cache.has(id)) cache.set(id, OFF.map(s => { const r = run({ a: T0 + s, mult, ...o }), x = f.ser(r, T0 + s); x.sales = r.sales; x.places = r.places; return x; })); return cache.get(id); };
+const make = ([key, o, wf], mult = 1) => shares(o, mult, key).map((x, i) => mixW(x, T0 + OFF[i] + 1, wf ? wf() : plan, mult));
+const V = { '1 steady risk': ['plan', {}, steadyRisk], '2 gold or shares, whichever is stronger': ['plan', {}, relative], '3 cash when the market is down on the year': ['plan', {}, trend], '4 calmer shares get more money': ['size', { size }], '5 only shares above their 200-day average': ['own', { pick: aboveOwn }], '6 trailing stop 20%': ['stop', { stop: 0.2 }], '7 at most 3 of one theme': ['cap', { cap }], '8 newest month counts': ['newest', { pick: newest }], '9 months 12 to 7 as third vote': ['third', { pick: third }], '10 stack: 1 + 4 + 7': ['stack', { size, cap }, steadyRisk] };
+// ---- check: the copy equals the engine and the frame
+{ const e = runRotation(S, { a: T0, b, pick: base }).eq, m = run({ a: T0 }).eq; let q = 0; e.forEach((v, i) => { q = Math.max(q, Math.abs(v / m[i] - 1)); }); const X = f.monthly(), Y = make(V['1 steady risk'].slice(0, 2)); let z = 0; X.forEach((x, i) => x.forEach((v, d) => { z = Math.max(z, Math.abs(v - Y[i][d])); })); console.log('copy equals engine:', q < 1e-9 && z < 1e-9, q, z); if (!(q < 1e-9 && z < 1e-9)) process.exit(1); }
+const P = f.row('PLAN: 15 strongest 70% + gold 30%', make(['plan', {}])), SEL = ['2011-2021', '2022-now'].filter(k => f.W[k]), rows = [];
+const judge = (R, Q, k) => { const g = R[k].cagr - Q[k].cagr, dd = R[k].dd - Q[k].dd, w = parseInt(R[k].better); return { gain: +g.toFixed(4), fall: +dd.toFixed(4), A: g >= 0.02 && w >= 5 && dd <= 0.02, B: dd <= -0.04 && g >= -0.005, okA: g > 0 && dd <= 0.02, okB: dd < 0 && g >= -0.005 }; };
+for (const [name, v] of Object.entries(V)) { const R = f.row(name, make(v), P), J = Object.fromEntries(SEL.map(k => [k, judge(R, P, k)])), A = SEL.every(k => J[k].A), B = SEL.every(k => J[k].B); R.test = { ...J, pass: A ? 'A' : B ? 'B' : null, complete: SEL.length === 2 }; R.sales = Math.round(mean(cache.get(v[0] + 1).map(x => x.sales))); R.places = +mean(cache.get(v[0] + 1).map(x => x.places)).toFixed(1); rows.push([name, v, R]);
+  console.log('   ' + SEL.map(k => `${k}: return ${(100 * J[k].gain).toFixed(1)}, fall ${(100 * J[k].fall).toFixed(1)}${J[k].A ? ' A' : ''}${J[k].B ? ' B' : ''}`).join(' | '), `| sales ${R.sales}, shares held ${R.places}`, R.test.pass ? `=> PASS ${R.test.pass}${SEL.length < 2 ? ' (only one of the two periods is in this data)' : ''}` : ''); }
+const won = rows.filter(([, , R]) => R.test.pass);
+if (won.length) { const P2 = f.row('PLAN at double cost', make(['plan', {}], 2)); for (const [name, v, R] of won) { const D = f.row(name + ' at double cost', make(v, 2), P2), t = R.test.pass; R.test.doubleCost = SEL.every(k => judge(D, P2, k)['ok' + t]); if (f.W['2005-2010']) { const h = judge(R, P, '2005-2010'); R.test.holdout = { gain: h.gain, fall: h.fall, confirmed: h['ok' + t] }; } console.log(`=> ${name}: ${t}, double cost ${R.test.doubleCost ? 'ok' : 'FAILS'}, 2005-2010 ${R.test.holdout ? (R.test.holdout.confirmed ? 'CONFIRMED' : 'REJECTED') : 'not in this data'}`, JSON.stringify(R.test.holdout ?? '')); } } else console.log('=> no variant passes');
+// ---- information only
+f.row('info: Nifty 500 + 1.2% dividends', [mr.map(x => x + 0.012 / 248)]); f.row('info: plan without gold', shares({}, 1, 'plan'), P); f.row('info: plan without the Rs 20 price floor', make(['nofloor', { pick: noFloor }]), P);
+for (const C of [5e4, 1e5]) { const v = ['rs' + C, { rs: 0.7 * C, fee: 20 }], R = f.row(`info: whole shares, Rs ${C} in all, Rs 20 per sale`, make(v), P), x = cache.get(v[0] + 1); R.places = +mean(x.map(q => q.places)).toFixed(1); console.log('   shares held', R.places); }
+writeFileSync(OUT, JSON.stringify(f.save())); console.log('minutes', ((Date.now() - t0) / 6e4).toFixed(1));
