@@ -1,6 +1,7 @@
 // "Daily plan" on the Today screen: the overnight strategy (engine/night.js) as a list of things to do at each time of day.
 import { sharesFor } from './pnl.js'; import { isHoliday } from '../engine/index.js';
-const PLAN = 'sep.plan2'; export const planMode = () => { try { return localStorage.getItem(PLAN) === 'daily' ? 'daily' : 'monthly'; } catch { return 'monthly'; } }; // new key on 26 Dec 2026: the 20-year test made the Monthly plan the default for everyone export const setPlan = (v) => { try { localStorage.setItem(PLAN, v); } catch {} };
+// New key on 26 Dec 2026: the 20-year test made the Monthly plan the default for everyone.
+const PLAN = 'sep.plan2'; export const planMode = () => { try { return localStorage.getItem(PLAN) === 'daily' ? 'daily' : 'monthly'; } catch { return 'monthly'; } }; export const setPlan = (v) => { try { localStorage.setItem(PLAN, v); } catch {} };
 const ist = (t) => { const d = new Date(t + 19800000); return { date: d.toISOString().slice(0, 10), min: d.getUTCHours() * 60 + d.getUTCMinutes(), wd: d.getUTCDay() }; }, off = (t) => { const { wd } = ist(t); return wd === 0 || wd === 6 || isHoliday(t); };
 // prep: orders for the coming session. open: after the opening auction. buy: closing window. done: waiting for the nightly update.
 export function phaseOf(plan, t, holiday) { const { date, min } = ist(t); if (off(t) || holiday || plan.day >= date) return 'prep'; return min < 555 ? 'prep' : min < 915 ? 'open' : min < 930 ? 'buy' : 'done'; }
