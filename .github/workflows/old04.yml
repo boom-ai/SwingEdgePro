@@ -1,0 +1,29 @@
+name: Older price archive 2004-2009 (cache only)
+
+on:
+  workflow_dispatch:
+  push: { paths: [tools/merge20.mjs, tools/audit20.mjs, .github/workflows/old04.yml] }
+
+permissions: { contents: write }
+
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache/restore@v4
+        with: { path: data/history.json.gz, key: history-none, restore-keys: history- }
+      - uses: actions/cache/restore@v4
+        with: { path: data/ref.json.gz, key: ref-none, restore-keys: ref- }
+      - uses: actions/cache/restore@v4
+        with: { path: "data/long*.json.gz", key: long-none, restore-keys: long- }
+      - uses: actions/cache@v4
+        with: { path: "data/old04*.json.gz", key: "old04-${{ github.run_id }}", restore-keys: old04- }
+      - run: LH_FROM=2004-01-01 LH_TO=2009-12-31 LH_OUT=data/old04.json.gz LH_REF=data/old04ref.json.gz LH_MIN=1400 node tools/longhist.mjs 2>&1 | tee state/old04.txt
+      - run: node --max-old-space-size=12000 tools/merge20.mjs && node --max-old-space-size=14000 tools/audit20.mjs data/history.json.gz data/ref.json.gz data/all20.json.gz data/all20ref.json.gz 2>&1 | tee -a state/old04.txt
+      - name: Save the data audit
+        run: |
+          tools/save.sh "state: audit of the 2004-2026 price history [skip ci]" state/old04.txt
