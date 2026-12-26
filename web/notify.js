@@ -48,6 +48,7 @@ export async function testAlert() { // rings in 5 seconds, so the screen can be 
   if (!native()) return false; try { if (!(await ensurePermission())) return false; await LocalNotifications.schedule({ notifications: [{ id: DAILY + 40, channelId: 'mstock_buy', title: 'mStock: test alert', body: 'This is how the buy alert sounds.', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] }); return true; } catch { return false; }
 }
 export function alertFor(e) {
+  if (e.type === 'GAP') return [`Nifty gap option, on paper: ${e.name}`, `Nifty opened ${(e.g * 100).toFixed(1)}% ${e.g > 0 ? 'up' : 'down'}. Paper buy at ₹${e.buy.toFixed(2)}, sell at 3:20 pm. Do not use real money yet.`];
   if (e.type === 'NEW') return [`Big-drop day: ${e.list.length} stock${e.list.length > 1 ? 's' : ''} to buy, paper first`, e.list.map(x => `${x.symbol} limit ₹${x.buy.toFixed(2)}`).join(', ') + '. Sell by 3 pm.'];
   const pct = e.buy ? ((e.price - e.buy) / e.buy) * 100 : 0, kind = e.kind === 'INTRADAY' ? 'Intraday' : e.kind === 'FNO' ? 'Option' : e.kind === 'DIP' ? 'Big-drop day' : 'Swing';
   const sign = pct >= 0 ? '+' : '';

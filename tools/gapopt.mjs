@@ -1,0 +1,15 @@
+// Nightly paper record of the Nifty gap option (engine/gapopt.js) from NSE's own F&O files, so the record is complete even on days the app was closed. Entry 3% above the first traded price, exit at the close, charges as in tools/fodaytest.mjs.
+import { readFileSync, writeFileSync, existsSync } from 'node:fs'; import { gunzipSync } from 'node:zlib'; import { foUrl, unzip1, pack, get } from './fohist.mjs'; import { dropCopies } from './lib.mjs'; import { gapSide, GAP } from '../engine/gapopt.js';
+export const START = '2026-12-28', LOT = 65; const J = (p, d) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : d);
+export function trade(A, B, d) { // A: day before, B: the day
+  const f = B.f[0], y = A.f.find(r => r[0] === f[0]), s = gapSide(f[1], y?.[3]); if (!s) return { d, ok: false }; if (!s.side) return { d, g: +s.g.toFixed(5) };
+  const e = [...new Set(B.o.map(r => r[0]))].sort().find(x => x > d), R = B.o.filter(r => r[0] === e && r[6] > 0 && r[3] > 0); let b = null; for (const c of R) if (c[2]) { const p = R.find(r => !r[2] && r[1] === c[1]); if (p && (!b || Math.abs(c[3] - p[3]) < Math.abs(b[0][3] - b[1][3]))) b = [c, p]; } if (!b) return { d, ok: false };
+  const o = b[s.side === 'CE' ? 0 : 1], cost = p => Math.max(p * 0.005, 0.5), first = o[3] * GAP.worse, buy = first + cost(first) + first * 0.0005, sell = Math.max(0, o[4] - cost(o[4]) - o[4] * 0.002); return { d, g: +s.g.toFixed(5), name: `NIFTY ${o[1]} ${s.side}`, buy: +buy.toFixed(2), exit: +sell.toFixed(2), r: +(sell / buy - 1).toFixed(4) };
+}
+if (process.argv[1]?.endsWith('gapopt.mjs')) {
+  const st = J('state/gapopt.json', { v: 1, start: START, days: [] }), h = JSON.parse(gunzipSync(readFileSync('data/history.json.gz'))); dropCopies(h); const D = Object.keys(h.days).sort(), have = new Set(st.days.map(x => x.d)), rd = async d => { const z = await get(foUrl(d)); return z && pack(unzip1(z), d); };
+  for (const d of D.filter(x => x >= START && !have.has(x))) { const [a, b] = [await rd(D[D.indexOf(d) - 1]), await rd(d)]; if (!a || !b) { console.log('no F&O file yet for', d); continue; } st.days.push(trade(a, b, d)); }
+  const L = existsSync('state/fodaytest.txt') ? readFileSync('state/fodaytest.txt', 'utf8').split('\n').find(x => x.startsWith('a entry 3%')) : '', T = [...L.matchAll(/(2016-2020|2021-now|2025-now) n(\d+) (-?[\d.]+)% t-?[\d.]+ win(\d+)/g)].map(m => ({ name: { '2016-2020': '2016 to 2020', '2021-now': '2021 to 2026', '2025-now': '2025 to 2026' }[m[1]], n: +m[2], avg: m[3] / 100, win: m[4] / 100 })); if (T.length) st.test = T;
+  const X = st.days.filter(x => x.r != null); st.fwd = { n: X.length, win: X.filter(x => x.r > 0).length, avg: X.length ? +(X.reduce((a, x) => a + x.r, 0) / X.length).toFixed(4) : 0, rs: Math.round(X.reduce((a, x) => a + (x.exit - x.buy) * LOT, 0)) }; writeFileSync('state/gapopt.json', JSON.stringify(st));
+  for (const p of ['state/brain.json', 'data/brain.json']) if (existsSync(p)) { const j = J(p, {}); j.gapopt = { ...st, days: st.days.filter(x => x.r != null).slice(-10).reverse() }; writeFileSync(p, JSON.stringify(j)); } console.log('gap option', JSON.stringify(st.fwd), JSON.stringify(st.test));
+}

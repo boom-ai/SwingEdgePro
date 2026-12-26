@@ -76,6 +76,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 10
         run: node tools/dipplan.mjs
+      - name: Nifty gap option (paper record)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node --max-old-space-size=5000 tools/gapopt.mjs
       - name: Commit learned state
         continue-on-error: true
         run: |   # rebases first: the phone may have synced state/phone.json meanwhile

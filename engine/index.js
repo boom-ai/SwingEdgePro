@@ -4,7 +4,7 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js'; import { PriceStream } from './stream.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { levels } from './risk.js'; import { netR, tick, DAY_END } from './risk.js'; import { DIP, atr14, turnover20, dipUniverse, dipPicks, trustedRows } from './dip.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { GAP, gapSide, niftyFuture, gapPairs, pickPair } from './gapopt.js'; import { levels } from './risk.js'; import { netR, tick, DAY_END } from './risk.js'; import { DIP, atr14, turnover20, dipUniverse, dipPicks, trustedRows } from './dip.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
 export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930 || isHoliday(t)) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
@@ -31,6 +31,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (j.strategy?.rule) store.set('strategy', j.strategy);
     if (j.swing?.mode) store.set('swingPlan', j.swing); // nightly swing plan from the strict validator (experimental or paused)
     if (j.rotation?.day) store.set('rotation', j.rotation); // nightly momentum portfolio
+    if (j.gapopt?.test) store.set('gapPlan', j.gapopt); // Nifty gap option: test table and nightly paper record
     if (j.dip?.day) store.set('dipPlan', j.dip); // big-drop days: test table and nightly paper record
     if (j.night?.day) store.set('nightPlan', j.night); // overnight plan: next day's orders and the paper record
     if (!j.SWING) return;
@@ -88,6 +89,17 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     locks.DIP = date; persist(); const mine = picks.filter(p => p.kind === 'DIP' && p.day === date);
     if (mine.length) for (const cb of evSubs) { try { cb({ type: 'NEW', kind: 'DIP', list: mine.map(p => ({ symbol: p.symbol, buy: p.buy, stop: p.stop })) }); } catch { /* listener errors never break the engine */ } }
   }
+  // ---------- Nifty gap option (engine/gapopt.js): paper only. Looked at once, just after the open, at the price that can really be paid then.
+  const gapToday = t => { const g = store.get('gapDay'); return g?.day === IST(t).date ? g : null; };
+  async function lockGap(t) {
+    const { date, min } = IST(t), done = v => { store.set('gapDay', { day: date, ...v }); locks.GAP = date; persist(); }; if (min > GAP.late) return done({ late: true });
+    if (!feed?.ohlc || !feed?.scriptMaster || locks.DIP !== date) return; // the big-drop check has already told trading days from holidays
+    const csv = await feed.scriptMaster(), fut = niftyFuture(csv, t); if (!fut) return done({ ok: false }); const f = [...(await feed.ohlc(['NFO:' + fut])).values()][0], s = f && gapSide(f.o, f.pc); if (!s) return;
+    if (!s.side) return done({ ok: true, g: s.g }); const pairs = gapPairs(parseScriptMaster(csv).get('NIFTY'), f.c, t), q = await feed.ohlc(pairs.flatMap(p => ['NFO:' + p.CE.ts, 'NFO:' + p.PE.ts])), px = ts => q.get('NFO:' + ts)?.c, b = pickPair(pairs, px); if (!b) return;
+    const o = b[s.side], v = { ok: true, g: s.g, side: s.side, key: 'NFO:' + o.ts, name: optName(o, 'NIFTY'), lot: o.lot, expiry: o.expiry, buy: px(o.ts), at: t }; done(v); book.set(v.key, v.buy, t);
+    for (const cb of evSubs) { try { cb({ type: 'GAP', ...v }); } catch { /* listener errors never break the engine */ } }
+  }
+  function trackGap(t) { const g = gapToday(t), { min } = IST(t); if (!g?.key || g.exit || min < GAP.exit || min > 935) return; const px = book.ltp(g.key); if (px > 0) store.set('gapDay', { ...g, exit: px }); }
   // ---------- F&O: buy-side stock options, intraday. Calls on the strongest names, puts on the weakest. ----------
   let chains = null, chainsDay = null;
   async function getChains(t) {
@@ -273,6 +285,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (!demo && picks.some(p => p.kind === 'SWING' && p.status === 'OPEN') && (uniDay !== date || !uni) && t - (tryAt.UNI ?? 0) > 5 * 60e3) { tryAt.UNI = t; try { await loadUniverse(); } catch { /* offline: retried in 5 min */ } } // time exits and missed stops need the daily bars even while intraday is paused
     if (!demo && sess !== 'CLOSED' && min >= 540 && min < 555 && uniDay !== date && t - (tryAt.UNI ?? 0) > 60e3) { tryAt.UNI = t; try { await loadUniverse(); } catch { /* offline: retried */ } } // market data ready before the open
     if (!demo && sess === 'OPEN' && min >= 555 && locks.DIP !== date && t - (tryAt.DIP ?? 0) > (min < 570 ? 8000 : 60e3)) { tryAt.DIP = t; try { await lockDip(t); } catch { /* retried */ } }
+    if (!demo && sess === 'OPEN' && min >= GAP.from && locks.GAP !== date && store.get('gapPlan') && t - (tryAt.GAP ?? 0) > 10000) { tryAt.GAP = t; try { await lockGap(t); } catch { /* retried */ } }
     const due = (k, ok) => ok && locks[k] !== date && t - (tryAt[k] ?? 0) > 30000;   // throttle retries when data/feed is unavailable
     for (const [k, ok] of [['SWING', true], ['INTRADAY', sess === 'OPEN' && min >= 570 && min <= 630], ['FNO', sess === 'OPEN' && min >= 570 && min <= 630]]) // intraday only 09:30–10:30: later, day high/low is no longer the opening range
       if (demo ? locks[k] !== date : due(k, ok)) { tryAt[k] = t; try { await (k === 'FNO' ? lockFno(t) : lock(k, t)); } catch { /* surfaces as no picks; retried after 30s */ } }
@@ -309,7 +322,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     if (demo || !feed) return; const t = now(), { min } = IST(t), liveHours = sessionOf(t) !== 'CLOSED' && min >= 540; if (t - lastRot < (liveHours ? (stream?.live() ? 15000 : 4000) : 300000)) return; lastRot = t;
     const syms = rotSyms().filter(s => !(badRot.get(s) > t)); if (!syms.length) return;
     try { await feed.poll(syms, book, t); } catch (e) { if (/network|40[13]|429/.test(String(e?.message))) return; for (const s of syms) { try { await feed.poll([s], book, t); } catch (x) { if (!/network|40[13]|429/.test(String(x?.message))) badRot.set(s, t + 3600e3); } } }
-    noteRest(syms); emit(t);
+    noteRest(syms); trackGap(t); emit(t);
   }
   // Overnight plan: this morning's opening-auction prices. A share sold if it opened at or above yesterday's close.
   let lastNight = 0; const nightSyms = () => { const p = store.get('nightPlan'); return p ? [...(p.hold ?? []), ...(p.in ?? [])].map(x => x.symbol) : []; };
@@ -341,11 +354,11 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     return out;
   }
   const planState = () => { const p = store.get('swingPlan'); if (!p?.mode) return null; const { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence } = p; return { day, mode, label, strategy, reasons, gateOn, breadth, test, fwd, paper, closed, lanes, confidence }; };
-  const rotSyms = () => { const r = store.get('rotation'); return [...new Set([...nightSyms(), ...(r ? [...(r.hold ?? []), ...(r.buy ?? []), ...(r.gold ? [r.gold] : [])].map(x => x.symbol) : [])])]; };
+  const rotSyms = () => { const r = store.get('rotation'); const gk = gapToday(now())?.key; return [...new Set([...(gk ? [gk] : []), ...nightSyms(), ...(r ? [...(r.hold ?? []), ...(r.buy ?? []), ...(r.gold ? [r.gold] : [])].map(x => x.symbol) : [])])]; };
   const rotState = () => { const r = store.get('rotation'); if (!r) return null; const live = x => ({ ...x, ltp: book.ltp(x.symbol) ?? null }); return { ...r, hold: (r.hold ?? []).map(live), buy: (r.buy ?? []).map(live), gold: r.gold ? live(r.gold) : null }; };
   function getState() {
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
-    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(), night: demo || !store.get('nightPlan') ? null : { plan: store.get('nightPlan'), opens: (d => (d?.day === IST(t).date ? d.o : null))(store.get('nightDay')), ltp: Object.fromEntries(nightSyms().map(s => [s, book.ltp(s) ?? null])) }, dip: demo ? null : { plan: store.get('dipPlan') ?? null, today: (d => (d?.day === IST(t).date ? d : null))(store.get('dip')) },
+    return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(), night: demo || !store.get('nightPlan') ? null : { plan: store.get('nightPlan'), opens: (d => (d?.day === IST(t).date ? d.o : null))(store.get('nightDay')), ltp: Object.fromEntries(nightSyms().map(s => [s, book.ltp(s) ?? null])) }, gap: demo || !store.get('gapPlan') ? null : { plan: store.get('gapPlan'), today: (g => (g ? { ...g, ltp: g.key ? g.exit ?? book.ltp(g.key) ?? null : null } : null))(gapToday(t)) }, dip: demo ? null : { plan: store.get('dipPlan') ?? null, today: (d => (d?.day === IST(t).date ? d : null))(store.get('dip')) },
       confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), feedInfo: (o => ({ open: o.length, streamed: streamed(o, t, 15000).length, connected: !!stream?.open, rtt }))([...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))]), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
       picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= DAY_END), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, waiting: p.kind === 'DIP' && !p.filled, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
