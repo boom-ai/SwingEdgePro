@@ -5,6 +5,25 @@ copied holidays removed: 0 0 of them before 24 Dec 2021
 4 trend day        2016-2020 n1178 -0.95% t-0.64 win43 worst-100 dd97 fee-1.37 | 2021-now n1473 -0.51% t-0.28 win41 worst-100 dd100 fee-0.81 | 2025-now n488 0.01% t0 win40 worst-100 dd95 fee-0.25 | all n2651 -0.7% t-0.59 win42 worst-100 dd100 fee-1.06 fails
 5 gap follow       2016-2020 n310 6.13% t1.88 win46 worst-93 dd54 fee5.74 | 2021-now n400 13.41% t4.1 win52 worst-91 dd42 fee13.12 | 2025-now n120 12.77% t2.18 win51 worst-91 dd26 fee12.54 | all n710 10.23% t4.39 win49 worst-93 dd54 fee9.9 PASS
 6 gap fade         2016-2020 n310 -6.61% t-2.18 win31 worst-94 dd92 fee-7 | 2021-now n400 3.58% t0.23 win33 worst-92 dd98 fee3.29 | 2025-now n120 -9.56% t-1.7 win33 worst-85 dd85 fee-9.79 | all n710 -0.87% t-0.1 win32 worst-94 dd100 fee-1.2 fails
-7 premium day      2016-2020 n1171 -5.52% t-9.94 win36 worst-100 dd100 fee-6.9 | 2021-now n1471 -1.49% t-2.92 win57 worst-100 dd92 fee-2 | 2025-now n488 -1.08% t-1.21 win57 worst-100 dd60 fee-1.48 | all n2642 -3.27% t-8.68 win48 worst-100 dd100 fee-4.17 fails
-8 calm premium     2016-2020 n604 -5.3% t-9.18 win34 worst-100 dd96 fee-6.58 | 2021-now n816 -0.73% t-1.34 win59 worst-100 dd62 fee-1.17 | 2025-now n292 -0.53% t-0.57 win59 worst-100 dd30 fee-0.9 | all n1420 -2.68% t-6.63 win48 worst-100 dd98 fee-3.47 fails
-9 uptrend spread   2016-2020 n820 -0.1% t-0.29 win59 worst-70 dd45 fee-0.54 | 2021-now n814 -0.06% t-0.14 win64 worst-93 dd28 fee-0.26 | 2025-now n216 -0.05% t-0.07 win58 worst-50 dd14 fee-0.21 | all n1634 -0.08% t-0.3 win61 worst-93 dd45 fee-0.4 fails
+7 premium day      2016-2020 n1183 -6.19% t-7.51 win37 worst-581 dd100 fee-7.6 | 2021-now n1474 -1.33% t-2.58 win57 worst-113 dd91 fee-1.84 | 2025-now n488 -1.01% t-1.17 win58 worst-100 dd60 fee-1.42 | all n2657 -3.5% t-7.47 win48 worst-581 dd100 fee-4.41 fails
+8 calm premium     2016-2020 n605 -4.82% t-7.71 win34 worst-100 dd95 fee-6.1 | 2021-now n818 -0.63% t-1.1 win59 worst-100 dd60 fee-1.07 | 2025-now n292 -0.71% t-0.76 win59 worst-100 dd34 fee-1.08 | all n1423 -2.41% t-5.65 win48 worst-100 dd97 fee-3.21 fails
+9 uptrend spread   2016-2020 n821 -0.08% t-0.22 win59 worst-70 dd44 fee-0.52 | 2021-now n815 -0.13% t-0.32 win64 worst-93 dd32 fee-0.34 | 2025-now n216 -0.04% t-0.06 win58 worst-50 dd14 fee-0.2 | all n1636 -0.11% t-0.39 win61 worst-93 dd44 fee-0.43 fails
+first trade / fair price: median 0.990 more than 5% below fair: 31%
+as tested                                2016-2020 n310 6.13% t1.88 win46 | 2021-now n400 13.41% t4.1 win52 | 2025-now n120 12.77% t2.18 win51 | all n710 10.23% t4.39 win49
+a entry 3% dearer                        2016-2020 n310 3.05% t0.97 win44 | 2021-now n400 10.11% t3.18 win51 | 2025-now n120 9.49% t1.67 win48 | all n710 7.03% t3.11 win48
+  entry 6% dearer                        2016-2020 n310 0.14% t0.05 win43 | 2021-now n400 7% t2.27 win47 | 2025-now n120 6.39% t1.15 win47 | all n710 4.01% t1.82 win45
+  entry 10% dearer                       2016-2020 n310 -3.49% t-1.18 win39 | 2021-now n400 3.11% t1.05 win45 | 2025-now n120 2.52% t0.47 win44 | all n710 0.23% t0.11 win42
+b entry never below fair                 2016-2020 n310 1.63% t0.55 win44 | 2021-now n400 7.38% t2.42 win49 | 2025-now n120 8.08% t1.46 win47 | all n710 4.87% t2.25 win46
+  entry at fair + 3%                     2016-2020 n310 -1.32% t-0.45 win42 | 2021-now n400 4.26% t1.44 win46 | 2025-now n120 4.94% t0.92 win45 | all n710 1.82% t0.87 win44
+c gap over 0.3%                          2016-2020 n460 3.97% t1.57 win44 | 2021-now n561 12.22% t4.47 win51 | 2025-now n172 13.58% t2.82 win53 | all n1021 8.5% t4.5 win48
+c gap over 0.5%                          2016-2020 n216 5.03% t1.3 win45 | 2021-now n292 13.59% t3.47 win51 | 2025-now n88 9.97% t1.4 win45 | all n508 9.95% t3.57 win49
+c gap over 0.6%                          2016-2020 n171 2.09% t0.54 win42 | 2021-now n223 15.86% t3.43 win52 | 2025-now n71 10.07% t1.22 win45 | all n394 9.88% t3.16 win48
+  gap over 1%                            2016-2020 n77 2.15% t0.32 win40 | 2021-now n78 25.26% t2.8 win55 | 2025-now n24 12.42% t0.77 win46 | all n155 13.78% t2.43 win48
+d Nifty future, open to close            2016-2020 n310 -0.03% t-0.4 win52 | 2021-now n400 0.07% t1.54 win55 | 2025-now n120 0.06% t0.87 win52 | all n710 0.02% t0.56 win54
+e without the 10 best days               2016-2020 n306 2.6% t0.94 win45 | 2021-now n394 9.63% t3.29 win51 | 2025-now n118 8.55% t1.66 win50 | all n700 6.55% t3.21 win49
+f gaps up                                2016-2020 n174 2.66% t0.59 win46 | 2021-now n213 12.86% t3.05 win54 | 2025-now n57 13.77% t1.63 win54 | all n387 8.27% t2.68 win51
+f gaps down                              2016-2020 n136 10.57% t2.27 win46 | 2021-now n187 14.04% t2.75 win49 | 2025-now n63 11.86% t1.44 win48 | all n323 12.58% t3.55 win48
+  not on expiry week last 2 days         2016-2020 n233 7.49% t2.52 win48 | 2021-now n273 16.83% t4.43 win54 | 2025-now n88 15.93% t2.31 win53 | all n506 12.53% t5.07 win51
+by year at fair + 3%: 2016 3.6% x52, 2017 -1.0% x31, 2018 -11.9% x66, 2019 4.8% x40, 2020 0.2% x121, 2021 3.4% x91, 2022 1.7% x119, 2023 7.3% x30, 2024 9.5% x40, 2025 14.5% x36, 2026 0.8% x84
+premium of one lot now, Rs 11051
+checks {"a":true,"b":true,"c":true,"d":false,"e":true,"f":true} REJECTED
