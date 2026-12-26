@@ -1,13 +1,36 @@
 copied holidays removed: 0 0 of them before 24 Dec 2021
-copy against engine/night.js, largest difference in a day: 0.01650346864733243
-file:///home/runner/work/SwingEdgePro/SwingEdgePro/tools/bt_daily.mjs:77
-{ const p = f.daily(), q = all(); let m = 0; for (let i = 0; i < p.length; i++) for (let d = 0; d < N; d++) m = Math.max(m, Math.abs(p[i][d] - q[i][d])); console.log('copy against engine/night.js, largest difference in a day:', m); if (m > 1e-9) throw Error('the copied routine differs from the engine');
-                                                                                                                                                                                                                                                            ^
-
-Error: the copied routine differs from the engine
-    at file:///home/runner/work/SwingEdgePro/SwingEdgePro/tools/bt_daily.mjs:77:253
-    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
-    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
-    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
-
-Node.js v22.24.0
+copy against engine/night.js, largest difference in a day: 0
+market below average 27%, high volatility 21% of days; index from 2004-01-01
+Nifty 500 (no dividends)                       2005-2010 20.0/60 s0.78 | 2011-2021 10.9/38 s0.70 | 2022-now 9.6/19 s0.72 | 2025-now 2.9/15 s0.27 | all 13.0/60 s0.71
+PLAN today                                     2005-2010 124.2/33 s5.12 | 2011-2021 76.1/27 s4.10 | 2022-now 61.3/16 s3.09 | 2025-now 32.2/16 s1.62 | all 84.2/33 s4.13
+PLAN at 0.12%                                  2005-2010 111.8/34 s4.73 | 2011-2021 64.0/27 s3.53 | 2022-now 49.1/17 s2.56 | 2025-now 21.8/17 s1.15 | all 72.0/34 s3.62
+PLAN at 0.12%, list trades at double cost too  2005-2010 105.2/35 s4.51 | 2011-2021 60.7/27 s3.36 | 2022-now 46.9/17 s2.46 | 2025-now 20.0/17 s1.07 | all 68.2/35 s3.46
+info: list held, morning sale never made       2005-2010 2.5/78 s0.23 0/7 | 2011-2021 19.5/44 s0.85 0/7 | 2022-now 27.3/42 s1.01 0/7 | 2025-now 30.9/33 s1.03 3/7 | all 16.3/81 s0.70 0/7
+info: PLAN, double count in purchase size fixed 2005-2010 124.2/33 s5.12 0/7 | 2011-2021 76.1/27 s4.10 0/7 | 2022-now 61.3/16 s3.09 0/7 | 2025-now 32.2/16 s1.62 0/7 | all 84.2/33 s4.13 0/7
+gain per morning sale before cost % (open to close slip | gap over the last close): 2005 1.04|1.33  2006 1.24|1.45  2007 0.99|1.52  2008 1.66|1.90  2009 0.82|1.27  2010 0.57|0.86  2011 0.72|0.93  2012 0.75|0.95  2013 0.58|0.85  2014 0.34|0.79  2015 0.46|0.76  2016 0.62|0.85  2017 0.31|0.73  2018 0.55|0.82  2019 0.31|0.64  2020 0.31|0.96  2021 0.55|0.90  2022 0.59|0.93  2023 0.28|0.67  2024 0.45|0.81  2025 0.43|0.66  2026 0.08|0.85
+V1 cash when Nifty 500 below 200-day avg       2005-2010 117.4/18 s5.92 0/7 | 2011-2021 50.1/25 s3.43 0/7 | 2022-now 40.9/19 s2.93 0/7 | 2025-now 9.5/19 s0.96 0/7 | all 63.5/25 s4.02 0/7
+    2011-2021: fails, 2022-now: fails 
+V2 half when market volatility is high         2005-2010 110.5/29 s5.31 0/7 | 2011-2021 65.0/18 s3.91 0/7 | 2022-now 48.6/15 s2.78 0/7 | 2025-now 26.7/15 s1.50 0/7 | all 72.0/29 s4.01 0/7
+    2011-2021: fails, 2022-now: fails 
+V3 review every 10 sessions                    2005-2010 128.7/32 s5.22 7/7 | 2011-2021 78.9/27 s4.15 6/7 | 2022-now 62.2/16 s3.15 4/7 | 2025-now 35.0/16 s1.74 4/7 | all 87.0/32 s4.20 6/7
+    2011-2021: fails, 2022-now: fails 
+V4 review every 42 sessions                    2005-2010 122.0/32 s5.33 3/7 | 2011-2021 72.6/28 s3.94 1/7 | 2022-now 59.0/15 s3.14 3/7 | 2025-now 31.4/15 s1.71 3/7 | all 81.3/32 s4.13 1/7
+    2011-2021: fails, 2022-now: fails 
+V5 + vote nearness to 52-week high             2005-2010 138.1/26 s5.71 7/7 | 2011-2021 76.5/25 s4.27 4/7 | 2022-now 63.0/17 s3.18 6/7 | 2025-now 34.0/17 s1.72 4/7 | all 88.0/27 s4.39 6/7
+    2011-2021: fails, 2022-now: fails 
+V6 overnight average over 63 sessions          2005-2010 141.3/32 s5.12 7/7 | 2011-2021 78.6/22 s4.57 6/7 | 2022-now 66.7/16 s3.43 6/7 | 2025-now 36.8/16 s1.92 6/7 | all 90.7/32 s4.42 7/7
+    2011-2021: passes B, 2022-now: passes A 
+V7 delivery share above the median             2005-2010 124.2/33 s5.12 0/7 | 2011-2021 76.2/27 s4.10 5/7 | 2022-now 43.1/16 s2.63 0/7 | 2025-now 0.4/16 s0.10 0/7 | all 79.4/33 s4.07 0/7
+    2011-2021: fails, 2022-now: fails 
+V8 rupees by inverse volatility                2005-2010 132.7/33 s5.44 7/7 | 2011-2021 74.2/25 s4.34 0/7 | 2022-now 64.0/16 s3.27 7/7 | 2025-now 37.1/16 s1.85 7/7 | all 85.8/33 s4.37 7/7
+    2011-2021: fails, 2022-now: fails 
+V9 sell only where it paid in the past year    2005-2010 122.3/33 s5.04 0/7 | 2011-2021 73.6/27 s3.60 1/7 | 2022-now 59.6/20 s2.46 2/7 | 2025-now 47.7/20 s1.74 7/7 | all 82.1/33 s3.64 0/7
+    2011-2021: fails, 2022-now: fails 
+V10 without the 20% wildest shares             2005-2010 148.4/33 s6.34 7/7 | 2011-2021 78.6/23 s5.23 5/7 | 2022-now 45.8/19 s2.88 0/7 | 2025-now 16.8/19 s1.10 0/7 | all 86.4/33 s4.95 5/7
+    2011-2021: fails, 2022-now: fails 
+V11 early exit 20% below the high              2005-2010 128.8/26 s5.85 4/7 | 2011-2021 70.0/20 s4.43 0/7 | 2022-now 52.3/15 s3.10 0/7 | 2025-now 25.0/14 s1.51 2/7 | all 79.7/26 s4.50 0/7
+    2011-2021: fails, 2022-now: fails 
+V12 + vote own slip open to close              2005-2010 147.3/28 s5.83 7/7 | 2011-2021 66.2/26 s3.87 0/7 | 2022-now 56.2/18 s3.13 2/7 | 2025-now 24.0/18 s1.45 1/7 | all 82.4/28 s4.26 2/7
+    2011-2021: fails, 2022-now: fails 
+years, plan: 05:237 06:159 07:228 08:-10 09:180 10:64 11:58 12:132 13:68 14:95 15:61 16:36 17:106 18:23 19:42 20:112 21:144 22:40 23:126 24:95 25:36 26:28
+years, held: 05:44 06:14 07:119 08:-75 09:42 10:-10 11:-19 12:12 13:-6 14:69 15:1 16:-24 17:84 18:-18 19:13 20:152 21:50 22:-18 23:83 24:30 25:-4 26:77
