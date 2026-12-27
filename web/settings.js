@@ -43,9 +43,9 @@ export function openSettings() {
         if (!confirm('Show your TOTP setup key? Anyone who sees it can generate your mStock codes. Do not screenshot or share it.')) return;
         keyLine.textContent = 'Setup key: ' + a.secret.replace(/(.{4})/g, '$1 ').trim(); reveal.textContent = 'Hide setup key'; };
       const copyKey = el('button', 'btn', 'Copy setup key'); copyKey.onclick = () => navigator.clipboard?.writeText(a.secret).then(() => { copyKey.textContent = 'Copied'; setTimeout(() => { copyKey.textContent = 'Copy setup key'; }, 1500); });
-      const row = el('div', 'row'); row.append(copy, reveal, copyKey); autoBox.append(code, row, keyLine);
+      const row = el('div', 'row'); row.append(copy, reveal, copyKey); const [codeF, codeIn] = fold('TOTP code and auto-login'); codeIn.append(code, row, keyLine); autoBox.append(codeF);
       const off = el('button', 'btn danger', 'Turn off auto-login'); off.style.width = '100%'; off.style.flex = 'none';
-      off.onclick = async () => { await clearAuto(); location.reload(); }; autoBox.append(off); return;
+      off.onclick = async () => { await clearAuto(); location.reload(); }; codeIn.append(off); return;
     }
     autoBox.append(el('p', 'hint', 'Needs TOTP enabled on mStock. Also needs your API key, entered under "API key and manual sign-in" below. Enter the TOTP setup key (the text under the QR code, or the otpauth:// link). Saved encrypted on this phone only.'));
     const ac = field('Client ID', 'mStock login ID', ''), ap = field('Password', 'mStock password', ''), as = field('TOTP setup key', 'Text under the QR code', '');
@@ -99,8 +99,8 @@ export function openSettings() {
   if (saved) { const del = el('button', 'btn danger', 'Disconnect'); del.onclick = () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }; row.append(del); }
   into.append(row); into = sheet;
   // Strategy lab: test the intraday strategy on ~1 year of real 15-minute history, using the saved mStock login.
-  sheet.append(el('h4', null, 'Intraday strategy lab'));
-  sheet.append(el('p', 'hint', 'Replays the intraday picks on a year of real 15-minute prices for 100 liquid stocks. The first run downloads data for 20 to 30 minutes with the app open; it resumes if interrupted.'));
+  const [labF, labIn] = fold('Intraday lab (stopped)'), [cloudF, cloudIn] = fold('Cloud backup');
+  labIn.append(el('p', 'hint', 'Replays the intraday picks on a year of real 15-minute prices for 100 liquid stocks. The first run downloads data for 20 to 30 minutes with the app open; it resumes if interrupted.'));
   const labOut = el('div'), labMsg = el('p', 'hint'), labBtn = el('button', 'btn', localStorage.getItem('sep.labResult') ? 'Run again (about 1 minute)' : 'Run the test'); labBtn.style.width = '100%'; labBtn.style.flex = 'none';
   const showLab = (r) => { labOut.textContent = ''; if (!r) return;
     const d = (t) => new Date(t + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -115,10 +115,9 @@ export function openSettings() {
   const unp = el('label', 'chk'), cb = el('input'); cb.type = 'checkbox'; try { cb.checked = JSON.parse(localStorage.getItem('sep.showUnproven')) === true; } catch {}
   cb.onchange = () => { try { localStorage.setItem('sep.showUnproven', JSON.stringify(cb.checked)); const L = JSON.parse(localStorage.getItem('sep.locks') || '{}'); delete L.INTRADAY; delete L.FNO; localStorage.setItem('sep.locks', JSON.stringify(L)); } catch {} location.reload(); }; // applies at once
   unp.append(cb, el('span', null, 'Show the unproven intraday and option picks anyway. They lost money in the test, so follow them on paper only.'));
-  sheet.append(labBtn, labMsg, labOut, unp);
+  labIn.append(labBtn, labMsg, labOut, unp);
   // Cloud sync: learning + history are kept in the GitHub repo and restored automatically on any new install.
-  sheet.append(el('h4', null, 'Cloud backup'));
-  const cbox = el('div'); sheet.append(cbox);
+  const cbox = el('div'); cloudIn.append(cbox); sheet.append(cloudF, labF);
   const fmt = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   getToken().then((tok) => {
     const last = +localStorage.getItem('sep.lastSync') || 0, err = localStorage.getItem('sep.lastSyncErr');
