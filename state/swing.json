@@ -1,6 +1,6 @@
 {
  "v": 2,
- "day": "2026-12-24",
+ "day": "2026-12-28",
  "mode": "paused",
  "label": "experimental",
  "strategy": {
@@ -10,19 +10,19 @@
   "name": "Smooth momentum, 10-day hold"
  },
  "gateOn": false,
- "breadth": 0.409,
+ "breadth": 0.41,
  "reasons": [
-  "evidence score 1.74, needs 2",
+  "evidence score 1.71, needs 2",
   "2011 to 2021 check: only matched the market, so it stays on paper"
  ],
  "test": {
-  "n": 385,
-  "win": 0.45454545454545453,
-  "meanR": 0.14616706699526782,
-  "nwT": 1.7422778533012386,
-  "pairedT2": 2.0637914384258558,
-  "cagr": 0.1228736721535042,
-  "maxDD": 0.14515150314510217
+  "n": 384,
+  "win": 0.453125,
+  "meanR": 0.14441347393910944,
+  "nwT": 1.7055212001287683,
+  "pairedT2": 2.0248894354125375,
+  "cagr": 0.1201776092792537,
+  "maxDD": 0.14515150314510272
  },
  "fwd": {
   "n": 0,
@@ -47,9 +47,9 @@
    "curStop": 2629.38,
    "open": true,
    "entry": 2785.4,
-   "last": 2916,
-   "pct": 4.7,
-   "dayNo": 8,
+   "last": 2840,
+   "pct": 2,
+   "dayNo": 9,
    "lane": "Leaders near highs"
   }
  ],
@@ -67,9 +67,9 @@
   },
   "top5": {
    "n": 596,
-   "win": 0.446,
-   "meanR": 0.124,
-   "avgPct": 0.97,
+   "win": 0.445,
+   "meanR": 0.121,
+   "avgPct": 0.95,
    "worstPct": -14.8,
    "p05Pct": -10.6,
    "bigLosses": []
@@ -84,22 +84,22 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 6
+    "fail": 7
    },
    "pass": 0,
-   "fail": 7,
+   "fail": 8,
    "reasons": [
-    "evidence score 1.74, needs 2",
+    "evidence score 1.71, needs 2",
     "2011 to 2021 check: only matched the market, so it stays on paper"
    ],
    "test": {
-    "n": 385,
-    "win": 0.45454545454545453,
-    "meanR": 0.14616706699526782,
-    "nwT": 1.7422778533012386,
-    "pairedT2": 2.0637914384258558,
-    "cagr": 0.1228736721535042,
-    "maxDD": 0.14515150314510217
+    "n": 384,
+    "win": 0.453125,
+    "meanR": 0.14441347393910944,
+    "nwT": 1.7055212001287683,
+    "pairedT2": 2.0248894354125375,
+    "cagr": 0.1201776092792537,
+    "maxDD": 0.14515150314510272
    },
    "fwd": {
     "n": 0,
@@ -116,24 +116,24 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 7
+    "fail": 8
    },
    "pass": 0,
-   "fail": 8,
+   "fail": 9,
    "reasons": [
-    "evidence score 0.75, needs 2",
-    "edge over random uptrend stocks 0.87, needs 1.5",
+    "evidence score 0.77, needs 2",
+    "edge over random uptrend stocks 0.94, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
    "test": {
     "n": 195,
     "win": 0.40512820512820513,
-    "meanR": 0.09911726042727458,
-    "nwT": 0.7450975814754051,
-    "pairedT2": 0.8672363380471317,
-    "cagr": 0.032332186861059764,
-    "maxDD": 0.24967910148276584
+    "meanR": 0.0988816895082388,
+    "nwT": 0.7666896317889177,
+    "pairedT2": 0.9391386345131654,
+    "cagr": 0.03342394793026049,
+    "maxDD": 0.24967910148276506
    },
    "fwd": {
     "n": 0,
@@ -150,24 +150,24 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 7
+    "fail": 8
    },
    "pass": 0,
-   "fail": 8,
+   "fail": 9,
    "reasons": [
     "average 0.01R per trade, needs 0.08R",
-    "evidence score 0.10, needs 2",
-    "edge over random uptrend stocks 0.44, needs 1.5",
+    "evidence score 0.07, needs 2",
+    "edge over random uptrend stocks 0.41, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
    "test": {
     "n": 400,
-    "win": 0.44,
-    "meanR": 0.010824055569825136,
-    "nwT": 0.09829814707381093,
-    "pairedT2": 0.4361875979779403,
-    "cagr": -0.002379768427369533,
+    "win": 0.4375,
+    "meanR": 0.005138485768830354,
+    "nwT": 0.06500122724689983,
+    "pairedT2": 0.4066925677462578,
+    "cagr": -0.004742757832432165,
     "maxDD": 0.30794727591484117
    },
    "fwd": {
@@ -185,25 +185,25 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 7
+    "fail": 8
    },
    "pass": 0,
-   "fail": 8,
+   "fail": 9,
    "reasons": [
-    "average 0.06R per trade, needs 0.08R",
-    "evidence score 0.69, needs 2",
-    "edge over random uptrend stocks 0.13, needs 1.5",
+    "average 0.05R per trade, needs 0.08R",
+    "evidence score 0.65, needs 2",
+    "edge over random uptrend stocks 0.15, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
    "test": {
     "n": 169,
     "win": 0.44970414201183434,
-    "meanR": 0.05668654295807142,
-    "nwT": 0.6861692422113767,
-    "pairedT2": 0.12906471280977666,
-    "cagr": 0.02302385898024273,
-    "maxDD": 0.1545857412138396
+    "meanR": 0.053457061590682024,
+    "nwT": 0.6454312106507053,
+    "pairedT2": 0.1491334600150899,
+    "cagr": 0.02146416549660768,
+    "maxDD": 0.15458574121384006
    },
    "fwd": {
     "n": 0,
@@ -214,6 +214,6 @@
    "validated": false
   }
  ],
- "renames": 269,
- "updatedAt": "2026-12-27T01:17:21.721Z"
+ "renames": 270,
+ "updatedAt": "2026-12-28T22:54:42.272Z"
 }

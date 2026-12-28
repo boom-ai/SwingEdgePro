@@ -1,81 +1,182 @@
 {
  "v": 1,
- "day": "2026-12-24",
+ "day": "2026-12-28",
  "start": "2026-12-24",
- "first": null,
+ "first": "2026-12-28",
  "n": 10,
  "invest": 0.8,
- "waiting": true,
- "hold": [],
- "out": [],
- "in": [
+ "waiting": false,
+ "hold": [
   {
    "symbol": "CUPID",
-   "last": 405.35,
+   "since": "2026-12-28",
+   "entry": 373.65,
+   "last": 373.65,
+   "bar": [
+    402,
+    405,
+    371
+   ],
+   "w": 0.08,
    "rank": 1,
-   "w": 0.08
+   "fresh": true
   },
   {
    "symbol": "SHREEJISPG",
-   "last": 938.3,
+   "since": "2026-12-28",
+   "entry": 844.5,
+   "last": 844.5,
+   "bar": [
+    943.8,
+    962.45,
+    844.5
+   ],
+   "w": 0.08,
    "rank": 2,
-   "w": 0.08
+   "fresh": true
   },
   {
    "symbol": "CPPLUS",
-   "last": 4393.8,
+   "since": "2026-12-28",
+   "entry": 4413.4,
+   "last": 4413.4,
+   "bar": [
+    4390,
+    4437.5,
+    4339.3
+   ],
+   "w": 0.08,
    "rank": 3,
-   "w": 0.08
+   "fresh": true
   },
   {
    "symbol": "SBC",
-   "last": 79.34,
+   "since": "2026-12-28",
+   "entry": 77.06,
+   "last": 77.06,
+   "bar": [
+    79.1,
+    79.47,
+    75.5
+   ],
+   "w": 0.08,
    "rank": 4,
-   "w": 0.08
+   "fresh": true
   },
   {
    "symbol": "SANSERA",
-   "last": 5393.2,
+   "since": "2026-12-28",
+   "entry": 5349.8,
+   "last": 5349.8,
+   "bar": [
+    5400,
+    5400,
+    5320.2
+   ],
+   "w": 0.08,
    "rank": 5,
-   "w": 0.08
+   "fresh": true
   },
   {
    "symbol": "ATHERENERG",
-   "last": 2160.6,
+   "since": "2026-12-28",
+   "entry": 2160,
+   "last": 2160,
+   "bar": [
+    2160.6,
+    2174.9,
+    2112
+   ],
+   "w": 0.08,
    "rank": 7,
-   "w": 0.08
+   "fresh": true
   },
   {
    "symbol": "WELCORP",
-   "last": 2286.8,
-   "rank": 8,
-   "w": 0.08
+   "since": "2026-12-28",
+   "entry": 2294.2,
+   "last": 2294.2,
+   "bar": [
+    2266,
+    2300.5,
+    2254
+   ],
+   "w": 0.08,
+   "rank": 6,
+   "fresh": true
   },
   {
    "symbol": "LAURUSLABS",
-   "last": 2916,
-   "rank": 9,
-   "w": 0.08
+   "since": "2026-12-28",
+   "entry": 2840,
+   "last": 2840,
+   "bar": [
+    2900,
+    2904.9,
+    2800
+   ],
+   "w": 0.08,
+   "rank": 10,
+   "fresh": true
   },
   {
    "symbol": "SYRMA",
-   "last": 1683,
-   "rank": 10,
-   "w": 0.08
+   "since": "2026-12-28",
+   "entry": 1623.9,
+   "last": 1623.9,
+   "bar": [
+    1655,
+    1669.7,
+    1541
+   ],
+   "w": 0.08,
+   "rank": 9,
+   "fresh": true
   },
   {
    "symbol": "TFCILTD",
-   "last": 161.12,
+   "since": "2026-12-28",
+   "entry": 161.05,
+   "last": 161.05,
+   "bar": [
+    162,
+    164,
+    156.11
+   ],
+   "w": 0.08,
    "rank": 11,
-   "w": 0.08
+   "fresh": true
   }
  ],
- "next": 0,
- "ret": 0,
+ "out": [],
+ "in": [],
+ "next": 20,
+ "ret": -0.00137,
  "idxRet": 0,
  "good": 0,
  "total": 0,
- "days": [],
+ "days": [
+  {
+   "day": "2026-12-28",
+   "ret": -0.00137,
+   "sold": 0,
+   "held": 0,
+   "list": [],
+   "in": [
+    "CUPID",
+    "SHREEJISPG",
+    "CPPLUS",
+    "SBC",
+    "SANSERA",
+    "ATHERENERG",
+    "WELCORP",
+    "LAURUSLABS",
+    "SYRMA",
+    "TFCILTD"
+   ],
+   "out": []
+  }
+ ],
  "test": [
   {
    "name": "2011 to 2021",
