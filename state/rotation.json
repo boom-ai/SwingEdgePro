@@ -11,15 +11,15 @@
   },
   "test": {
    "from": "2022-12-15",
-   "cagr": 0.324,
+   "cagr": 0.3247,
    "dd": 0.3583,
-   "low": 0.2923,
-   "high": 0.3699,
-   "idxCagr": 0.1192,
+   "low": 0.2929,
+   "high": 0.3705,
+   "idxCagr": 0.1181,
    "idxDd": 0.1884,
-   "t": 1.93,
+   "t": 1.95,
    "beats": 1,
-   "win": 0.4744,
+   "win": 0.4742,
    "perYear": 47,
    "why": []
   },
@@ -51,9 +51,9 @@
  "gold": {
   "symbol": "GOLDBEES",
   "w": 0.3,
-  "last": 102.11
+  "last": 102.52
  },
- "day": "2026-12-28",
+ "day": "2026-12-29",
  "on": true,
  "why": [],
  "start": "2026-12-22",
@@ -61,15 +61,15 @@
  "every": 21,
  "test": {
   "from": "2022-12-15",
-  "cagr": 0.307,
+  "cagr": 0.3078,
   "dd": 0.2227,
-  "low": 0.2843,
-  "high": 0.3393,
-  "idxCagr": 0.1192,
+  "low": 0.285,
+  "high": 0.34,
+  "idxCagr": 0.1181,
   "idxDd": 0.1884,
-  "t": 2.25,
+  "t": 2.27,
   "beats": 1,
-  "win": 0.4744,
+  "win": 0.4742,
   "perYear": 47,
   "why": []
  },
@@ -78,50 +78,58 @@
   {
    "symbol": "SHILPAMED",
    "entry": 942.9,
-   "last": 988.9,
-   "pct": 0.0467,
+   "last": 985.25,
+   "pct": 0.0429,
    "since": "2026-12-23",
    "rank": 14
   },
   {
-   "symbol": "TFCILTD",
-   "entry": 157,
-   "last": 161.05,
-   "pct": 0.0242,
-   "since": "2026-12-23",
-   "rank": 6
-  },
-  {
-   "symbol": "SANSERA",
-   "entry": 5249.7,
-   "last": 5349.8,
-   "pct": 0.0171,
-   "since": "2026-12-23",
-   "rank": 11
-  },
-  {
-   "symbol": "WELSPUNLIV",
-   "entry": 261.2,
-   "last": 265,
-   "pct": 0.0126,
-   "since": "2026-12-23",
-   "rank": 13
-  },
-  {
    "symbol": "DIVISLAB",
    "entry": 12900,
-   "last": 12954,
-   "pct": 0.0026,
+   "last": 13253,
+   "pct": 0.0258,
    "since": "2026-12-23",
-   "rank": 7
+   "rank": 8
   },
   {
    "symbol": "WELCORP",
    "entry": 2295,
-   "last": 2294.2,
-   "pct": -0.0019,
+   "last": 2353,
+   "pct": 0.0237,
+   "since": "2026-12-23",
+   "rank": 9
+  },
+  {
+   "symbol": "WELSPUNLIV",
+   "entry": 261.2,
+   "last": 267.45,
+   "pct": 0.0219,
+   "since": "2026-12-23",
+   "rank": 12
+  },
+  {
+   "symbol": "LAURUSLABS",
+   "entry": 2860,
+   "last": 2871.7,
+   "pct": 0.0025,
+   "since": "2026-12-23",
+   "rank": 3
+  },
+  {
+   "symbol": "SANSERA",
+   "entry": 5249.7,
+   "last": 5266.3,
+   "pct": 0.0012,
    "since": "2026-12-23",
    "rank": 10
+  },
+  {
+   "symbol": "SBC",
+   "entry": 78.21,
+   "last": 78.39,
+   "pct": 0.0003,
+   "since": "2026-12-23",
+   "rank": 2
   },
   {
    "symbol": "ATHERENERG",
@@ -129,83 +137,75 @@
    "last": 2160,
    "pct": -0.0022,
    "since": "2026-12-23",
-   "rank": 5
+   "rank": 7
   },
   {
    "symbol": "ANANDRATHI",
    "entry": 2490,
-   "last": 2482.7,
-   "pct": -0.0049,
+   "last": 2485,
+   "pct": -0.004,
    "since": "2026-12-23",
-   "rank": 12
+   "rank": 13
   },
   {
-   "symbol": "LAURUSLABS",
-   "entry": 2860,
-   "last": 2840,
-   "pct": -0.0085,
+   "symbol": "TFCILTD",
+   "entry": 157,
+   "last": 155.66,
+   "pct": -0.0101,
    "since": "2026-12-23",
-   "rank": 3
-  },
-  {
-   "symbol": "SBC",
-   "entry": 78.21,
-   "last": 77.06,
-   "pct": -0.0166,
-   "since": "2026-12-23",
-   "rank": 2
+   "rank": 6
   },
   {
    "symbol": "RAYMOND",
    "entry": 1106,
-   "last": 1068.9,
-   "pct": -0.0354,
+   "last": 1084.1,
+   "pct": -0.0217,
    "since": "2026-12-23",
-   "rank": 8
+   "rank": 5
   },
   {
    "symbol": "PVRINOX",
    "entry": 1650,
-   "last": 1593.9,
-   "pct": -0.0355,
+   "last": 1577.5,
+   "pct": -0.0454,
    "since": "2026-12-23",
-   "rank": 22
-  },
-  {
-   "symbol": "SHREEJISPG",
-   "entry": 904.8,
-   "last": 844.5,
-   "pct": -0.0685,
-   "since": "2026-12-23",
-   "rank": 4
+   "rank": 17
   },
   {
    "symbol": "CUPID",
    "entry": 404.1,
-   "last": 373.65,
-   "pct": -0.0768,
+   "last": 379.3,
+   "pct": -0.0628,
    "since": "2026-12-23",
-   "rank": 1,
+   "rank": 1
+  },
+  {
+   "symbol": "SHREEJISPG",
+   "entry": 904.8,
+   "last": 760.05,
+   "pct": -0.1616,
+   "since": "2026-12-23",
+   "rank": 4,
    "skip": true
   },
   {
    "symbol": "RATNAVEER",
    "entry": 329.35,
-   "last": 266.85,
-   "pct": -0.191,
+   "last": 240.2,
+   "pct": -0.2718,
    "since": "2026-12-23",
-   "rank": 15,
+   "rank": 18,
    "skip": true
   }
  ],
  "sell": [],
  "buy": [],
- "next": 18,
- "ret": -0.0146,
- "stocksRet": -0.0225,
- "goldRet": 0.0038,
- "idxRet": -0.0022,
- "days": 3,
+ "next": 17,
+ "ret": -0.0192,
+ "stocksRet": -0.0307,
+ "goldRet": 0.0078,
+ "idxRet": -0.0056,
+ "days": 4,
  "review": {
   "day": "2026-12-22",
   "buy": [
