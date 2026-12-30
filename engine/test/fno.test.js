@@ -45,7 +45,7 @@ test('live F&O: real scrip master + real option quotes only; nothing without a f
   const e = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t0, store: { get: k => (k === 'showUnproven' ? true : undefined), set() {} }, dataBases: ['/x/'] });
   await e._cycle(); const f = e._picks().filter(p => p.kind === 'FNO'); assert.ok(f.length > 0, 'no live F&O picks');
   const off = createEngine({ mode: 'live', provider: async () => u, feed, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] }); await off._cycle(); assert.equal(off._picks().filter(p => p.kind !== 'SWING').length, 0, 'a new phone never shows unproven day trades'); assert.equal(off.getState().dayTrade.INTRADAY.paused, true);
-  for (const p of f) { assert.ok(p.symbol.startsWith('NFO:')); assert.equal(p.lot, 250); assert.ok(Math.abs(p.buy - e._book.ltp(p.symbol)) < 0.06, 'buy = real premium'); }
+  for (const p of f) { assert.ok(p.symbol.startsWith('NFO:')); assert.equal(p.lot, 250); assert.equal(p.filled, false, 'waits for its trigger'); assert.ok(p.trigger > 0 && p.cancel > 0 && p.maxBuy >= p.buy); }
   const e2 = createEngine({ mode: 'live', provider: async () => u, feed: null, now: () => t0, store: { get: () => undefined, set() {} }, dataBases: ['/x/'] });
   await e2._cycle(); assert.equal(e2._picks().filter(p => p.kind === 'FNO').length, 0);
 });

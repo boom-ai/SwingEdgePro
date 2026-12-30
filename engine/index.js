@@ -4,7 +4,7 @@ import { Brain, PRIORS } from './learner.js';
 import { select, regime, LIMITS } from './selector.js'; import * as SEL from './selector.js';
 import { Book, DemoFeed, MStockFeed } from './feed.js'; import { PriceStream } from './stream.js';
 import { makeUniverse, rng } from './sim.js';
-import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, mirror, optName, bs } from './fno.js'; import { GAP, gapSide, niftyFuture, gapPairs, pickPair } from './gapopt.js'; import { levels } from './risk.js'; import { netR, tick, DAY_END } from './risk.js'; import { DIP, atr14, turnover20, dipUniverse, dipPicks, trustedRows } from './dip.js';
+import { buildCandidates, marketBreadth } from './candidates.js'; import { resolveEntry } from './ledger.js'; import { equityTokens, exchangeTokens } from './feed.js'; import { pickIntraday } from './intradaylab.js'; import { parseScriptMaster, chooseContract, optionLevels, impliedVol, mirror, optName, bs, ENTRY, MIN_RR, entryPlan, entryState, plausible } from './fno.js'; import { GAP, gapSide, niftyFuture, gapPairs, pickPair } from './gapopt.js'; import { levels } from './risk.js'; import { netR, tick, DAY_END } from './risk.js'; import { DIP, atr14, turnover20, dipUniverse, dipPicks, trustedRows } from './dip.js';
 
 const IST = t => { const d = new Date(t + 19800000); return { day: d.getUTCDay(), min: d.getUTCHours() * 60 + d.getUTCMinutes(), date: d.toISOString().slice(0, 10) }; };
 export const windowOf = t => { const { day, min } = IST(t); if (day === 0 || day === 6 || min >= 930 || isHoliday(t)) return 'CLOSED'; return min < 570 ? 'BEFORE' : min <= 630 ? 'OPEN' : 'PASSED'; }; // intraday issue window 09:30–10:30 IST
@@ -133,29 +133,57 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     scored.sort((a, b) => b.e - a.e);
     const chosen = [], per = { CE: 0, PE: 0 }, open = picks.filter(p => p.kind === 'FNO' && p.status === 'OPEN');
     for (const s of scored) {
-      if (chosen.length + open.length >= 5 || per[s.type] >= 3 || chosen.some(x => x.c.symbol === s.c.symbol) || open.some(p => p.underlying === s.c.symbol)) continue;
-      const k = chooseContract(ch.get(s.c.symbol), s.type, s.c.price, t); if (!k) continue; chosen.push({ ...s, k }); per[s.type]++;
+      if (chosen.length + open.length >= 5 || per[s.type] >= 2 || chosen.some(x => x.c.symbol === s.c.symbol) || open.some(p => p.underlying === s.c.symbol)) continue;
+      const sec = s.c.sector; if (sec && sec !== 'NA' && (chosen.some(x => x.type === s.type && x.c.sector === sec) || open.some(p => p.side === s.type && p.sector === sec))) continue; // three puts on three lenders is one bet, not three
+      const k = chooseContract(ch.get(s.c.symbol), s.type, s.c.price, t, 7); if (!k) continue; chosen.push({ ...s, k }); per[s.type]++;
     }
     if (!chosen.length) { locks.FNO = day; persist(); return; }
     const keys = chosen.map(s => 'NFO:' + s.k.ts);
-    if (!demo) { try { await feed.poll(keys, book, t); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } }
+    let traded = null; // contracts that have traded today; a contract that has not still shows an old price
+    if (!demo) { try { await feed.poll(keys, book, t); traded = await feed.ohlc(keys); } catch (e) { store.set('feedError', { t, msg: String(e?.message || e) }); throw e; } }
     for (const s of chosen) {
       const key = 'NFO:' + s.k.ts, spot = s.c.price, T = (s.k.expiry - t) / (365 * 864e5);
       const premium = demo ? Math.round(bs(s.type, spot, s.k.strike, T, 0.3) * 20) / 20 : book.ltp(key); if (!(premium >= 2)) continue;
-      const u = levels('INTRADAY', spot, s.c.atr, s.c.daily, dayTradeStatus('FNO').rec?.levels ?? undefined), up = u.target - u.buy, dn = u.buy - u.stop;
-      const ol = optionLevels({ type: s.type, spot, strike: s.k.strike, expiry: s.k.expiry, premium, uTarget: s.type === 'CE' ? spot + up : spot - up, uStop: s.type === 'CE' ? spot - dn : spot + dn, now: t });
-      if (!(ol.stop > 0 && ol.stop < ol.buy && ol.target > ol.buy && ol.rr >= 1.5)) continue;
+      if (!demo && ((traded.size && !traded.has(key)) || !plausible({ type: s.type, premium, spot, strike: s.k.strike, expiry: s.k.expiry, now: t, daily: s.c.daily }))) continue;
+      const q = quotes?.get(s.c.symbol) ?? { h: spot * 1.003, l: spot * 0.997 }, plan = entryPlan(s.type, q, s.c.atr), st0 = entryState(s.type, spot, plan, s.c.atr); if (st0 === 'CANCEL' || st0 === 'MISSED') continue;
+      // Levels are first worked out for the moment the share reaches its trigger, then set for good from the real price paid (watchFno).
+      const Ty = (s.k.expiry - t) / (365 * 864e5), iv = impliedVol(s.type, premium, spot, s.k.strike, Ty) ?? 0.3, ol = fnoLevels({ side: s.type, strike: s.k.strike, expiry: s.k.expiry, atr: s.c.atr, step: s.k.step }, plan.trigger, bs(s.type, plan.trigger, s.k.strike, Ty, iv), t);
+      if (!ol) continue; if (demo) feed?.anchor?.(s.c.symbol, spot);
       picks.push({ symbol: key, name: optName(s.k, s.c.symbol), underlying: s.c.symbol, side: s.type, lot: s.k.lot, token: s.k.token, expiry: s.k.expiry, kind: 'FNO', brainKey: 'FNO_' + s.type,
+        strike: s.k.strike, step: s.k.step, sector: s.c.sector, atr: s.c.atr, trigger: plan.trigger, cancel: plan.cancel, filled: false, maxBuy: ol.maxBuy,
         buy: ol.buy, target: ol.target, stop: ol.stop, x: s.x, p: s.e, id: `${day}:FNO:${key}`, status: 'OPEN', openedAt: t, day, rebased: true });
-      feed?.anchor?.(key, ol.buy);
+      feed?.anchor?.(key, premium);
     }
     locks.FNO = day; persist();
+  }
+  // Premium buy, target and stop for an option bought while the share is at `spot`. The share's stop is 0.6 of its average daily range away: 0.4 was inside its normal wobble. Null when the reward is too small.
+  function fnoLevels(p, spot, premium, t) {
+    const [ks, kt] = dayTradeStatus('FNO').rec?.levels ?? [ENTRY.stopAtr, ENTRY.targetAtr], d = p.side === 'CE' ? 1 : -1;
+    const ol = optionLevels({ type: p.side, spot, strike: p.strike, expiry: p.expiry, premium, uTarget: spot + d * kt * p.atr, uStop: spot - d * ks * p.atr, now: t, step: p.step });
+    return ol.stop > 0 && ol.stop < ol.buy && ol.target > ol.buy && ol.rr >= MIN_RR ? ol : null;
+  }
+  const waiting = p => p.kind === 'FNO' && p.trigger != null && !p.filled; // older saved picks have no trigger and carry on as before
+  const tell = e => { for (const cb of evSubs) { try { cb(e); } catch { /* listener errors never break the engine */ } } };
+  // An option pick that has not been bought yet. Returns true when it changed.
+  function watchFno(p, t, live) {
+    const { min, date } = IST(t), drop = (why, say) => { close(p, 'SKIPPED', null, null, t, false); history[history.length - 1].why = why; if (say) tell({ type: 'CANCEL', kind: 'FNO', symbol: p.name, why }); return true; };
+    if (!demo && (date !== p.day || min >= ENTRY.until)) return drop('the share never reached its trigger', false);
+    const spot = book.ltp(p.underlying); if (!live || spot == null || (!demo && book.age(p.underlying, t) > 15000)) return false;
+    const st = entryState(p.side, spot, p, p.atr); if (st === 'WAIT') { if (p.hold0) { p.hold0 = null; return true; } return false; }
+    if (st === 'CANCEL') return drop('the share went the other way first', true); if (st === 'MISSED') return drop('the share moved too far before the app saw it', true);
+    // Triggered: buy at the real asking price. Without live offers, use the last price, but only if it is still moving.
+    const o = book.offers(p.symbol, t), stay = why => { const c = p.hold0 !== why; p.hold0 = why; return c; };
+    if (o && (o.ask - o.bid) / o.ask > ENTRY.maxSpread) return stay('buy and sell prices too far apart');
+    if (!o && !demo && (book.age(p.symbol, t) > 15000 || t - book.movedAt(p.symbol) > ENTRY.stuckMs)) return stay('option price is stuck');
+    const px = o?.ask ?? book.ltp(p.symbol), ol = px > 0 && fnoLevels(p, spot, px, t); if (!px) return false; if (!ol) return drop('the option is too expensive for the likely gain', true);
+    Object.assign(p, { buy: ol.buy, target: ol.target, stop: ol.stop, maxBuy: ol.maxBuy, filled: true, filledAt: t, openedAt: t, lastT: t, lastPx: px, hold0: null });
+    tell({ type: 'TRIGGER', kind: 'FNO', symbol: p.name, underlying: p.underlying, spot, buy: p.buy, maxBuy: p.maxBuy, target: p.target, stop: p.stop, lot: p.lot }); return true;
   }
   // Closed-trade bookkeeping: every resolved pick goes to history; target/stop hits are announced to listeners (notifications).
   function close(p, st, exit, R, t, learn = true) {
     p.status = st; p.exit = exit; p.exitedAt = t;
     if (R != null) { p.R = R; if (learn) brains[p.brainKey || p.kind]?.observe(p.x, R); }
-    history.push({ id: p.id, symbol: p.symbol, name: p.name, lot: p.lot, side: p.side, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t, openedAt: p.openedAt, token: p.token, underlying: p.underlying, ...(p.kind === 'DIP' ? { filled: !!p.filled } : {}) });
+    history.push({ id: p.id, symbol: p.symbol, name: p.name, lot: p.lot, side: p.side, kind: p.kind, day: p.day, buy: p.buy, target: p.target, stop: p.stop, status: st, exit: exit ?? null, R: R ?? null, exitedAt: t, openedAt: p.openedAt, token: p.token, underlying: p.underlying, ...(p.kind === 'DIP' || p.trigger != null ? { filled: !!p.filled } : {}) });
     if (st === 'WON' || st === 'LOST' || st === 'TRAIL') for (const cb of evSubs) { try { cb({ type: st === 'WON' ? 'TARGET' : 'STOP', symbol: p.name || p.symbol, kind: p.kind, price: exit, buy: p.buy }); } catch { /* listener errors never break the engine */ } }
   }
   // Swing picks are multi-day: replay them against the nightly daily bars so hits that happened while the app was closed are still recorded (stop wins a same-day tie).
@@ -246,6 +274,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const { min, date } = IST(t), live = demo || sessionOf(t) === 'OPEN'; let changed = false;
     for (const p of picks) {
       if (p.status !== 'OPEN' || replaying.has(p)) continue;
+      if (waiting(p)) { if (watchFno(p, t, live)) changed = true; continue; }
       // Day trades (intraday + F&O) always end by 15:00 on their own day, whether or not the market or the app is open now.
       if (p.kind !== 'SWING' && !demo && (date !== p.day || min >= DAY_END)) {
         const last = p.lastT ? IST(p.lastT) : null;
@@ -292,14 +321,14 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   }
   // ---- live stream: prices pushed by mStock as trades happen. REST polling stays as the backup and as a cross-check.
   let lastRot = 0, lastOpen = 0, pushAt = null; const badRot = new Map(), rest = new Map(), stream = !demo && creds?.accessToken && WS ? new PriceStream({ ...creds, WS, onTick }) : null;
-  function onTick(sym, px, ts) {
+  function onTick(sym, px, ts, ob) {
     const r = rest.get(sym); if (r && Math.abs(px / r - 1) > (sym.startsWith('NFO:') ? 0.6 : 0.2)) return; // disagrees wildly with the quote API: wrong instrument or bad packet
     if (!r) return; // wait for one confirmed quote first
-    book.push(sym, px, now()); if (!pushAt) pushAt = setTimeout(() => { pushAt = null; const t = now(); resolve(t); emit(t, true); }, 150); // redraw at most ~6 times a second (force: the 0.9 s limit below is for quote polling only)
+    book.push(sym, px, now()); if (ob) book.depth(sym, ob[0], ob[1], now()); if (!pushAt) pushAt = setTimeout(() => { pushAt = null; const t = now(); resolve(t); emit(t, true); }, 150); // redraw at most ~6 times a second (force: the 0.9 s limit below is for quote polling only)
   }
   let tokDay = null, tokMap = store.get('streamTokens') ?? null, tokAt = 0;
   async function streamSync() { // work out instrument tokens, then keep the subscription equal to what is on screen
-    if (!stream) return; const t = now(), { date, min } = IST(t), open = picks.filter(p => p.status === 'OPEN'), all = [...new Set([...open.map(p => p.symbol), ...rotSyms()])];
+    if (!stream) return; const t = now(), { date, min } = IST(t), open = picks.filter(p => p.status === 'OPEN'), all = [...new Set([...open.map(p => p.symbol), ...open.filter(waiting).map(p => p.underlying), ...rotSyms()])];
     if (sessionOf(t) === 'CLOSED' || min < 540) return stream.close(); if (tokMap?.day !== date) tokMap = { day: date, m: {} };
     for (const s of all) { const k = feed?.tokens?.get(s); if (k) tokMap.m[s] = k; } // mStock names the stream code in every quote reply: the most reliable source
     for (const p of open) if (p.token && !tokMap.m[p.symbol]) tokMap.m[p.symbol] = +p.token;
@@ -309,7 +338,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
   const noteRest = (syms) => { for (const s of syms) { const v = feed?.last?.get(s) ?? book.ltp(s); if (v) rest.set(s, v); } };
   let rtt = null; const streamed = (syms, t, ms = 5000) => syms.filter(s => stream?.open && t - book.pushedAt(s) < ms);
   async function quotes() {
-    const t = now(), sess = sessionOf(t), { min } = IST(t), open = [...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))];
+    const t = now(), sess = sessionOf(t), { min } = IST(t), live0 = picks.filter(p => p.status === 'OPEN'), open = [...new Set([...live0.map(p => p.symbol), ...live0.filter(waiting).map(p => p.underlying)])]; // a waiting option also needs its share's price
     // Live polling from the 09:00 pre-open through 15:30; outside that, refresh the last traded price every 5 min so rows are never blank.
     const liveHours = sess !== 'CLOSED' && min >= 540, pollDue = demo || (liveHours ? streamed(open, t).length < Math.max(1, open.length) || t - lastOpen >= 4500 : t - lastSlow > 300000);
     if (feed && pollDue) { if (!liveHours) lastSlow = t; lastOpen = t; const ask = open.length ? open : ['RELIANCE'];
@@ -360,7 +389,7 @@ export function createEngine({ mode = 'live', provider, feed, now = () => Date.n
     const t = now(); const open = picks.filter(p => p.status === 'OPEN');
     return { reason: loadFailed && !uni ? 'NO_DATA' : 'NONE', window: windowOf(t), swingBreadth: store.get('swingBreadth')?.v ?? null, swingPlan: planState(), rotation: rotState(), night: demo || !store.get('nightPlan') ? null : { plan: store.get('nightPlan'), opens: (d => (d?.day === IST(t).date ? d.o : null))(store.get('nightDay')), ltp: Object.fromEntries(nightSyms().map(s => [s, book.ltp(s) ?? null])) }, gap: demo || !store.get('gapPlan') ? null : { plan: store.get('gapPlan'), today: (g => (g ? { ...g, ltp: g.key ? g.exit ?? book.ltp(g.key) ?? null : null } : null))(gapToday(t)) }, dip: demo ? null : { plan: store.get('dipPlan') ?? null, today: (d => (d?.day === IST(t).date ? d : null))(store.get('dip')) },
       confidence: confidenceOf(open), dayTrade: { INTRADAY: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('INTRADAY')), FNO: (({ paused, reason, rec, unproven }) => ({ paused, reason, rec, unproven }))(dayTradeStatus('FNO')), lab: (l => l ? { days: l.days, app: l.results?.['app picks | current 0.4/0.85 ATR'] ?? l.results?.['app today (fixed priors)'] } : null)(store.get('labResult')) }, asOf: book.newest || 0, priceAt: book.newest || null, streaming: !!stream?.live(), feedInfo: (o => ({ open: o.length, streamed: streamed(o, t, 15000).length, connected: !!stream?.open, rtt }))([...new Set(picks.filter(p => p.status === 'OPEN').map(p => p.symbol))]), holiday: store.get('holiday') === IST(t).date || (isHoliday(t) && ![0, 6].includes(IST(t).day)), session: store.get('holiday') === IST(t).date ? 'CLOSED' : sessionOf(t), feed: !feed || pollOk === false ? 'OFFLINE' : demo || (sessionOf(t) !== 'CLOSED' && IST(t).min >= 540) ? book.status(t, feed.delayed) : 'READY', // READY = logged in, market not live yet
-      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= DAY_END), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, waiting: p.kind === 'DIP' && !p.filled, trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
+      picks: open.map(p => ({ closing: p.kind !== 'SWING' && !demo && (IST(now()).date !== p.day || IST(now()).min >= DAY_END), symbol: p.symbol, name: p.name, kind: p.kind, day: p.day, hold: p.hold, entered: p.plan ? !!p.rebased : true, lot: p.lot, side: p.side, expiry: p.expiry, buy: p.buy, target: p.target, stop: p.stop, waiting: (p.kind === 'DIP' && !p.filled) || waiting(p), underlying: p.underlying, trigger: p.trigger, cancel: p.cancel, maxBuy: p.maxBuy, held: p.hold0 ?? null, spot: waiting(p) ? book.ltp(p.underlying) : null, movedAt: book.movedAt(p.symbol) || null, ...(book.offers(p.symbol, t) ?? {}), trail: !!p.trail, splitWait: !!p.splitWait, ltp: book.ltp(p.symbol) })), history: history.slice(-300) };
   }
   function emit(t, force) { if (!force && t - lastEmit < 900) return; lastEmit = t; const s = getState(); for (const cb of subs) cb(s); }
   return {

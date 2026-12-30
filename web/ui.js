@@ -1,4 +1,4 @@
-import { summarize, tradePnl, qtyFor, sharesFor } from './pnl.js'; import { makeNight, planMode, setPlan, nextSession } from './night.js';
+import { summarize, tradePnl, qtyFor, sharesFor } from './pnl.js'; import { makeNight, planMode, setPlan, nextSession } from './night.js'; import { optionNote } from './fnonote.js';
 const SECTIONS = [['DIP', 'Big-drop days'], ['GAP', 'Nifty gap option (F&O)'], ['SWING', 'Swing'], ['INTRADAY', 'Intraday'], ['FNO', 'Options (F&O)']];
 const KIND = { DIP: 'Big-drop day', INTRADAY: 'Intraday', SWING: 'Swing', FNO: 'F&O' };
 const expLabel = (e) => (e ? new Date(e + 19800000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '');
@@ -109,6 +109,7 @@ export function mountUI(root, engine, opts = {}) {
     node.textContent = r ? `${r.pnl >= 0 ? '+' : ''}${inr(r.pnl)}  ${pct(r.pct)}` : '';
     node.className = 'rpnl ' + (r ? (r.pnl >= 0 ? 'g' : 'r') : '');
   };
+  const paintNote = (n, p, st) => { const L = optionNote(p, { amt: getAmt(), now: Date.now(), open: st.session === 'OPEN' }), k = JSON.stringify(L); if (n.dataset.k === k) return; n.dataset.k = k; n.replaceChildren(...L.map(([c, t]) => el('p', c, t))); };
   // Under the swing picks: the lead strategy's paper trades and an honest scoreboard for every strategy being tested.
   const swingExtra = (list, sp) => {
     if (!sp?.lanes) return; const paper = sp.mode === 'paused' ? (sp.paper ?? []).filter((x) => x.open) : [];
@@ -170,8 +171,8 @@ export function mountUI(root, engine, opts = {}) {
         const bits = [p.kind === 'FNO' ? `${q / p.lot} lot${q / p.lot > 1 ? 's' : ''} (${q})` : `${q} share${q > 1 ? 's' : ''}`];
         if (p.kind === 'DIP') bits.push(p.waiting ? 'limit order, not bought yet' : 'bought at the limit'); if (p.kind === 'FNO') bits.push('expires ' + expLabel(p.expiry)); if (p.kind === 'SWING' && p.hold) bits.push(p.splitWait ? 'split or bonus, levels update tonight' : p.entered === false ? 'buy at next open' : p.trail ? 'stop rises with price' : `sell by day ${p.hold}`);
         left.append(el('small', 'qty', bits.join(' · '))); line.append(ltp, pnl); sym.append(left, line); paintPnl(pnl, p);
-        r.append(sym, cell(p.kind === 'DIP' ? 'Limit' : 'Buy', f(p.buy)), p.target == null ? cell('Exit', p.kind === 'DIP' ? '3 pm' : p.trail ? 'Trailing' : `Day ${p.hold}`, 'tgt') : cell('Target', f(p.target), 'tgt'), cell('Stop', f(p.stop), 'stp'));
-        list.append(r); rows.set(p.kind + ':' + p.symbol, { ltp, pnl, last: p.ltp });
+        r.append(sym, cell(p.kind === 'DIP' ? 'Limit' : p.kind === 'FNO' && p.waiting ? 'Buy near' : 'Buy', f(p.buy)), p.target == null ? cell('Exit', p.kind === 'DIP' ? '3 pm' : p.trail ? 'Trailing' : `Day ${p.hold}`, 'tgt') : cell('Target', f(p.target), 'tgt'), cell('Stop', f(p.stop), 'stp'));
+        list.append(r); const note = p.kind === 'FNO' ? el('div', 'onote') : null; if (note) { r.append(note); paintNote(note, p, st); } rows.set(p.kind + ':' + p.symbol, { ltp, pnl, note, last: p.ltp });
       }
       if (kind === 'SWING') swingExtra(list, st.swingPlan); if (kind === 'DIP') dipExtra(list, st.dip);
     }
@@ -184,7 +185,7 @@ export function mountUI(root, engine, opts = {}) {
     if (st.rotation) { const at = new Map([...st.rotation.hold, ...st.rotation.buy, ...(st.rotation.gold ? [st.rotation.gold] : [])].filter((x) => x.ltp != null).map((x) => [x.symbol, x.ltp])); for (const u of rotLive) u(st.rotation, at); }
     const late = st.priceAt && st.session === 'OPEN' && Date.now() - st.priceAt > 15000; stamp.hidden = !late; if (late) { stamp.className = 'stamp r'; stamp.textContent = 'Prices delayed, last update ' + new Date(st.priceAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' }); } // the header already says Live
     for (const p of st.picks) {
-      const r = rows.get(p.kind + ':' + p.symbol); if (!r || p.ltp === r.last) continue;
+      const r = rows.get(p.kind + ':' + p.symbol); if (r?.note) paintNote(r.note, p, st); if (!r || p.ltp === r.last) continue;
       r.ltp.textContent = f(p.ltp); paintPnl(r.pnl, p);
       if (p.ltp != null && r.last != null) { const c = p.ltp > r.last ? 'up' : 'down'; r.ltp.classList.remove('up', 'down'); void r.ltp.offsetWidth; r.ltp.classList.add(c); }
       r.last = p.ltp;
@@ -211,10 +212,11 @@ export function mountUI(root, engine, opts = {}) {
       if (sum.length) { const t = sum.reduce((q, p) => q + p.pnl, 0); h.append(el('span', 'hsum ' + (t >= 0 ? 'g' : 'r'), sgn(t))); }
       const list = el('div', 'list');
       for (const x of days.get(day).sort((a, b) => a.kind.localeCompare(b.kind) || a.symbol.localeCompare(b.symbol))) {
-        const r = el('div', 'hrow'), head = el('div', 'hh'), [label, tone] = x.status === 'OPEN' && x.closing ? ['Closing…', 'm'] : x.kind === 'DIP' && x.status === 'SKIPPED' ? ['Not filled', 'm'] : x.waiting ? ['Waiting', 'm'] : RESULT[x.status] ?? [x.status, 'm'], p = tradePnl(x, amt);
+        const r = el('div', 'hrow'), head = el('div', 'hh'), [label, tone] = x.status === 'OPEN' && x.closing ? ['Closing…', 'm'] : x.status === 'SKIPPED' && x.kind === 'FNO' ? ['Not bought', 'm'] : x.kind === 'DIP' && x.status === 'SKIPPED' ? ['Not filled', 'm'] : x.waiting ? ['Waiting', 'm'] : RESULT[x.status] ?? [x.status, 'm'], p = tradePnl(x, amt);
         head.append(el('b', null, x.name || x.symbol), el('span', 'chip ' + (x.status === 'EXPIRED' && p ? (p.pnl >= 0 ? 'g' : 'r') : tone), label)); r.append(head);
         r.append(el('div', 'hlv', `${KIND[x.kind] || x.kind} · buy ${f(x.buy)} · ${x.target == null ? (x.kind === 'DIP' ? 'sell by 3 pm' : 'no target') : 'target ' + f(x.target)} · stop ${f(x.stop)}`));
         if (p) { const q = el('div', 'hp'); q.append(el('span', 'm', `${x.status === 'OPEN' ? 'Now ' + f(x.ltp) : 'Exit ' + f(x.exit)} · ${p.q} ${x.kind === 'FNO' ? 'qty' : p.q === 1 ? 'share' : 'shares'}`), el('b', p.pnl >= 0 ? 'g' : 'r', `${sgn(p.pnl)} (${pct(p.pct)})`)); r.append(q); }
+        else if (x.status === 'SKIPPED' && x.why) r.append(el('div', 'hp m', `Not bought: ${x.why}.`));
         else if (x.status === 'UNTRACKED') r.append(el('div', 'hp m', x.why ? `${x.why[0].toUpperCase() + x.why.slice(1)}. The app keeps retrying.` : 'The app was closed at the exit and prices for that day are gone.'));
         list.append(r);
       }
