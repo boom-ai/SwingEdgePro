@@ -49,6 +49,8 @@ export async function testAlert() { // rings in 5 seconds, so the screen can be 
 }
 export function alertFor(e) {
   if (e.type === 'GAP') return [`Nifty gap option, on paper: ${e.name}`, `Nifty opened ${(e.g * 100).toFixed(1)}% ${e.g > 0 ? 'up' : 'down'}. Paper buy at ₹${e.buy.toFixed(2)}, sell at 3:20 pm. Do not use real money yet.`];
+  if (e.type === 'TRIGGER') return [`${e.symbol}: trigger hit, on paper`, `${e.underlying} is at ₹${e.spot.toFixed(2)}. Buy ₹${e.buy.toFixed(2)}, not above ₹${e.maxBuy.toFixed(2)}. Target ₹${e.target.toFixed(2)}, stop ₹${e.stop.toFixed(2)}. Sell by 3 pm. 1 lot costs ₹${Math.round(e.buy * e.lot).toLocaleString('en-IN')} and loses about ₹${Math.round((e.buy - e.stop) * e.lot).toLocaleString('en-IN')} at the stop.`];
+  if (e.type === 'CANCEL') return [`${e.symbol}: cancelled, do not buy`, `Reason: ${e.why}.`];
   if (e.type === 'NEW') return [`Big-drop day: ${e.list.length} stock${e.list.length > 1 ? 's' : ''} to buy, paper first`, e.list.map(x => `${x.symbol} limit ₹${x.buy.toFixed(2)}`).join(', ') + '. Sell by 3 pm.'];
   const pct = e.buy ? ((e.price - e.buy) / e.buy) * 100 : 0, kind = e.kind === 'INTRADAY' ? 'Intraday' : e.kind === 'FNO' ? 'Option' : e.kind === 'DIP' ? 'Big-drop day' : 'Swing';
   const sign = pct >= 0 ? '+' : '';

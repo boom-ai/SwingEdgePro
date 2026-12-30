@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # usage: tools/save.sh "commit message" files...   Commits result files and pushes them. Tries again when another job pushed at the same moment; on a conflict the newly computed file wins.
 set -e
+# A test build of a branch must never push that branch into main.
+if [ -n "$GITHUB_REF" ] && [ "$GITHUB_REF" != refs/heads/main ]; then echo "not main: nothing saved"; exit 0; fi
 m="$1"; shift
 git config user.name "swingedge-bot"; git config user.email "bot@users.noreply.github.com"
 git add -- "$@"

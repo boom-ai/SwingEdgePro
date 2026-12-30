@@ -1,9 +1,14 @@
 // One consistent price book: every ltp shown comes from the same snapshot instant, and staleness is never silent.
 export class Book {
   constructor() { this.m = new Map(); this.newest = 0; }
-  set(sym, ltp, ts = Date.now()) { if (!(ltp > 0)) return; const o = this.m.get(sym); if (o && (ts < o.ts || ts - (o.pushed ?? -1e9) < 5000)) return; this.m.set(sym, { ltp, ts, pushed: o?.pushed }); this.newest = Math.max(this.newest, ts); }
+  set(sym, ltp, ts = Date.now()) { if (!(ltp > 0)) return; const o = this.m.get(sym); if (o && (ts < o.ts || ts - (o.pushed ?? -1e9) < 5000)) return; this.m.set(sym, { ...o, ltp, ts, moved: o?.ltp === ltp ? o.moved : ts }); this.newest = Math.max(this.newest, ts); }
   // A streamed price outranks the quote API for 5 s: a quote reply can be older than the last trade already on screen.
-  push(sym, ltp, ts) { if (!(ltp > 0)) return; this.m.set(sym, { ltp, ts, pushed: ts }); this.newest = Math.max(this.newest, ts); }
+  push(sym, ltp, ts) { if (!(ltp > 0)) return; const o = this.m.get(sym); this.m.set(sym, { ...o, ltp, ts, pushed: ts, moved: o?.ltp === ltp ? o.moved : ts }); this.newest = Math.max(this.newest, ts); }
+  // Best buy and sell offers from the stream. An option's last price can be many minutes old; the offers show what it costs now.
+  depth(sym, bid, ask, ts) { const o = this.m.get(sym); if (o && bid > 0 && ask >= bid) Object.assign(o, { bid, ask, depthAt: ts }); }
+  offers(sym, now, ms = 15000) { const o = this.m.get(sym); return o?.depthAt && now - o.depthAt <= ms ? { bid: o.bid, ask: o.ask } : null; }
+  movedAt(sym) { return this.m.get(sym)?.moved ?? 0; } // when the price last changed, not when it was last asked for
+  age(sym, now) { const o = this.m.get(sym); return o ? now - o.ts : Infinity; }
   pushedAt(sym) { return this.m.get(sym)?.pushed ?? 0; }
   ltp(sym) { return this.m.get(sym)?.ltp ?? null; }
   status(now, delayed = false) { if (!this.newest) return 'OFFLINE'; const age = now - this.newest; return age <= 15e3 && !delayed ? 'LIVE' : age <= 180e3 ? 'DELAYED' : 'OFFLINE'; }

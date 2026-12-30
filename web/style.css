@@ -106,3 +106,4 @@ button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-vi
 .tests{margin-top:18px}.tests>div{padding:0 0 4px}.tests .sec{margin:0;border-top:1px solid var(--line)}.tests h2{margin:12px 12px 0}.tests .list{background:none;border:0;border-radius:0}.tests .empty{padding:4px 12px 6px}.tests .why{border-top:0;margin:0}.tests .why summary{color:var(--mute)}
 .fold .sec{margin-top:10px}.amt.inl{margin-top:12px}.fold[hidden]{display:none}
 .lab.in td{white-space:nowrap}
+.onote{grid-column:1/-1;display:grid;gap:3px}.onote p{margin:0;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}.onote .m{color:var(--mute)}.onote .a{color:var(--a)}.onote .g{color:var(--g)}.onote .r{color:var(--r)}
