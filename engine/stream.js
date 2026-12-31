@@ -4,7 +4,7 @@
 // Full packets (184 or 200 bytes) also carry the order book from byte 64: five buy then five sell offers of 12 bytes (quantity, price, orders). The best of each side is returned as [bid, ask].
 export function parseTicks(buf) {
   const v = new DataView(buf), out = []; if (v.byteLength < 4) return out; let o = 2;
-  for (let n = v.getUint16(0, false); n > 0 && o + 2 <= v.byteLength; n--) { const len = v.getUint16(o, false); o += 2; if (len >= 8 && o + 8 <= v.byteLength) { const T = [v.getUint32(o, false), v.getUint32(o + 4, false) / 100]; if ((len === 184 || len === 200) && o + len <= v.byteLength) { const bid = v.getUint32(o + 68, false) / 100, ask = v.getUint32(o + 128, false) / 100; if (bid > 0 && ask >= bid) T.push([bid, ask]); } out.push(T); } o += len; }
+  for (let n = v.getUint16(0, false); n > 0 && o + 2 <= v.byteLength; n--) { const len = v.getUint16(o, false); o += 2; if (len >= 8 && o + 8 <= v.byteLength) { const T = [v.getUint32(o, false), v.getUint32(o + 4, false) / 100]; if ((len === 184 || len === 200) && o + len <= v.byteLength) { const bid = v.getUint32(o + 68, false) / 100, ask = v.getUint32(o + 128, false) / 100; if (ask > 0 && (bid === 0 || ask >= bid)) T.push([bid, ask]); /* bid 0: sellers but no buyers */ } out.push(T); } o += len; }
   return out;
 }
 export class PriceStream {
