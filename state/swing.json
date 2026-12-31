@@ -1,6 +1,6 @@
 {
  "v": 2,
- "day": "2026-12-30",
+ "day": "2026-12-31",
  "mode": "paused",
  "label": "experimental",
  "strategy": {
@@ -10,7 +10,7 @@
   "name": "Smooth momentum, 10-day hold"
  },
  "gateOn": false,
- "breadth": 0.341,
+ "breadth": 0.392,
  "reasons": [
   "evidence score 1.70, needs 2",
   "2011 to 2021 check: only matched the market, so it stays on paper"
@@ -19,10 +19,10 @@
   "n": 380,
   "win": 0.45526315789473687,
   "meanR": 0.14704685859534947,
-  "nwT": 1.7015641338444463,
-  "pairedT2": 1.9482037185576464,
-  "cagr": 0.11981239040254144,
-  "maxDD": 0.14515150314510283
+  "nwT": 1.6968768072875293,
+  "pairedT2": 1.9615599929714869,
+  "cagr": 0.11939219033036008,
+  "maxDD": 0.14515150314510206
  },
  "fwd": {
   "n": 0,
@@ -62,10 +62,10 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 9
+    "fail": 10
    },
    "pass": 0,
-   "fail": 10,
+   "fail": 11,
    "reasons": [
     "evidence score 1.70, needs 2",
     "2011 to 2021 check: only matched the market, so it stays on paper"
@@ -74,10 +74,10 @@
     "n": 380,
     "win": 0.45526315789473687,
     "meanR": 0.14704685859534947,
-    "nwT": 1.7015641338444463,
-    "pairedT2": 1.9482037185576464,
-    "cagr": 0.11981239040254144,
-    "maxDD": 0.14515150314510283
+    "nwT": 1.6968768072875293,
+    "pairedT2": 1.9615599929714869,
+    "cagr": 0.11939219033036008,
+    "maxDD": 0.14515150314510206
    },
    "fwd": {
     "n": 0,
@@ -94,12 +94,12 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 10
+    "fail": 11
    },
    "pass": 0,
-   "fail": 11,
+   "fail": 12,
    "reasons": [
-    "evidence score 0.74, needs 2",
+    "evidence score 0.68, needs 2",
     "edge over random uptrend stocks 0.88, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
@@ -107,11 +107,11 @@
    "test": {
     "n": 195,
     "win": 0.40512820512820513,
-    "meanR": 0.09638554380845572,
-    "nwT": 0.7431926003753732,
-    "pairedT2": 0.8790308149665931,
-    "cagr": 0.03230098203325804,
-    "maxDD": 0.24967910148276595
+    "meanR": 0.09398906272826474,
+    "nwT": 0.6826230787932953,
+    "pairedT2": 0.8771842994741011,
+    "cagr": 0.029340845193094767,
+    "maxDD": 0.24967910148276518
    },
    "fwd": {
     "n": 0,
@@ -128,14 +128,14 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 10
+    "fail": 11
    },
    "pass": 0,
-   "fail": 11,
+   "fail": 12,
    "reasons": [
     "average 0.01R per trade, needs 0.08R",
-    "evidence score 0.03, needs 2",
-    "edge over random uptrend stocks 0.31, needs 1.5",
+    "evidence score -0.01, needs 2",
+    "edge over random uptrend stocks 0.28, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
@@ -143,10 +143,10 @@
     "n": 396,
     "win": 0.4393939393939394,
     "meanR": 0.00578946059927174,
-    "nwT": 0.03498384803108764,
-    "pairedT2": 0.30501214830473605,
-    "cagr": -0.006873333749079613,
-    "maxDD": 0.30794727591484183
+    "nwT": -0.012815745337282294,
+    "pairedT2": 0.2824025782719948,
+    "cagr": -0.010242901191429787,
+    "maxDD": 0.3079472759148417
    },
    "fwd": {
     "n": 7,
@@ -163,25 +163,25 @@
    "prevOn": false,
    "base": {
     "pass": 0,
-    "fail": 10
+    "fail": 11
    },
    "pass": 0,
-   "fail": 11,
+   "fail": 12,
    "reasons": [
     "average 0.05R per trade, needs 0.08R",
-    "evidence score 0.68, needs 2",
-    "edge over random uptrend stocks 0.22, needs 1.5",
+    "evidence score 0.66, needs 2",
+    "edge over random uptrend stocks 0.26, needs 1.5",
     "not profitable in both halves of the test",
     "not checked on 2011 to 2021"
    ],
    "test": {
     "n": 169,
     "win": 0.44970414201183434,
-    "meanR": 0.05182515405494127,
-    "nwT": 0.6768875194606611,
-    "pairedT2": 0.21621488948827033,
-    "cagr": 0.02288844009231239,
-    "maxDD": 0.15458574121384194
+    "meanR": 0.053430288753417904,
+    "nwT": 0.6599851056106683,
+    "pairedT2": 0.2564323619493481,
+    "cagr": 0.022065571483514734,
+    "maxDD": 0.1545857412138416
    },
    "fwd": {
     "n": 0,
@@ -193,5 +193,5 @@
   }
  ],
  "renames": 270,
- "updatedAt": "2026-12-30T20:55:24.461Z"
+ "updatedAt": "2026-12-31T20:07:57.282Z"
 }
