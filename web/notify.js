@@ -27,7 +27,7 @@ export async function notify(title, body) {
 const DAILY = 910000, HM = (h, m) => (h * 60 + m) * 60e3;
 export const SAY = {
   ready: ['mStock: get ready', 'Order time is in 10 minutes. Open the app for the list.'], sell: ['mStock: time to sell', 'Place the limit sell orders now, before 9:05 am. The list is in the app.'],
-  cancel: ['mStock: cancel unsold orders', 'Cancel the sell orders that did not go through. Keep those shares today.'], buy: ['mStock: time to buy', 'Buy now at market, before 3:25 pm. The list is in the app.'], trade: ['mStock: monthly review', 'Sell and buy what the Monthly plan shows today.'],
+  cancel: ['mStock: cancel unsold orders', 'Cancel the sell orders that did not go through. Keep those shares today.'], buy: ['mStock: time to buy', 'Buy at market before 3:25 pm. Open the app first: it says which shares not to buy.'], trade: ['mStock: monthly review', 'Sell and buy what the Monthly plan shows today.'],
 };
 const sessions = (day, isOff) => { const out = []; for (let d = Date.parse(day + 'T00:00:00Z') - 19800000 + 864e5; out.length < 45; d += 864e5) if (!isOff(d + 432e5)) out.push(d); return out; }; // midnights (India) of the trading days after `day`
 // Daily plan: [[time, kind]]. Shares are bought on day 1, held on day 2 and sold from day 3, so there is nothing to do before that except the first purchase.

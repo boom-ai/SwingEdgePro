@@ -5,7 +5,8 @@ export class Book {
   // A streamed price outranks the quote API for 5 s: a quote reply can be older than the last trade already on screen.
   push(sym, ltp, ts) { if (!(ltp > 0)) return; const o = this.m.get(sym); this.m.set(sym, { ...o, ltp, ts, pushed: ts, moved: o?.ltp === ltp ? o.moved : ts }); this.newest = Math.max(this.newest, ts); }
   // Best buy and sell offers from the stream. An option's last price can be many minutes old; the offers show what it costs now.
-  depth(sym, bid, ask, ts) { const o = this.m.get(sym); if (o && bid > 0 && ask >= bid) Object.assign(o, { bid, ask, depthAt: ts }); }
+  depth(sym, bid, ask, ts) { const o = this.m.get(sym); if (o && bid > 0 && ask >= bid) Object.assign(o, { bid, ask, depthAt: ts, noBidAt: 0 }); else if (o && bid === 0 && ask > 0) o.noBidAt = ts; }
+  noBuyers(sym, now, ms = 15000) { const o = this.m.get(sym); return !!o?.noBidAt && now - o.noBidAt <= ms; }
   offers(sym, now, ms = 15000) { const o = this.m.get(sym); return o?.depthAt && now - o.depthAt <= ms ? { bid: o.bid, ask: o.ask } : null; }
   movedAt(sym) { return this.m.get(sym)?.moved ?? 0; } // when the price last changed, not when it was last asked for
   age(sym, now) { const o = this.m.get(sym); return o ? now - o.ts : Infinity; }

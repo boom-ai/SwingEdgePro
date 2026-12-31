@@ -8,6 +8,8 @@ export function dipPicks(rows) { // rows of the universe with the day's opening 
   const m = rows.reduce((s, r) => s + r.o / r.pc - 1, 0) / (rows.length || 1), act = m <= DIP.market;
   return { market: m, act, picks: act ? rows.filter(r => r.o / r.pc - 1 <= DIP.stock).sort((a, b) => a.o / a.pc - b.o / b.pc).slice(0, DIP.n) : [] };
 }
+// Opened at its lower limit (5, 10 or 20%) and has not moved: no buyers, so a purchase could not be sold by 3 pm. The test never counted these either: it needs a trade below the opening price.
+export const stuckLow = (q, pc) => q.h === q.l && q.c === q.o && [0.05, 0.1, 0.2].some(b => Math.abs(1 - q.o / pc - b) < 0.0015);
 // Which previous close to trust. The quote's own "close" catches splits, ex-dates and out-of-date nightly data; a stock where the two disagree is left out.
 // If the quote's close just repeats the last price, it is not a previous close and is ignored.
 export function trustedRows(uni, quotes) {

@@ -51,3 +51,28 @@ test('a holiday saved as a copy of the day before is recognised and removed', ()
   const csv = 'SYMBOL, SERIES, DATE1, PREV_CLOSE, OPEN_PRICE, HIGH_PRICE, LOW_PRICE, LAST_PRICE, CLOSE_PRICE, AVG_PRICE, TTL_TRD_QNTY, TURNOVER_LACS, NO_OF_TRADES, DELIV_QTY, DELIV_PER\nAAA, EQ, 24-Dec-2026, 1, 2, 3, 1, 2, 2, 2, 100, 5, 9, 50, 50.00\n'; assert.equal(bhavDate(csv), '2026-12-24'); assert.equal(parseBhav(csv).length, 1); assert.equal(bhavDate('SYMBOL,SERIES\nA,EQ'), null);
   const day = s => Array.from({ length: 60 }, (_, i) => [`S${i}`, 100 + i + s, 105 + i, 95 + i, 101 + i + s, 1000 + i, 1, 40]), store = { days: { '2026-12-23': day(0), '2026-12-24': day(1), '2026-12-25': day(1), '2026-12-28': day(2) } }; store.days['2026-12-28'][0] = store.days['2026-12-24'][0]; assert.deepEqual(dropCopies(store), ['2026-12-25']); assert.deepEqual(Object.keys(store.days), ['2026-12-23', '2026-12-24', '2026-12-28']);
 });
+
+// ---------- never buy into a crash (TFCILTD, 30 and 31 December 2026)
+import { unsafe, crashed } from '../night.js'; import { dontBuy, makeNight } from '../../web/night.js'; import { stuckLow } from '../dip.js'; import { Book } from '../feed.js'; import { parseTicks } from '../stream.js';
+test('crash check: two-day fall, lower limit, no buyers; ordinary falls pass', () => {
+  assert.equal(unsafe({ c: 99.9, l: 99.9, pc: 124.87, pc2: 155.55 }), 'crash'); assert.equal(unsafe({ c: 92, l: 88, pc: 95, pc2: 110 }), 'crash'); assert.equal(unsafe({ c: 85, l: 84, pc: 100 }), 'crash');
+  assert.equal(unsafe({ c: 95, l: 95, pc: 100, pc2: 100 }), 'limit'); assert.equal(unsafe({ c: 95, l: 90, pc: 100, pc2: 100, noBid: true }), 'limit'); assert.equal(unsafe({ c: 95, l: 93, pc: 100, pc2: 100 }), null); assert.equal(unsafe({ c: 98, l: 98, pc: 100, pc2: 100, noBid: true }), null); assert.equal(unsafe({ c: null, pc: 100 }), null);
+  const b = [[100, 100, 100, 100], [100, 100, 80, 80], [80, 82, 78, 80], [80, 82, 79, 81]].map(([o, h, l, c]) => ({ o, h, l, c })); assert.deepEqual([1, 2, 3].map(p => crashed(b, p)), [false, true, false]);
+});
+test('paper record: sold in the morning, not bought back in the crash, bought later at the full cost', () => {
+  const bars = [flat, flat, flat, [101, 101, 80, 80], [70, 71, 64, 64], [64, 66, 63, 65], [65, 66, 64, 65]], g = go(bars, { avoid: crashed }), q = (1 - C) / 100, cash = q * 101 * (1 - C), old = go(bars);
+  near((1 - C) * (1 + g.x[3]), cash); near(g.x[4], 0); near(g.x[5], 0); /* 65 is still 19% below 80 */ near((1 - C) * (1 + g.x[3]) * (1 + g.x[6]), cash - q * 65 * C); assert.ok(old.x[3] < -0.01 || old.x[4] < -0.1, 'without the rule the second fall is taken'); assert.equal(g.x.state.hold.get(0).back, 0);
+});
+test('no buyers is read from the order book; a real offer clears it; a limit-down opening is not a big-drop purchase', () => {
+  const p = new ArrayBuffer(2 + 2 + 184), v = new DataView(p); v.setUint16(0, 1); v.setUint16(2, 184); v.setUint32(4, 7); v.setUint32(8, 9960); v.setUint32(4 + 128, 9960); assert.deepEqual(parseTicks(p), [[7, 99.6, [0, 99.6]]]);
+  const k = new Book(); k.set('A', 99.6, 1000); k.depth('A', 0, 99.6, 1000); assert.equal(k.noBuyers('A', 2000), true); assert.equal(k.offers('A', 2000), null); assert.equal(k.noBuyers('A', 20000), false); k.depth('A', 99, 99.6, 3000); assert.equal(k.noBuyers('A', 3000), false); assert.deepEqual(k.offers('A', 3000), { bid: 99, ask: 99.6 });
+  assert.equal(stuckLow({ o: 80, h: 80, l: 80, c: 80 }, 100), true); assert.equal(stuckLow({ o: 80, h: 81, l: 79, c: 80 }, 100), false); assert.equal(stuckLow({ o: 93, h: 93, l: 93, c: 93 }, 100), false);
+});
+test('screen: the crashed share is under Do not buy and stays there; the rest are still bought back', () => {
+  const E = (tag, cls, text) => ({ tag, cls, kids: [], own: text ?? '', set textContent(v) { this.own = v; this.kids = []; }, get textContent() { return this.own + this.kids.map(k => k.textContent ?? k).join(' '); }, append(...a) { this.kids.push(...a); }, addEventListener() {} });
+  globalThis.document ??= { activeElement: null }; const n = makeNight({ el: E, f: x => (x == null ? '' : String(x)), inr: x => '₹' + Math.round(x), sgn: String, p1: String, dm: String, dayLabel: String, getPort: () => 100000, portInput: () => E('p'), planPick: () => null, howTo: () => [] });
+  const P = { ...plan, day: '2026-12-30', out: [], hold: [hold('TFCILTD', 124.87, { prev: 155.55 }), hold('AAA', 100, { prev: 100 })] }, st = o => ({ now: at(31, 15, 20), feed: 'LIVE', night: { plan: P, opens: { TFCILTD: [125.15, 124.87], AAA: [101, 100] }, ltp: { TFCILTD: 99.9, AAA: 100.5 }, lows: { TFCILTD: 99.9, AAA: 99 }, noBid: [], ...o } });
+  assert.equal(dontBuy(P.hold[0], st().night), 'crash'); n.render(st(), true); let t = n.sec.textContent; assert.match(t, /Do not buy.*TFCILTD.*Skip/s); assert.match(t, /Buy 1 at market/); assert.match(t, /AAA.*Buy back/s); assert.doesNotMatch(t, /Not checked/);
+  n.render(st({ ltp: { TFCILTD: 140, AAA: 100.5 } }), true); assert.match(n.sec.textContent, /Do not buy.*TFCILTD/s, 'stays out for the day'); n.render(st({ ltp: { TFCILTD: 99.9 }, lows: { TFCILTD: 99.9 } }), true); assert.match(n.sec.textContent, /Not checked for a crash, no live price: AAA/);
+  n.render({ ...st(), now: at(31, 11, 0) }, true); assert.match(n.sec.textContent, /Do not buy back/);
+});

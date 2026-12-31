@@ -2,7 +2,7 @@
 
 Android app for Indian shares (NSE). One screen says what to do and when; the analysis runs every evening on GitHub.
 
-- **Daily plan** (`engine/night.js`, `tools/nightplan.mjs`): 10 strong shares held overnight, sold in the opening auction when they open at or above yesterday's close, bought back at the close. Tests: `tools/nighttest*.mjs`, `tools/nightfinal.mjs`, results in `state/nightfinal.json`.
+- **Daily plan** (`engine/night.js`, `tools/nightplan.mjs`): 10 strong shares held overnight, sold in the opening auction when they open at or above yesterday's close, bought back at the close. A share that has crashed (15% in two sessions) or is stuck at its lower limit is not bought back that day (`unsafe`). Tests: `tools/nighttest*.mjs`, `tools/nightfinal.mjs`, results in `state/nightfinal.json`.
 - **Monthly plan** (`engine/rotation.js`, `tools/rotationplan.mjs`): the 15 strongest shares plus 30% gold, reviewed about once a month.
 - **Big-drop days** (`engine/dip.js`, `tools/dipplan.mjs`): buys sharp opening drops when the whole market opens 1% or more down.
 - Swing, everyday intraday and option picks are switched off: they did not make money in testing.
