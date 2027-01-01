@@ -11,18 +11,18 @@
   },
   "test": {
    "from": "2022-12-15",
-   "cagr": 0.2502,
+   "cagr": 0.2507,
    "dd": 0.3583,
-   "low": 0.2229,
-   "high": 0.291,
-   "idxCagr": 0.1177,
+   "low": 0.2238,
+   "high": 0.292,
+   "idxCagr": 0.1173,
    "idxDd": 0.1884,
-   "t": 1.21,
+   "t": 1.22,
    "beats": 1,
-   "win": 0.4741,
+   "win": 0.4742,
    "perYear": 47,
    "why": [
-    "evidence score 1.21, needs 1.65"
+    "evidence score 1.22, needs 1.65"
    ]
   },
   "y22": {
@@ -53,128 +53,119 @@
  "gold": {
   "symbol": "GOLDBEES",
   "w": 0.3,
-  "last": 101.44
+  "last": 101.67
  },
- "day": "2026-12-31",
+ "day": "2027-01-01",
  "on": false,
  "why": [
-  "evidence score 1.54, needs 1.65"
+  "evidence score 1.56, needs 1.65"
  ],
  "start": "2026-12-22",
  "n": 15,
  "every": 21,
  "test": {
   "from": "2022-12-15",
-  "cagr": 0.2571,
+  "cagr": 0.2576,
   "dd": 0.2227,
-  "low": 0.2374,
-  "high": 0.2862,
-  "idxCagr": 0.1177,
+  "low": 0.2381,
+  "high": 0.287,
+  "idxCagr": 0.1173,
   "idxDd": 0.1884,
-  "t": 1.54,
+  "t": 1.56,
   "beats": 1,
-  "win": 0.4741,
+  "win": 0.4742,
   "perYear": 47,
   "why": [
-   "evidence score 1.54, needs 1.65"
+   "evidence score 1.56, needs 1.65"
   ]
  },
  "waiting": false,
  "hold": [
   {
-   "symbol": "SANSERA",
-   "entry": 5249.7,
-   "last": 5486.9,
-   "pct": 0.0431,
-   "since": "2026-12-23",
-   "rank": 8
-  },
-  {
-   "symbol": "WELSPUNLIV",
-   "entry": 261.2,
-   "last": 271.65,
-   "pct": 0.038,
-   "since": "2026-12-23",
-   "rank": 14
-  },
-  {
-   "symbol": "WELCORP",
-   "entry": 2295,
-   "last": 2345,
-   "pct": 0.0202,
-   "since": "2026-12-23",
-   "rank": 10
-  },
-  {
    "symbol": "RAYMOND",
    "entry": 1106,
-   "last": 1123.6,
-   "pct": 0.0139,
+   "last": 1158.8,
+   "pct": 0.0457,
    "since": "2026-12-23",
    "rank": 2
   },
   {
-   "symbol": "DIVISLAB",
-   "entry": 12900,
-   "last": 13080,
-   "pct": 0.0124,
-   "since": "2026-12-23",
-   "rank": 6
-  },
-  {
-   "symbol": "ANANDRATHI",
-   "entry": 2490,
-   "last": 2490,
-   "pct": -0.002,
-   "since": "2026-12-23",
-   "rank": 12
-  },
-  {
-   "symbol": "SHILPAMED",
-   "entry": 942.9,
-   "last": 940.2,
-   "pct": -0.0048,
-   "since": "2026-12-23",
-   "rank": 11
-  },
-  {
-   "symbol": "PVRINOX",
-   "entry": 1650,
-   "last": 1607.5,
-   "pct": -0.0273,
-   "since": "2026-12-23",
-   "rank": 20
-  },
-  {
-   "symbol": "ATHERENERG",
-   "entry": 2161.3,
-   "last": 2097.7,
-   "pct": -0.0309,
+   "symbol": "SANSERA",
+   "entry": 5249.7,
+   "last": 5403,
+   "pct": 0.0272,
    "since": "2026-12-23",
    "rank": 7
   },
   {
+   "symbol": "WELSPUNLIV",
+   "entry": 261.2,
+   "last": 266.3,
+   "pct": 0.0175,
+   "since": "2026-12-23",
+   "rank": 15
+  },
+  {
+   "symbol": "DIVISLAB",
+   "entry": 12900,
+   "last": 13097,
+   "pct": 0.0137,
+   "since": "2026-12-23",
+   "rank": 5
+  },
+  {
+   "symbol": "WELCORP",
+   "entry": 2295,
+   "last": 2320.4,
+   "pct": 0.0095,
+   "since": "2026-12-23",
+   "rank": 11
+  },
+  {
+   "symbol": "ANANDRATHI",
+   "entry": 2490,
+   "last": 2475,
+   "pct": -0.008,
+   "since": "2026-12-23",
+   "rank": 13
+  },
+  {
+   "symbol": "SHILPAMED",
+   "entry": 942.9,
+   "last": 936.35,
+   "pct": -0.0089,
+   "since": "2026-12-23",
+   "rank": 10
+  },
+  {
+   "symbol": "PVRINOX",
+   "entry": 1650,
+   "last": 1607.6,
+   "pct": -0.0272,
+   "since": "2026-12-23",
+   "rank": 19
+  },
+  {
+   "symbol": "ATHERENERG",
+   "entry": 2161.3,
+   "last": 2104,
+   "pct": -0.028,
+   "since": "2026-12-23",
+   "rank": 6
+  },
+  {
    "symbol": "LAURUSLABS",
    "entry": 2860,
-   "last": 2687,
-   "pct": -0.0619,
+   "last": 2701.9,
+   "pct": -0.0567,
    "since": "2026-12-23",
    "rank": 3
   },
   {
    "symbol": "SHREEJISPG",
    "entry": 904.8,
-   "last": 685.95,
-   "pct": -0.2434,
-   "since": "2026-12-23",
-   "rank": 5,
-   "skip": true
-  },
-  {
-   "symbol": "SBC",
-   "entry": 78.21,
-   "last": 58.82,
-   "pct": -0.2494,
+   "last": 703.55,
+   "pct": -0.2239,
    "since": "2026-12-23",
    "rank": 4,
    "skip": true
@@ -182,26 +173,35 @@
   {
    "symbol": "RATNAVEER",
    "entry": 329.35,
-   "last": 216.8,
-   "pct": -0.3428,
+   "last": 205.96,
+   "pct": -0.3756,
    "since": "2026-12-23",
    "rank": 9,
    "skip": true
   },
   {
+   "symbol": "SBC",
+   "entry": 78.21,
+   "last": 47.06,
+   "pct": -0.3995,
+   "since": "2026-12-23",
+   "rank": 8,
+   "skip": true
+  },
+  {
    "symbol": "TFCILTD",
    "entry": 157,
-   "last": 99.9,
-   "pct": -0.3647,
+   "last": 89.91,
+   "pct": -0.4282,
    "since": "2026-12-23",
-   "rank": 13,
+   "rank": 12,
    "skip": true
   },
   {
    "symbol": "CUPID",
    "entry": 404.1,
-   "last": 198.15,
-   "pct": -0.5104,
+   "last": 210.21,
+   "pct": -0.4806,
    "since": "2026-12-23",
    "rank": 1,
    "skip": true
@@ -209,12 +209,12 @@
  ],
  "sell": [],
  "buy": [],
- "next": 15,
- "ret": -0.0806,
- "stocksRet": -0.114,
- "goldRet": -0.0028,
- "idxRet": -0.0062,
- "days": 6,
+ "next": 14,
+ "ret": -0.0899,
+ "stocksRet": -0.1282,
+ "goldRet": -0.0005,
+ "idxRet": -0.0074,
+ "days": 7,
  "review": {
   "day": "2026-12-22",
   "buy": [
